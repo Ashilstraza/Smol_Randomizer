@@ -355,17 +355,22 @@ internal partial class Enemy_Size_Rando : Rando_Base
             {
                 HealthManager healthManager = __instance.Owner.GetComponent<HealthManager>();
 
-                if (__instance.gameObject.OwnerOption != OwnerDefaultOption.UseOwner && Instance.currentScaledObjects.TryGetValue(obj, out Vector3 originalScale))
-                    obj.transform.localScale = originalScale;
-                else if (healthManager != null && __instance.gameObject.OwnerOption == OwnerDefaultOption.UseOwner && Instance.currentScaledObjects.TryGetValue(__instance.Owner, out originalScale))
-                    healthManager.transform.localScale = originalScale;
-                else
+                if (__instance.gameObject.OwnerOption != OwnerDefaultOption.UseOwner)
                 {
-                    if (obj != null)
+                    if (!Instance.currentScaledObjects.TryGetValue(obj, out Vector3 originalScale))
                         Instance.currentScaledObjects.TryAdd(obj, obj.transform.localScale);
                     else
-                        Instance.currentScaledObjects.TryAdd(__instance.Owner, __instance.Owner.transform.localScale);
+                        obj.transform.localScale = originalScale;
                 }
+                else if (healthManager != null && __instance.gameObject.OwnerOption == OwnerDefaultOption.UseOwner)
+                {
+                    if (!Instance.currentScaledObjects.TryGetValue(__instance.Owner, out Vector3 originalScale))
+                        Instance.currentScaledObjects.TryAdd(__instance.Owner, healthManager.transform.localScale);
+                    else
+                        healthManager.transform.localScale = originalScale;
+                }
+                else
+                    return true; // Don't scale if it isn't directly related to the enemy
 
                 __state = new Vector3(__instance.x.Value, __instance.y.Value, __instance.z.Value);
 
@@ -429,7 +434,7 @@ internal partial class Enemy_Size_Rando : Rando_Base
     /// <param name="fsm">The <see cref="Fsm" /> to patch</param>
     public void OnFSMStart(Fsm fsm)
     {
-        if (fsm.GameObject == null)
+        if (fsm.GameObject == null || fsm.Started)
             return;
 
         EnemyFSMPatches.ApplyPatches(fsm.GameObject);
@@ -514,6 +519,7 @@ internal partial class Enemy_Size_Rando : Rando_Base
         new(){Name = "Short Ray", IgnoreY= true},
         new(){Name = "Hole Ray", IgnoreY= true},
         new(){Name = "Patrol Range", ParentName = "Coral Warrior", IgnoreY = true}, // Probably not needed
+        new(){Name = "Wake Range", ParentName = "Coral Brawler", IgnoreY = true}, // Probably not needed
         new(){Name = "Under Range", ParentName = "Coral Flyer Throw", ShiftY = true, ReverseY = true},
         new(){Name = "Suck Zone", OnlyScaleX = true},
         new(){Name = "Suck Effect", OnlyScaleX = true},
@@ -554,6 +560,7 @@ internal partial class Enemy_Size_Rando : Rando_Base
         "pollen_flare_attack_boss", // Nyleth
         "Suck Zone", // Groal
         "Suck Effect", // Groal
+        "Ray Pt Evade", // Lace 2
         //"Tendril",
         ];
 
@@ -761,7 +768,8 @@ internal partial class Enemy_Size_Rando : Rando_Base
     /// <exception cref="NotImplementedException">Thrown if there is an unimplemented randomizer type</exception>
     private void SetSize(HealthManager enemy)
     {
-        if (enemy?.transform == null || (!resizing && !Instance.currentEnemyHealthManagers.TryAdd(enemy, enemy.transform.localScale))) return;
+        if (enemy?.transform == null || (!resizing && !Instance.currentEnemyHealthManagers.TryAdd(enemy, enemy.transform.localScale)))
+            return;
 
         bool boss = CuteRandoCore.IsBoss(enemy);
 

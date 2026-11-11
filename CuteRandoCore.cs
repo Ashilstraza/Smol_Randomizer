@@ -878,7 +878,7 @@ internal enum DebugLogOptions
 }
 
 /// <summary>The various types of events to handle for randomizers.</summary>
-public enum RandomizerEventType : byte
+public enum RandomizerEventType
 {
     ActiveEnemy,
     ActiveLimitRegion,

@@ -8,66 +8,52 @@
   Imports silksong path properties only if present in order to allow CI builds. The file should be gitignored.
   If you are checking out from git and need to create a new one, you can use `dotnet new silksongpath` to generate one.
   -->
+	<PropertyGroup>
+		<ProjectGuid>{EFDFDB26-27F7-4D32-A2F9-B62969CFF794}</ProjectGuid>
+		<RootNamespace>Smol_Randomizer</RootNamespace>
+		<AssemblyName>Smol_Randomizer</AssemblyName>
+	</PropertyGroup>
+	<PropertyGroup>
+		<OutputType>Library</OutputType>
+		<TargetFramework>netstandard2.1</TargetFramework>
+		<TargetFrameworkVersion>v4.8</TargetFrameworkVersion>
+		<StartupObject />
+		<Nullable>enable</Nullable>
+		<EnableNETAnalyzers>True</EnableNETAnalyzers>
+		<AnalysisMode>recommended</AnalysisMode>
+		<!-- Ignore warning about processor architecture mismatch with PlayMaker ConditionalExpression -->
+		<NoWarn>$(NoWarn);MSB3270;CS0649</NoWarn>
+		<!-- Shortens and anonymizes paths in debug symbols relative to the project directory. Breakpoints will not work, however. -->
+		<PathMap Condition="'$(Configuration)' == 'Release'">$(MSBuildProjectDirectory)=/</PathMap>
+		<PlatformTarget>AnyCPU</PlatformTarget>
+		<AllowUnsafeBlocks>False</AllowUnsafeBlocks>
+		<UserSecretsId>4339da4a-aa6f-4bbd-88e6-cbc46333a379</UserSecretsId>
+		<WarningLevel>6</WarningLevel>
+		<PlatformTarget>AnyCPU</PlatformTarget>
+		<LangVersion>latest</LangVersion>
+		<ErrorReport>prompt</ErrorReport>
+		<Prefer32Bit>false</Prefer32Bit>
+	</PropertyGroup>
   <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Debug|AnyCPU' ">
     <DebugSymbols>true</DebugSymbols>
     <OutputPath>bin\Debug\</OutputPath>
     <DefineConstants>DEBUG;TRACE</DefineConstants>
     <DebugType>portable</DebugType>
-    <PlatformTarget>AnyCPU</PlatformTarget>
-    <LangVersion>latest</LangVersion>
-    <ErrorReport>prompt</ErrorReport>
-    <Prefer32Bit>false</Prefer32Bit>
-    <UseWinFormsOutOfProcDesigner>True</UseWinFormsOutOfProcDesigner>
-    <Configurations>Debug;Release;Testing</Configurations>
 	<CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
-	<WarningLevel>6</WarningLevel>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Testing|AnyCPU'">
     <DebugSymbols>true</DebugSymbols>
     <OutputPath>bin\Debug\</OutputPath>
     <DefineConstants>DEBUG;TRACE;TESTING</DefineConstants>
     <DebugType>portable</DebugType>
-    <PlatformTarget>AnyCPU</PlatformTarget>
-    <LangVersion>latest</LangVersion>
-    <ErrorReport>prompt</ErrorReport>
-    <Prefer32Bit>false</Prefer32Bit>
-    <UseWinFormsOutOfProcDesigner>True</UseWinFormsOutOfProcDesigner>
-    <Configurations>Debug;Release;Testing</Configurations>
 	<CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
-	<WarningLevel>6</WarningLevel>
   </PropertyGroup>
   <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Release|AnyCPU' ">
     <OutputPath>bin\Release\</OutputPath>
     <DefineConstants />
     <CheckForOverflowUnderflow>true</CheckForOverflowUnderflow>
     <Optimize>true</Optimize>
-    <PlatformTarget>AnyCPU</PlatformTarget>
-    <LangVersion>latest</LangVersion>
-    <ErrorReport>prompt</ErrorReport>
-    <Prefer32Bit>false</Prefer32Bit>
     <DebugType>none</DebugType>
-    <WarningLevel>6</WarningLevel>
-  </PropertyGroup>
-  <PropertyGroup>
-	<RootNamespace>Smol_Randomizer</RootNamespace>
-    <OutputType>Library</OutputType>
-    <ProjectGuid>{EFDFDB26-27F7-4D32-A2F9-B62969CFF794}</ProjectGuid>
-	 <TargetFramework>netstandard2.1</TargetFramework>
-    <TargetFrameworkVersion>v4.8</TargetFrameworkVersion>
-    <TargetFrameworkProfile />
-    <StartupObject />
-    <Nullable>enable</Nullable>
-    <EnableNETAnalyzers>True</EnableNETAnalyzers>
-    <AnalysisMode>recommended</AnalysisMode>
-    <!-- Ignore warning about processor architecture mismatch with PlayMaker ConditionalExpression -->
-    <NoWarn>$(NoWarn);MSB3270;CS0649</NoWarn>
-    <RestorePackagesWithLockFile>True</RestorePackagesWithLockFile>
-    <RestoreLockedMode Condition="'$(CI)' == 'true'">True</RestoreLockedMode>
-    <!-- Shortens and anonymizes paths in debug symbols relative to the project directory. Breakpoints will not work, however. -->
-    <PathMap Condition="'$(Configuration)' == 'Release'">$(MSBuildProjectDirectory)=/</PathMap>
-    <PlatformTarget>AnyCPU</PlatformTarget>
-    <AllowUnsafeBlocks>False</AllowUnsafeBlocks>
-    <UserSecretsId>4339da4a-aa6f-4bbd-88e6-cbc46333a379</UserSecretsId>
   </PropertyGroup>
   <ItemGroup>
     <Compile Remove="References\**" />
@@ -90,7 +76,6 @@
     <None Include=".editorconfig" />
     <None Include="Directory.Build.props" />
     <None Include="nuget.config" />
-    <None Include="packages.lock.json" />
     <None Include="SilksongPath.props" />
     <None Include="thunderstore\thunderstore.toml" />
     <None Include="README.md" Pack="True" PackagePath="README.md" />

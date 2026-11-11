@@ -190,7 +190,10 @@ internal class Hero_Size_Rando : Rando_Base
     }
 
     protected override void OnUnload()
-        => ReturnToDefault();
+    {
+        ReturnToDefault();
+        UnpatchSprintFSM();
+    }
 
 #if TESTING // Enable Saving Data
 

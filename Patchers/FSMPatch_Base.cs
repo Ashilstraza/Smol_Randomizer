@@ -9,6 +9,7 @@ using Smol_Randomizer.Patchers.Enemy;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Security.Cryptography.X509Certificates;
 using System.Xml.Linq;
 
 using UnityEngine;
@@ -216,7 +217,7 @@ public abstract class StateActionPatch_Base(string objectName, string stateName,
     {
         if (state == null)
         {
-            CuteRandoCore.DebugLog($"Patch on {(Name is "" ? ((string)param[1]) : Name)} for {State} was called with a null state, patch won't be applied.", DebugLogOptions.Error, true);
+            CuteRandoCore.DebugLog($"Patch on {(Name is "" ? ((string)param[1]) : Name)} for {(State is "" ? (string)param[param.Length-1] : State)} was called with a null state, patch won't be applied.", DebugLogOptions.Error, true);
             return;
         }
 
@@ -232,7 +233,7 @@ public abstract class StateActionPatch_Base(string objectName, string stateName,
         }
 
         if (!typeFound)
-            CuteRandoCore.DebugLog($"Patch on {(Name is "" ? ((string)param[1]) : Name)} for {State} failed; Type: {TypeString}, FsmName: {FSMName}", DebugLogOptions.Warning);
+            CuteRandoCore.DebugLog($"Patch on {(Name is "" ? ((string)param[1]) : Name)} for {(State is "" ? (string)param[param.Length - 1] : State)} failed; Type: {TypeString}, FsmName: {FSMName}", DebugLogOptions.Warning);
     }
 
     public override void RemovePatch(FsmState state, object[] param)
@@ -241,7 +242,7 @@ public abstract class StateActionPatch_Base(string objectName, string stateName,
 
         if (state == null)
         {
-            CuteRandoCore.DebugLog($"Unpatch on {(Name is "" ? ((string)param[1]) : Name)} for {State} was called with a null state, patch won't be removed.", DebugLogOptions.Error, true);
+            CuteRandoCore.DebugLog($"Unpatch on {(Name is "" ? ((string)param[1]) : Name)} for {(State is "" ? (string)param[param.Length - 1] : State)} was called with a null state, patch won't be removed.", DebugLogOptions.Error, true);
             return;
         }
 
@@ -257,7 +258,7 @@ public abstract class StateActionPatch_Base(string objectName, string stateName,
         }
 
         if (!typeFound)
-            CuteRandoCore.DebugLog($"Unpatch on {(Name is "" ? ((string)param[1]) : Name)} for {State} failed; Type: {TypeString}, FsmName: {FSMName}", DebugLogOptions.Warning);
+            CuteRandoCore.DebugLog($"Unpatch on {(Name is "" ? ((string)param[1]) : Name)} for {(State is "" ? (string)param[param.Length - 1] : State)} failed; Type: {TypeString}, FsmName: {FSMName}", DebugLogOptions.Warning);
     }
 }
 
@@ -410,9 +411,9 @@ public abstract class FSMPatch_Base<PatchTarget>(string objectName, string state
 
         if (StateArray.Length > 0)
         {
-            foreach (string name in StateArray)
+            foreach (string stateName in StateArray)
             {
-                ApplyPatch(fsm.FsmStates.FirstOrDefault(state => state.Name.Equals(name)), param);
+                ApplyPatch(fsm.FsmStates.FirstOrDefault(state => state.Name.Equals(stateName)), param.AddToArray(stateName));
             }
         }
         else
@@ -453,9 +454,9 @@ public abstract class FSMPatch_Base<PatchTarget>(string objectName, string state
 
         if (StateArray.Length > 0)
         {
-            foreach (string name in NameArray)
+            foreach (string stateName in NameArray)
             {
-                RemovePatch(fsm.FsmStates.FirstOrDefault(state => state.Name.Equals(name)), param);
+                RemovePatch(fsm.FsmStates.FirstOrDefault(state => state.Name.Equals(stateName)), param.AddToArray(stateName));
             }
         }
         else

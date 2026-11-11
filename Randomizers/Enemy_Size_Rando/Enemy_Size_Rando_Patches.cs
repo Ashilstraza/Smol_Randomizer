@@ -1,11 +1,7 @@
-﻿using DebugDrawing;
-
-using HarmonyLib;
+﻿using HarmonyLib;
 
 using HutongGames.PlayMaker;
 using HutongGames.PlayMaker.Actions;
-
-using InControl.UnityDeviceProfiles;
 
 using Smol_Randomizer.Patchers;
 using Smol_Randomizer.Patchers.Enemy;
@@ -17,9 +13,6 @@ using System.Collections.Generic;
 using System.Linq;
 
 using UnityEngine;
-using UnityEngine.TextCore.Text;
-
-using static Smol_Randomizer.Settings.Settings;
 
 using Translate = HutongGames.PlayMaker.Actions.Translate;
 
@@ -27,301 +20,7 @@ namespace Smol_Randomizer.Randomizers;
 
 internal partial class Enemy_Size_Rando
 {
-    /// <summary>Creates a <see langword="delegate" /> for shifting an enemy toward its base</summary>
-    /// <param name="atStart">         
-    /// Optional: <see langword="true" /> if <see cref="ShiftPosToBase" /> should be inserted at the start of the <see cref="FsmState" />
-    /// </param>
-    /// <param name="rotateAdjust">    Optional: Changes the direction the shift should come from in degrees</param>
-    /// <param name="backupSize">      
-    /// Optional: <see cref="Vector2" /> containing the default size of the enemy, used when they don't have a <see cref="Collider" />
-    /// </param>
-    /// <param name="reverseX">        
-    /// Optional: <see langword="true" /> if the X direction of the shifting should be reversed
-    /// </param>
-    /// <param name="reverseY">        
-    /// Optional: <see langword="true" /> if the Y direction of the shifting should be reversed
-    /// </param>
-    /// <param name="magicNumber">     
-    /// Optional: <see langword="float" /> value used to shift the enemy instead of calculating it, is multiplied by
-    /// their scale percentage to shift by that value
-    /// </param>
-    /// <param name="tempInvincible">  
-    /// Optional: <see langword="true" /> if the enemy should be made invincible when loading them, fixes issues where
-    /// they die on spawn
-    /// </param>
-    /// <param name="skipRaycast">     
-    /// Optional: <see langword="true" /> if the enemy should not use raycasting to shift them to their base
-    /// </param>
-    /// <param name="cancelYVelocity"> 
-    /// Optional: <see langword="true" /> if the enemy's Y velocity should be zeroed out, useful when they are spawned
-    /// in with their <see cref="Rigidbody2D.bodyType" /> is set to <see cref="RigidbodyType2D.Dynamic" />
-    /// </param>
-    /// <param name="overrideAdjusted">
-    /// Optional: <see langword="true" /> if the method will be intentionally called multiple times
-    /// </param>
-    /// <returns>The <see langword="delegate" /> for creating a new <see cref="ShiftPosToBase" /><see cref="FsmStateAction" /></returns>
-    public static Action<FsmState, object[]> ShiftToBaseDelegate(
-        bool atStart = true,
-        float rotateAdjust = 0,
-        Vector2? backupSize = null,
-        bool reverseX = false,
-        bool reverseY = false,
-        float magicNumber = 0f,
-        bool skipRaycast = false,
-        bool cancelYVelocity = true,
-        bool overrideAdjusted = false)
-    {
-        return delegate (FsmState state, object[] param)
-        {
-            GameObject enemy = (GameObject)param[0];
-            HealthManager healthManager = enemy.GetComponent<HealthManager>();
-            Vector3 originalScale = Vector3.one;
-            if (healthManager != null && !Instance.currentEnemyHealthManagers.TryGetValue(healthManager, out originalScale))
-                originalScale = Vector3.one;
-
-            FsmStateAction shift = new ShiftPosToBase
-            {
-                gameObject = new()
-                {
-                    GameObject = enemy
-                },
-                rotateAdjust = rotateAdjust,
-                backupSize = backupSize ?? Vector2.zero,
-                reverseX = reverseX,
-                reverseY = reverseY,
-                magicNumber = magicNumber,
-                originalScale = originalScale,
-                skipRaycast = skipRaycast,
-                cancelYVelocity = cancelYVelocity,
-                overrideAdjusted = overrideAdjusted
-            };
-
-            if (atStart)
-            {
-                FsmStateAction[] bassAckwards = [shift];
-                state.Actions = bassAckwards.AddRangeToArray(state.Actions);
-            }
-            else state.Actions = state.Actions.AddToArray(shift);
-        };
-    }
-
-    /// <summary>Record containing the settings for adjusting a field within an <see cref="FsmStateAction" /></summary>
-    public record ScaleValueSetting
-    {
-        /// <summary>Enum containing the <see cref="Type" /> of <see cref="FsmStateAction" /> to be patched</summary>
-        public TargetType OperatorType;
-
-        /// <summary>The target value field to be adjusted</summary>
-        public ValueTarget Target;
-
-        /// <summary>
-        /// <see langword="true" /> if the value should scale with the object, <see langword="false" /> if it should
-        /// stay the same regardless of scale
-        /// <para>Defaults to <see langword="false" /></para>
-        /// </summary>
-        public bool ScaleWithObject = false;
-
-        /// <summary>
-        /// If only objects with a scale less than 1 should have the value be scaled
-        /// <para>Defaults to <see langword="false" /></para>
-        /// </summary>
-        public bool OnlyShort = false;
-
-        /// <summary>
-        /// If it should use the parent's scale
-        /// <para>Defaults to <see langword="false" /></para>
-        /// </summary>
-        public bool UseParent = false;
-
-        /// <summary>The</summary>
-        public record ValueTarget
-        {
-            /// <summary>The value to be scaled</summary>
-            public string Target;
-            /// <summary>The axis to scale by</summary>
-            public AxisDirections Axis;
-
-            /// <summary>The axis that can be adjusted</summary>
-            public enum AxisDirections
-            {
-                x, y, z
-            }
-
-            /// <summary>Returns the absolute scale of the axis</summary>
-            /// <param name="transform">The <see cref="Transform" /> to get the scale from</param>
-            /// <returns>The absolute value of the axis</returns>
-            /// <exception cref="ArgumentException">Thrown if <see cref="AxisDirections" /> is null or invalid</exception>
-            public float GetAxisResult(Transform transform)
-            {
-                switch (Axis)
-                {
-                    case AxisDirections.x:
-                        return transform.GetAbsScaleX();
-
-                    case AxisDirections.y:
-                        return transform.GetAbsScaleY();
-
-                    case AxisDirections.z:
-                        return transform.GetAbsScaleZ();
-
-                    default:
-                        throw new ArgumentException("GetAxisResult failed. Axis was null or invalid?", nameof(AxisDirections));
-                }
-            }
-        }
-
-        /// <summary>The various types of actions that can be adjusted</summary>
-        public enum TargetType
-        {
-            FloatOperator,
-            FloatTestToBool,
-            Translate,
-            RayCast2dV2,
-            DistanceWalk,
-            FloatAdd,
-            FloatMultiply
-        }
-    }
-
-    /// <summary>Creates a delegate patch that scales an <see cref="FsmStateAction" /> by the size of the object</summary>
-    /// <param name="setting">A set of settings for adjusting the <see cref="FsmStateAction" /></param>
-    /// <returns>A patch that adjusts the <see cref="FsmStateAction" /></returns>
-    /// <exception cref="ArgumentException">
-    /// Thrown if a setting within the <see cref="ScaleValueSetting" /> is invalid
-    /// </exception>
-    /// <exception cref="NotImplementedException">
-    /// Thrown if the <see cref="ScaleValueSetting.OperatorType" /> has not been implemented yet
-    /// </exception>
-    public static Action<FsmStateAction, object[]> ScaleValueDelegate(ScaleValueSetting setting)
-    {
-        switch (setting.OperatorType)
-        {
-            case ScaleValueSetting.TargetType.FloatOperator:
-                return delegate (FsmStateAction action, object[] param)
-                {
-                    Transform transform = setting.UseParent ? ((GameObject)param[0]).transform.parent : ((GameObject)param[0]).transform;
-                    float f = setting.Target.GetAxisResult(transform);
-                    FloatOperator act = (FloatOperator)action;
-
-                    switch (setting.Target.Target)
-                    {
-                        case "float1":
-                            act.float1.Value *= setting.ScaleWithObject ? f : 1 / f;
-                            break;
-
-                        case "float2":
-                            act.float2.Value *= setting.ScaleWithObject ? f : 1 / f;
-                            break;
-
-                        default:
-                            throw new ArgumentException($"Invalid Target for FloatOperator: {setting.Target.Target}", nameof(setting.Target.Target));
-                    }
-                };
-            case ScaleValueSetting.TargetType.FloatTestToBool:
-                return delegate (FsmStateAction action, object[] param)
-                {
-                    Transform transform = setting.UseParent ? ((GameObject)param[0]).transform.parent : ((GameObject)param[0]).transform;
-                    float f = setting.Target.GetAxisResult(transform);
-                    FloatTestToBool act = (FloatTestToBool)action;
-
-                    switch (setting.Target.Target)
-                    {
-                        case "float1":
-                            act.float1.Value *= setting.ScaleWithObject ? f : 1 / f;
-                            break;
-
-                        case "float2":
-                            act.float2.Value *= setting.ScaleWithObject ? f : 1 / f;
-                            break;
-
-                        default:
-                            throw new ArgumentException($"Invalid Target for FloatTestToBool: {setting.Target.Target}", nameof(setting.Target.Target));
-                    }
-                };
-            case ScaleValueSetting.TargetType.Translate:
-                return delegate (FsmStateAction action, object[] param)
-                {
-                    Transform transform = setting.UseParent ? ((GameObject)param[0]).transform.parent : ((GameObject)param[0]).transform;
-                    float f = setting.Target.GetAxisResult(transform);
-                    Translate act = (Translate)action;
-
-                    switch (setting.Target.Target)
-                    {
-                        case "x":
-                            act.x.Value *= setting.ScaleWithObject ? f : 1 / f;
-                            break;
-
-                        case "y":
-                            act.y.Value *= setting.ScaleWithObject ? f : 1 / f;
-                            break;
-
-                        case "z":
-                            act.z.Value *= setting.ScaleWithObject ? f : 1 / f;
-                            break;
-
-                        default:
-                            throw new ArgumentException($"Invalid Target for Translate: {setting.Target.Target}", nameof(setting.Target.Target));
-                    }
-                };
-            case ScaleValueSetting.TargetType.RayCast2dV2:
-                return delegate (FsmStateAction action, object[] param)
-                {
-                    Transform transform = setting.UseParent ? ((GameObject)param[0]).transform.parent : ((GameObject)param[0]).transform;
-                    float f = setting.Target.GetAxisResult(transform);
-                    RayCast2dV2 act = (RayCast2dV2)action;
-
-                    if (setting.OnlyShort && f >= 1f)
-                        return;
-
-                    act.distance.Value *= setting.ScaleWithObject ? f : 1 / f;
-                };
-            case ScaleValueSetting.TargetType.DistanceWalk:
-                return delegate (FsmStateAction action, object[] param)
-                {
-                    Transform transform = setting.UseParent ? ((GameObject)param[0]).transform.parent : ((GameObject)param[0]).transform;
-                    float f = setting.Target.GetAxisResult(transform);
-                    DistanceWalk act = (DistanceWalk)action;
-
-                    switch (setting.Target.Target)
-                    {
-                        case "distance":
-                            act.distance.Value *= setting.ScaleWithObject ? f : 1 / f;
-                            break;
-
-                        case "speed":
-                            act.speed.Value *= setting.ScaleWithObject ? f : 1 / f;
-                            break;
-
-                        case "range":
-                            act.range.Value *= setting.ScaleWithObject ? f : 1 / f;
-                            break;
-
-                        default:
-                            throw new ArgumentException($"Invalid Target for DistanceWalk: {setting.Target.Target}", nameof(setting.Target.Target));
-                    }
-                };
-            case ScaleValueSetting.TargetType.FloatAdd:
-                return delegate (FsmStateAction action, object[] param)
-                {
-                    Transform transform = setting.UseParent ? ((GameObject)param[0]).transform.parent : ((GameObject)param[0]).transform;
-                    float f = setting.Target.GetAxisResult(transform);
-
-                    ((FloatAdd)action).add.Value *= setting.ScaleWithObject ? f : 1 / f;
-                };
-            case ScaleValueSetting.TargetType.FloatMultiply:
-                return delegate (FsmStateAction action, object[] param)
-                {
-                    Transform transform = setting.UseParent ? ((GameObject)param[0]).transform.parent : ((GameObject)param[0]).transform;
-                    float f = setting.Target.GetAxisResult(transform);
-
-                    ((FloatMultiply)action).multiplyBy.Value *= setting.ScaleWithObject ? f : 1 / f;
-                };
-            default:
-                throw new NotImplementedException();
-        }
-    }
-
-    /// <summary>Dictionary containing various <see cref="PlayMakerFSM" /> patches.</summary>
+    /// <summary>List containing various <see cref="PlayMakerFSM" /> patches.</summary>
     private static readonly List<IFSMPatch> enemyFSMPatches = new()
     {
 #region Many Places
@@ -436,7 +135,7 @@ internal partial class Enemy_Size_Rando
                     delegate (FsmState state, object[] param)
                     {
                         SetScale setScale = (SetScale)state.Actions.Where(action => action.GetType().Equals(typeof(SetScale))).First();
-                        setScale.y = state.Fsm.Variables.FloatVariables.FirstOrDefault(var => var.Name.Equals("Y Scale")) ?? ((GameObject)param[0]).transform.GetScaleZ();
+                        setScale.y = state.Fsm.Variables.FloatVariables.FirstOrDefault(var => var.Name.Equals("Y Scale")) ?? ((GameObject)param[0]).transform.GetAbsScaleX();
                     },
                     fsmName: "Attack"),
             ],
@@ -465,13 +164,7 @@ internal partial class Enemy_Size_Rando
         new StateActionPatch("Song Pilgrim 03",
             "Move Start",
             typeof(RandomFloat),
-            delegate(FsmStateAction action, object[] param)
-            {
-                RandomFloat rf = (RandomFloat)action;
-                GameObject gameObject = (GameObject)param[0];
-                rf.min.Value *= gameObject.transform.GetAbsScaleX();
-                rf.max.Value *= gameObject.transform.GetAbsScaleX();
-            },
+            ScaleValueDelegate(new(ScaleValueSetting.TargetType.RandomFloat, new(DelegateValueTarget.AxisDirections.x, "both"))),
             fsmName: "Attack"),
 
         new StatePatch("Song Pilgrim 01",
@@ -510,14 +203,7 @@ internal partial class Enemy_Size_Rando
         new StateActionPatch("Pilgrim Staff Understore",
             "Jump",
             typeof(RandomFloatEither),
-            delegate(FsmStateAction action, object[] param)
-            {
-                RandomFloatEither randomFloat = (RandomFloatEither)action;
-                float scale = ((GameObject)param[0]).transform.GetAbsScaleX();
-
-                randomFloat.value1.Value *= scale;
-                // randomFloat.value2.Value *= scale; Only scale the first value because it seems to work better that way
-            },
+            ScaleValueDelegate(new(ScaleValueSetting.TargetType.RandomFloatEither, new(DelegateValueTarget.AxisDirections.x, "value1"))),
             fsmName:"Attack"),
 
     #endregion Pilgrims
@@ -602,10 +288,8 @@ internal partial class Enemy_Size_Rando
         new StateActionPatch("Rhino",// TODO: check
             ["Charge Down", "Charge Up"],
             typeof(RayCast2dV2),
-             ScaleValueDelegate(new(){
-                        OperatorType = ScaleValueSetting.TargetType.RayCast2dV2,
-                        Target = new(){
-                            Axis = ScaleValueSetting.ValueTarget.AxisDirections.y } }),
+             ScaleValueDelegate(new(ScaleValueSetting.TargetType.RayCast2dV2, new(DelegateValueTarget.AxisDirections.y)){
+                        ScaleWithObject = false}),
             fsmName: "Control"),
 
         new StatePatch("Blade Spider",
@@ -621,11 +305,7 @@ internal partial class Enemy_Size_Rando
         new StateActionPatch("Mite Heavy",
             "Set Bot",
             typeof(FloatAdd),
-            ScaleValueDelegate(new(){
-                OperatorType = ScaleValueSetting.TargetType.FloatAdd,
-                ScaleWithObject = true,
-                Target = new(){
-                    Axis = ScaleValueSetting.ValueTarget.AxisDirections.y } }),
+            ScaleValueDelegate(new(ScaleValueSetting.TargetType.FloatAdd, new(DelegateValueTarget.AxisDirections.y))),
             fsmName: "Control"),
 #endregion Many Places
 
@@ -654,15 +334,9 @@ internal partial class Enemy_Size_Rando
             ShiftToBaseDelegate(rotateAdjust: 90f, magicNumber: -0.004f, skipRaycast: true),
             fsmName: "Control"),
 
-        new StateActionPatch("Pilgrim Moss Spitter",
-            ["Attempt Larger Jump", "Escape Antic"],
-            typeof(GetGroundPointClampedToEdge),
-            delegate(FsmStateAction action, object[] param)
-            {
-                var minJumpDistance = ((GetGroundPointClampedToEdge)action).MinJumpDistance;
-
-                minJumpDistance.Value = minJumpDistance.Value * ((GameObject)param[0]).transform.GetAbsScaleX();
-            },
+        new StatePatch("Pilgrim Moss Spitter",
+            "Init",
+            ShiftVarDelegate([new("Min Jump Distance", CallOnce: true)]),
             fsmName: "Control"),
 
         new StateActionPatch("Mossbone Mother",
@@ -671,11 +345,8 @@ internal partial class Enemy_Size_Rando
             delegate(FsmStateAction action, object[] param)
             {
                 if(((FloatOperator)action).float1.Name.Equals("Swoop X Speed"))
-                    ScaleValueDelegate(new(){
-                        OperatorType = ScaleValueSetting.TargetType.FloatOperator,
-                        Target = new(){
-                            Target = "float1",
-                            Axis = ScaleValueSetting.ValueTarget.AxisDirections.x } })(action, param);
+                    ScaleValueDelegate(new(ScaleValueSetting.TargetType.FloatOperator, new(DelegateValueTarget.AxisDirections.x, "float1")){
+                        ScaleWithObject = false })(action, param);
             },
             fsmName: "Control"),
 #endregion Moss Grotto & Mosshome
@@ -683,50 +354,20 @@ internal partial class Enemy_Size_Rando
 #region Bone Bottom & Marrow
         new StatePatch("Bone Beast",
             "Init",
-            delegate (FsmState state, object[] param)
-            {
-                ShiftVar shiftGroundY = new()
-                {
-                    gameObject = new()
-                    {
-                        GameObject = (GameObject)param[0]
-                    },
-                    variableName = "Ground Y",
-                    magicNumber = -0.03f,
-                    callOnce = true
-                };
-
-                ShiftVar submergeGroundY = new()
-                {
-                    gameObject = new()
-                    {
-                        GameObject = (GameObject)param[0]
-                    },
-                    variableName = "Submerge Y",
-                    magicNumber = 0.16f,
-                    callOnce = true
-                };
-
-                state.Actions = state.Actions.AddRangeToArray([shiftGroundY,submergeGroundY]);
-            },
+            ShiftVarDelegate([  new("Ground Y", -0.03f, true),
+                                new("Submerge Y", 0.16f, true)]),
             fsmName: "Control"),
 
-        new FSMPatch("Bone Beast Corpse",
+        new FSMPatch("Bone Beast Corpse", // Does not have a HealthManager, patch it via fsm patcher
             delegate(PlayMakerFSM fsm, object[] param)
             {
-                GameObject enemy = (GameObject)param[0];
-                ConstrainPosition constrain = enemy.GetComponent<ConstrainPosition>();
-
-                constrain.yMin = ShiftPosToBase.ShiftN((float)constrain.yMin, enemy.transform.GetAbsScaleY(), -0.03f);
+                ConstrainPatchDelegate(new(){yMin = -0.03f, yMinShiftToBase = true }, ["Bone_05_boss"])((GameObject)param[0], [param[1]]);
             },
             fsmName: "Death"),
 
         new StatePatch("Skull King",
             "Init",
-            delegate (FsmState state, object[] param)
-            {
-                ShiftToBaseDelegate(magicNumber: -0.025f)(state, param);
-            },
+            ShiftToBaseDelegate(magicNumber: -0.025f),
             fsmName: "Behaviour"),
 
 #endregion Bone Bottom & Marrow
@@ -735,20 +376,7 @@ internal partial class Enemy_Size_Rando
 
         new StatePatch("Bone Worm", // Burrow height after drop
             "Position",
-            delegate(FsmState state, object[] param)
-            {
-                ShiftVar shift = new()
-                {
-                    gameObject = new()
-                    {
-                        GameObject = (GameObject)param[0]
-                    },
-                    variableName = "Ground Y",
-                    callOnce = true
-                };
-
-                state.Actions = state.Actions.AddItem(shift).ToArray();
-            },
+            ShiftVarDelegate([new("Ground Y")]),
             fsmName: "Control"),
 
         new StatePatch("Crypt Worm", // unburrow point
@@ -822,11 +450,7 @@ internal partial class Enemy_Size_Rando
         new StateActionPatch("Bone Hunter Buzzer",
             "Roost Start",
             typeof(FloatAdd),
-            ScaleValueDelegate(new(){
-                OperatorType = ScaleValueSetting.TargetType.FloatAdd,
-                ScaleWithObject = true,
-                Target = new(){
-                    Axis = ScaleValueSetting.ValueTarget.AxisDirections.x } }),
+            ScaleValueDelegate(new(ScaleValueSetting.TargetType.FloatAdd, new(DelegateValueTarget.AxisDirections.x))),
             fsmName: ""),
 
         new StatePatch("Bone Hunter Fly",
@@ -837,21 +461,13 @@ internal partial class Enemy_Size_Rando
         new StateActionPatch(["Bone Hunter Fly", "Bone Hunter Fly Chief"],
             "Dthrust",
             typeof(RayCast2dV2),
-            ScaleValueDelegate(new(){
-                OperatorType = ScaleValueSetting.TargetType.RayCast2dV2,
-                ScaleWithObject = true,
-                Target = new(){
-                            Axis = ScaleValueSetting.ValueTarget.AxisDirections.y } }),
+            ScaleValueDelegate(new(ScaleValueSetting.TargetType.RayCast2dV2, new(DelegateValueTarget.AxisDirections.y))),
             fsmName: "Control"),
 
         new StateActionPatch("Bone Hunter Fly Chief",
             "Charge",
             typeof(RayCast2dV2),
-            ScaleValueDelegate(new(){
-                OperatorType = ScaleValueSetting.TargetType.RayCast2dV2,
-                ScaleWithObject = true,
-                Target = new(){
-                            Axis = ScaleValueSetting.ValueTarget.AxisDirections.x } }),
+            ScaleValueDelegate(new(ScaleValueSetting.TargetType.RayCast2dV2, new(DelegateValueTarget.AxisDirections.x))),
             fsmName: "Control"),
 
         new StatePatch("Bone Hunter Fly Chief",
@@ -859,24 +475,14 @@ internal partial class Enemy_Size_Rando
             ShiftToBaseDelegate(backupSize: new(3.7969f, 5.6406f), magicNumber: -0.0312f),
             fsmName: "Control"),
 
-        new FSMPatch("Hunter Queen Boss",
-            delegate(PlayMakerFSM fsm, object[] param)
-            {
-                GameObject enemy = (GameObject)param[0];
-                var landY = fsm.FsmVariables.FindFsmFloat("Land Y");
-
-                landY.Value = ShiftPosToBase.ShiftN(landY.Value, enemy.transform.GetScaleY(), -0.0233f);
-
-                ConstrainPosition constrain = enemy.GetComponent<ConstrainPosition>();
-                constrain.yMin = ShiftPosToBase.ShiftN(constrain.yMin, enemy.transform.GetScaleY(), -0.02987f);
-                constrain.xMax = ShiftPosToBase.ShiftN(constrain.xMax, enemy.transform.GetScaleY(), 0.005148f);
-                constrain.xMin = ShiftPosToBase.ShiftN(constrain.xMin, enemy.transform.GetScaleY(), -0.002864f);
-            },
-            fsmName: "Control"),
-
-        new StatePatch("Hunter Queen Boss",
-            "BG Dance",
-            ShiftToBaseDelegate(atStart: false, backupSize: new(1.125f, 4.2813f)),
+        new StatePatchSet("Hunter Queen Boss",
+            [new("",
+                "Init",
+                ShiftVarDelegate([new("Land Y", -0.0233f, true)])),
+            new("",
+                "BG Dance",
+                ShiftToBaseDelegate(atStart: false, backupSize: new(1.125f, 4.2813f))),
+            ],
             fsmName: "Control"),
 
 #endregion Hunters March & Far Fields
@@ -885,10 +491,8 @@ internal partial class Enemy_Size_Rando
         new StateActionPatch("Farmer Scissors", // Fixes distance check
             "Do Step",
             typeof(RayCast2dV2),
-            ScaleValueDelegate(new(){
-                        OperatorType = ScaleValueSetting.TargetType.RayCast2dV2,
-                        Target = new(){
-                            Axis = ScaleValueSetting.ValueTarget.AxisDirections.y } }),
+            ScaleValueDelegate(new(ScaleValueSetting.TargetType.RayCast2dV2, new(DelegateValueTarget.AxisDirections.y)){
+                        ScaleWithObject = false}),
             fsmName: "Control"),
 
         new StateActionPatch("Farmer Scissors", // Cut up end check
@@ -908,12 +512,7 @@ internal partial class Enemy_Size_Rando
         new StateActionPatch("Farmer Centipede", // Fixes distance check
             "Idle Chase",
             typeof(DistanceWalk),
-            ScaleValueDelegate(new(){
-                OperatorType = ScaleValueSetting.TargetType.DistanceWalk,
-                ScaleWithObject = true,
-                Target = new(){
-                    Target = "distance",
-                    Axis = ScaleValueSetting.ValueTarget.AxisDirections.x } }),
+            ScaleValueDelegate(new(ScaleValueSetting.TargetType.DistanceWalk, new(DelegateValueTarget.AxisDirections.x, "distance"))),
             fsmName: "Control"),
 
         new StatePatch("FlyAway Crow",
@@ -941,18 +540,7 @@ internal partial class Enemy_Size_Rando
         new StateActionPatch(["Crowman", "Crowman Juror"], // Fixes scale issues
             "Start Rest",
             typeof(RandomFloatEither),
-            delegate (FsmStateAction action, object[] param)
-            {
-                Transform transform = ((GameObject)param[0]).transform;
-                RandomFloatEither rfe = (RandomFloatEither)action;
-
-                rfe.value1.Value = rfe.value1.Value > 0
-                    ? transform.GetScaleX()
-                    : transform.GetScaleX() * -1;
-                rfe.value2.Value = rfe.value2.Value > 0
-                    ? transform.GetScaleX()
-                    : transform.GetScaleX() * -1; ;
-            },
+            ScaleValueDelegate(new(ScaleValueSetting.TargetType.RandomFloatEither, new(DelegateValueTarget.AxisDirections.x, "both"))),
             fsmName: "Control"),
 
         new StatePatch("Crowman Juror",
@@ -963,11 +551,8 @@ internal partial class Enemy_Size_Rando
         new StateActionPatch(["Crow", "Crowman Juror Tiny"], // Fix Swoop
             "Swoop Down",
             typeof(FloatOperator),
-            ScaleValueDelegate(new(){
-                OperatorType = ScaleValueSetting.TargetType.FloatOperator,
-                Target = new(){
-                    Target = "float1",
-                    Axis = ScaleValueSetting.ValueTarget.AxisDirections.x } }),
+            ScaleValueDelegate(new(ScaleValueSetting.TargetType.FloatOperator, new(DelegateValueTarget.AxisDirections.x, "float1")){
+                ScaleWithObject = false }),
             fsmName: "Behaviour"),
 
         new StateActionPatchSet("Vampire Gnat",
@@ -990,10 +575,7 @@ internal partial class Enemy_Size_Rando
             new("",
                 "Charge",
                 typeof(FloatMultiply),
-                ScaleValueDelegate(new(){
-                    OperatorType = ScaleValueSetting.TargetType.FloatMultiply,
-                    Target = new(){
-                        Axis = ScaleValueSetting.ValueTarget.AxisDirections.x}})),
+                ScaleValueDelegate(new(ScaleValueSetting.TargetType.FloatMultiply, new(DelegateValueTarget.AxisDirections.x)))),
             new("",
                 "Slash Dive",
                 typeof(FloatOperator),
@@ -1023,10 +605,8 @@ internal partial class Enemy_Size_Rando
         new StateActionPatch("Farmer Wisp",
             "Tele Pos",
             typeof(Vector2AddXY),
-            delegate(FsmStateAction action, object[] param)
-            {
-                ((Vector2AddXY)action).addY.Value *= ((GameObject)param[0]).transform.GetAbsScaleY();
-            }),
+            ScaleValueDelegate(new(ScaleValueSetting.TargetType.Vector2AddXY, new(DelegateValueTarget.AxisDirections.y)){
+                ScaleWithObject = false})),
 
 #endregion Wisp Thicket
 
@@ -1065,54 +645,25 @@ internal partial class Enemy_Size_Rando
 
         new StatePatch("Spinner Boss",
             "Dormant",
-            delegate(FsmState state, object[] param)
-            {
-                ShiftVar shiftGroundY = new()
-                {
-                    gameObject = new()
-                    {
-                        GameObject = (GameObject)param[0]
-                    },
-                    variableName = "Ground Y",
-                    magicNumber = -0.04f,
-                    callOnce = true
-                };
-
-                state.Actions = state.Actions.AddRangeToArray([shiftGroundY]);
-            },
+            ShiftVarDelegate([new("Ground Y", -0.04f, true)]),
             fsmName: "Control"),
 
         new StateActionPatchSet("Spinner Boss",
             [new("",
                 ["Close Pos Low", "Set Scream", "Set Strum Shot", "Set Chase Slam"],
                 typeof(RandomFloat),
-                delegate(FsmStateAction action, object[] param)
-                {
-                    RandomFloat rf = (RandomFloat)action;
-                    float y = ShiftPosToBase.ShiftN(rf.min.Value, ((GameObject)param[0]).transform.GetAbsScaleY(), -0.04f);
-                    rf.min.Value = y;
-                    rf.max.Value = y;
-                }),
+                ShiftNDelegate(new(ShiftNSetting.TargetType.RandomFloat, new(DelegateValueTarget.AxisDirections.y, "both")){
+                    MagicNumber = -0.04f})),
             new("",
                 ["DashSlash Aim L", "DashSlash Aim R"],
                 typeof(SetPosition),
-                delegate(FsmStateAction action, object[] param)
-                {
-                    SetPosition setPosition = (SetPosition)action;
-                    float y = ShiftPosToBase.ShiftN(setPosition.y.Value, ((GameObject)param[0]).transform.GetAbsScaleY(), -0.04f);
-
-                    setPosition.y = y;
-                }),
+                ShiftNDelegate(new(ShiftNSetting.TargetType.SetPosition, new(DelegateValueTarget.AxisDirections.y)){
+                    MagicNumber = -0.04f})),
             new("",
                 "Set Scuttle",
                 typeof(SetPosition),
-                delegate(FsmStateAction action, object[] param)
-                {
-                    SetPosition setPosition = (SetPosition)action;
-                    float y = ShiftPosToBase.ShiftN(setPosition.y.Value, ((GameObject)param[0]).transform.GetAbsScaleY(), -0.04f);
-
-                    setPosition.y = y;
-                })
+                ShiftNDelegate(new(ShiftNSetting.TargetType.SetPosition, new(DelegateValueTarget.AxisDirections.y)){
+                    MagicNumber = -0.04f}))
             ],
             fsmName: "Control"),
 
@@ -1171,18 +722,7 @@ internal partial class Enemy_Size_Rando
             delegate(FsmState state, object[] param)
             {
                 ShiftToBaseDelegate(magicNumber: 0.01f)(state, param);
-                ShiftVar shiftGroundY = new()
-                    {
-                        gameObject = new()
-                        {
-                            GameObject = (GameObject)param[0]
-                        },
-                        variableName = "Ground Y",
-                        magicNumber = 0.0055f,
-                    callOnce = true
-                    };
-
-                state.Actions = state.Actions.AddToArray(shiftGroundY);
+                ShiftVarDelegate([new("Ground Y", 0.0055f, true)])(state, param);
             },
             fsmName: "Control"),
 
@@ -1190,52 +730,16 @@ internal partial class Enemy_Size_Rando
             "Init",
             delegate(FsmState state, object[] param)
             {
-                GameObject seth = (GameObject)param[0];
-
-                ShiftVar groundY = new()
-                    {
-                        gameObject = new()
-                        {
-                            GameObject = seth
-                        },
-                        variableName = "Ground Y",
-                        magicNumber = -0.02331f,
-                        callOnce = true
-                    };
-
                 ShiftToBaseDelegate(magicNumber: -0.008024f, skipRaycast: true)(state, param);
+                ShiftVarDelegate([new("Ground Y", -0.02331f, true)])(state, param);
             },
             fsmName: "Control"),
 
         new StateActionPatch("Seth",
             "Roar Antic",
             typeof(SetPosition),
-            delegate(FsmStateAction action, object[] param)
-            {
-                SetPosition setPos = (SetPosition)action;
-                GameObject seth = (GameObject)param[0];
-
-                setPos.y = ShiftPosToBase.ShiftN(setPos.y.Value, seth.transform.GetAbsScaleY(), -0.008024f);
-            },
-            fsmName: "Control"),
-
-        new FSMPatch("Seth",
-            delegate(PlayMakerFSM fsm, object[] param)
-            {
-                GameObject seth = (GameObject)param[0];
-                ConstrainPosition constrain = seth.GetComponent<ConstrainPosition>();
-
-                constrain.yMin = ShiftPosToBase.ShiftN((float)constrain.yMin, seth.transform.GetAbsScaleY(), -0.0115f);
-
-                BoxCollider2D aboveRange = seth.transform.Find("Above Range").GetComponent<BoxCollider2D>();
-                BoxCollider2D sethCollider = seth.GetComponent<BoxCollider2D>();
-                float sethHeight = sethCollider.size.y * seth.transform.GetAbsScaleY();
-                if(seth.transform.GetAbsScaleY() < 1f)
-                {
-                    aboveRange.size = aboveRange.size with {y = aboveRange.size.y + (sethCollider.size.y - sethHeight) / 4 };
-                    aboveRange.offset = aboveRange.offset with {y = aboveRange.offset.y - (sethCollider.size.y - sethHeight) / 4 };
-                }
-            },
+            ShiftNDelegate(new(ShiftNSetting.TargetType.SetPosition, new(DelegateValueTarget.AxisDirections.y)){
+                    MagicNumber = -0.008024f}),
             fsmName: "Control"),
 
         new FSMPatch("Flower Queen Boss",
@@ -1267,49 +771,20 @@ internal partial class Enemy_Size_Rando
 
         new StatePatch("Last Judge",
             "Init",
-            delegate(FsmState state, object[] param)
-            {
-                GameObject enemy = (GameObject)param[0];
-
-                ShiftVar shiftGroundY = new()
-                {
-                    gameObject = new()
-                    {
-                        GameObject = (GameObject)param[0]
-                    },
-                    variableName = "Ground Y",
-                    magicNumber = -0.042f,
-                    callOnce = true
-                };
-
-                state.Actions = state.Actions.AddToArray(shiftGroundY);
-
-                var constrain = enemy.GetComponent<ConstrainPosition>();
-                constrain.yMin = ShiftPosToBase.ShiftN((float)constrain.yMin, enemy.transform.GetAbsScaleY(), -0.042f);
-            },
+            ShiftVarDelegate([new("Ground Y", -0.042f, true)]),
             fsmName: "Control"),
 
         new StateActionPatchSet("Corpse Last Judge",
             [new("",
                 "Fall",
                 typeof(CheckYPosition),
-                delegate(FsmStateAction action, object[] param)
-                {
-                    GameObject enemy = (GameObject)param[0];
-                    CheckYPosition check = (CheckYPosition)action;
-
-                    check.compareTo.Value = ShiftPosToBase.ShiftN(check.compareTo.Value, enemy.transform.GetAbsScaleY(), -0.042f);
-                }),
+                ShiftNDelegate(new(ShiftNSetting.TargetType.SetPosition, new(DelegateValueTarget.AxisDirections.y, "compareTo")){
+                    MagicNumber = -0.042f})),
             new("",
                 "Land",
                 typeof(SetPosition),
-                delegate(FsmStateAction action, object[] param)
-                {
-                    GameObject enemy = (GameObject)param[0];
-                    SetPosition setPos = (SetPosition)action;
-
-                    setPos.y.Value = ShiftPosToBase.ShiftN(setPos.y.Value, enemy.transform.GetAbsScaleY(), -0.042f);
-                })
+                ShiftNDelegate(new(ShiftNSetting.TargetType.SetPosition, new(DelegateValueTarget.AxisDirections.y)){
+                    MagicNumber = -0.042f}))
             ],
             fsmName: "Control"),
 
@@ -1330,70 +805,18 @@ internal partial class Enemy_Size_Rando
                         coral_11 = false;
                     else if(enemy.name.Equals("Driller A") && enemy.scene.name.Equals("Coral_27"))
                     {
-                        ShiftVar chargeY = new()
-                        {
-                            gameObject = new()
-                            {
-                                GameObject = enemy
-                            },
-                            variableName = "Charge Y",
-                            magicNumber = 0.016f,
-                            callOnce = true
-                        };
-
-                        state.Actions = state.Actions.AddToArray(chargeY);
+                        ShiftVarDelegate([new("Charge Y", 0.016f, true)])(state, param);
                         return;
                     }
                     else
                         return;
 
-                    ShiftVar drillFloorY = new()
-                    {
-                        gameObject = new()
-                        {
-                            GameObject = enemy
-                        },
-                        variableName = "Drill Floor Y",
-                        magicNumber = coral_11 ? -0.0413f : -0.0416f,
-                        callOnce = true
-                    };
-
-                    ShiftVar drillRoofY = new()
-                    {
-                        gameObject = new()
-                        {
-                            GameObject = enemy
-                        },
-                        variableName = "Drill Roof Y",
-                        magicNumber = coral_11 ? 0.0453f: 0.058f,
-                        callOnce = true
-                    };
-
-                    ShiftVar drillWallL = new()
-                    {
-                        gameObject = new()
-                        {
-                            GameObject = enemy
-                        },
-                        variableName = "Drill Wall L",
-                        magicNumber = coral_11 ? -0.0413f : -0.0329f,
-                        callOnce = true
-                    };
-
-                    ShiftVar drillWallR = new()
-                    {
-                        gameObject = new()
-                        {
-                            GameObject = enemy
-                        },
-                        variableName = "Drill Wall R",
-                        magicNumber = coral_11 ? 0.042f : 0.0365f,
-                        callOnce = true
-                    };
-
                     ShiftToBaseDelegate(magicNumber: -0.042f, skipRaycast: true)(state, param);
-
-                    state.Actions = state.Actions.AddRangeToArray([drillFloorY,drillRoofY,drillWallL,drillWallR]);
+                    ShiftVarDelegate([new("Drill Floor Y", coral_11 ? -0.0413f : -0.0416f, true),
+                                    new("Drill Roof Y", coral_11 ? 0.0453f : 0.058f, true),
+                                    new("Drill Wall L", coral_11 ? -0.0413f : -0.0329f, true),
+                                    new("Drill Wall R", coral_11 ? 0.042f : 0.0365f, true)
+                                    ])(state, param);
                 },
             fsmName: "Control"),
 
@@ -1403,26 +826,18 @@ internal partial class Enemy_Size_Rando
                 typeof(Translate),
                 delegate(FsmStateAction action, object[] param)
                 {
-                    Translate translate = (Translate)action;
                     GameObject enemy = (GameObject)param[0];
 
                     if(!enemy.scene.name.Equals("Coral_11") && !(enemy.name.Equals("Coral Conch Driller Giant Solo") && enemy.scene.name.Equals("Coral_27"))) return;
 
-                    translate.x.Value *= enemy.transform.GetAbsScaleX();
-                    translate.y.Value *= enemy.transform.GetAbsScaleY();
+                    ScaleValueDelegate(new(ScaleValueSetting.TargetType.Translate, new(DelegateValueTarget.AxisDirections.x
+                        | DelegateValueTarget.AxisDirections.y)))(action, param);
                 }),
             new("", // Confly 1 & 2
                 ["Emerge 1 D", "Emerge 1 L", "Emerge 1 R", "Emerge 1 U"],
                 typeof(AnimatePositionBy),
-                delegate(FsmStateAction action, object[] param)
-                {
-                    GameObject enemy = (GameObject)param[0];
-
-                    if(enemy.transform.GetScaleY() <= 1)
-                        return;
-                    AnimatePositionBy animatePos = (AnimatePositionBy)action;
-                    animatePos.shiftBy.Value = animatePos.shiftBy.Value.MultiplyElements(enemy.transform.GetAbsScale());
-                }),
+                ScaleValueDelegate(new(ScaleValueSetting.TargetType.AnimatePositionBy){
+                    OnlyTall = true})),
             new("", // Vanilla bugfix for wrong velocity direction, Conchfly 1
                 "Emerge 2 D",
                 typeof(SetVelocity2d),
@@ -1439,104 +854,40 @@ internal partial class Enemy_Size_Rando
             new("",
                 "Intro R 2", // Conchfly 1
                 typeof(AnimatePositionTo),
-                delegate(FsmStateAction action, object[] param)
-                {
-                    GameObject enemy = (GameObject)param[0];
-
-                    if(!enemy.scene.name.Equals("Coral_11")) return;
-
-                    if(enemy.transform.GetAbsScaleY() <= 1)
-                        return;
-                    AnimatePositionTo animatePos = (AnimatePositionTo)action;
-                    var startY = ShiftPosToBase.ShiftN(animatePos.toValue.Value.y, enemy.transform.GetAbsScaleY(), -0.042f);
-
-                    animatePos.toValue.Value = animatePos.toValue.Value with { y = startY };
-                }),
+                ShiftNDelegate(new(ShiftNSetting.TargetType.AnimatePositionTo, new(DelegateValueTarget.AxisDirections.y)){
+                    OnlyTall = true,
+                    Scenes =  ["Coral_11"],
+                    MagicNumber = -0.042f})),
             new("",
                 "Intro G 2", // Conchfly 1
                 typeof(AnimatePositionTo),
-                delegate(FsmStateAction action, object[] param)
-                {
-                    GameObject enemy = (GameObject)param[0];
-
-                    if(!enemy.scene.name.Equals("Coral_11")) return;
-
-                    if(enemy.transform.GetAbsScaleY() <= 1)
-                        return;
-                    AnimatePositionTo animatePos = (AnimatePositionTo)action;
-                    var startY = ShiftPosToBase.ShiftN(animatePos.toValue.Value.y, enemy.transform.GetAbsScaleY(), 0.042f);
-
-                    animatePos.toValue.Value = animatePos.toValue.Value with { y = startY };
-                }),
+                ShiftNDelegate(new(ShiftNSetting.TargetType.AnimatePositionTo, new(DelegateValueTarget.AxisDirections.y)){
+                    OnlyTall = true,
+                    Scenes = ["Coral_11"],
+                    MagicNumber = 0.042f})),
             new("",
                 ["Intro L", "Intro R"], // Conchfly 2
                 typeof(AnimatePositionBy),
-                delegate(FsmStateAction action, object[] param)
-                {
-                    GameObject enemy = (GameObject)param[0];
-                    AnimatePositionBy animatePos = (AnimatePositionBy)action;
-
-                    var startY = ShiftPosToBase.ShiftN(animatePos.shiftBy.Value.y, enemy.transform.GetAbsScaleY(), -0.042f);
-
-                    animatePos.shiftBy.Value = animatePos.shiftBy.Value with { y = startY };
-                }),
+                ShiftNDelegate(new(ShiftNSetting.TargetType.AnimatePositionBy, new(DelegateValueTarget.AxisDirections.y)){
+                    MagicNumber = -0.042f})),
             new("", // Conchfly 2 Adds
                 "Set Underground",
                 typeof(SetPosition2d),
-                delegate(FsmStateAction action, object[] param)
-                {
-                    GameObject enemy = (GameObject)param[0];
-                    SetPosition2d setPos = (SetPosition2d)action;
-
-                    if(enemy.transform.GetAbsScaleY() <= 1) return;
-
-                    setPos.y = ShiftPosToBase.ShiftN(setPos.y.Value, enemy.transform.GetAbsScaleY(), 0.042f);
-                }),
+                ShiftNDelegate(new(ShiftNSetting.TargetType.SetPosition2d, new(DelegateValueTarget.AxisDirections.y)){
+                    MagicNumber = 0.042f,
+                    OnlyTall = true})),
             new("",
                 "M Charge Pos",
                 typeof(SetPosition),
-                delegate(FsmStateAction action, object[] param)
-                {
-                    GameObject enemy = (GameObject)param[0];
-                    SetPosition setPos = (SetPosition)action;
-
-                    if(enemy.transform.GetAbsScaleY() <= 1) return;
-
-                    setPos.y = ShiftPosToBase.ShiftN(setPos.y.Value, enemy.transform.GetAbsScaleY(), -0.042f);
-                })
+                ShiftNDelegate(new(ShiftNSetting.TargetType.SetPosition, new(DelegateValueTarget.AxisDirections.y)){
+                    MagicNumber = -0.042f,
+                    OnlyTall = true}))
             ],
             fsmName: "Control"),
 
         new StatePatch("Coral Conch Driller Roar",
             "Init",
-            delegate(FsmState state, object[] param)
-            {
-                GameObject enemy = (GameObject)param[0];
-
-                ShiftVar topY = new()
-                {
-                    gameObject = new()
-                    {
-                        GameObject = enemy
-                    },
-                    variableName = "Top Y",
-                    magicNumber =  -0.0216f,
-                    callOnce = true
-                };
-
-                ShiftVar botY = new()
-                {
-                    gameObject = new()
-                    {
-                        GameObject = enemy
-                    },
-                    variableName = "Bot Y",
-                    magicNumber =  0.0216f,
-                    callOnce = true
-                };
-
-                state.Actions = state.Actions.AddRangeToArray([topY, botY]);
-            },
+            ShiftVarDelegate([new("Top Y", -0.0216f, true), new("Bot Y", 0.0216f, true)]),
             fsmName: "Control"),
 
         new StateActionPatch("Coral Conch Driller Roar",
@@ -1570,48 +921,24 @@ internal partial class Enemy_Size_Rando
             [new("",
                 ["Aim D", "Antic1 D"],
                 typeof(ChaseObjectVertical),
-                delegate(FsmStateAction action, object[] param)
-                {
-                    ((ChaseObjectVertical)action).offset.Value *= ((GameObject)param[0]).transform.GetAbsScaleY();
-                }),
+                ScaleValueDelegate(new(ScaleValueSetting.TargetType.ChaseObjectVertical, new(DelegateValueTarget.AxisDirections.y, "offset")))),
             new("",
                 ["Aim F", "Antic1 L", "Antic2 R"],
                 typeof(DistanceFly),
-                delegate(FsmStateAction action, object[] param)
-                {
-                    ((DistanceFly)action).distance.Value *= ((GameObject)param[0]).transform.GetAbsScaleY();
-                }),
+                ScaleValueDelegate(new(ScaleValueSetting.TargetType.DistanceFly, new(DelegateValueTarget.AxisDirections.y, "distance")))),
             new("",
                 ["Drill In D", "Drill In L", "Drill In R"],
                 typeof(AnimatePositionBy),
-                delegate(FsmStateAction action, object[] param)
-                {
-                    AnimatePositionBy animatePos = (AnimatePositionBy)action;
-                    animatePos.shiftBy.Value = animatePos.shiftBy.Value.MultiplyElements(((GameObject)param[0]).transform.GetAbsScale());
-                }),
+                ScaleValueDelegate(new(ScaleValueSetting.TargetType.AnimatePositionBy))),
             new("",
                 ["Emerge 1 D", "Emerge 1 L", "Emerge 1 R"],
                 typeof(AnimatePositionBy),
-                delegate(FsmStateAction action, object[] param)
-                {
-                    GameObject enemy = (GameObject)param[0];
-
-                    if(enemy.transform.GetScaleY() < 1)
-                        return;
-                    AnimatePositionBy animatePos = (AnimatePositionBy)action;
-                    animatePos.shiftBy.Value = animatePos.shiftBy.Value.MultiplyElements(enemy.transform.GetAbsScale());
-                }),
+                 ScaleValueDelegate(new(ScaleValueSetting.TargetType.AnimatePositionBy){
+                    OnlyTall = true })),
             new("",
                 ["Under D", "Under L", "Under R"],
                 typeof(Translate),
-                delegate(FsmStateAction action, object[] param)
-                {
-                    Translate translate = (Translate)action;
-                    GameObject enemy = (GameObject)param[0];
-
-                    translate.x.Value *= enemy.transform.GetAbsScaleX();
-                    translate.y.Value *= enemy.transform.GetAbsScaleY();
-                }),
+                ScaleValueDelegate(new(ScaleValueSetting.TargetType.Translate, new(DelegateValueTarget.AxisDirections.x | DelegateValueTarget.AxisDirections.y)))),
             new("",
                 ["Under Aim D", "Under Aim L", "Under Aim R", "Shoot L", "Shoot R", "Shoot D"],
                 typeof(RayCast2dV2),
@@ -1625,26 +952,74 @@ internal partial class Enemy_Size_Rando
             ],
             fsmName: "Control"),
 
-        new StateActionPatch("Coral Brawler",
-            "Stomp Spire",
-            typeof(SetScale),
-            delegate(FsmStateAction action, object[] param)
-            {
-                SetScale setScale = (SetScale)action;
+        new StateActionPatchSet("Coral Brawler",
+            [new("",
+                ["Stomp Spire", "Wall Spire"],
+                typeof(GetScale),
+                delegate(FsmStateAction action, object[] param)
+                {
+                    var variables = action.Fsm.Variables;
+                    FsmFloat yScale = variables.FindFsmFloat("Y Scale");
 
-                setScale.y = setScale.x;
+                    if(yScale == null)
+                    {
+                        yScale = new("Y Scale")
+                        {
+                            Value = 0f
+                        };
+
+                        variables.FloatVariables = variables.FloatVariables.AddToArray(yScale);
+                        variables.AddVariableLookup(yScale);
+                    }
+
+                    ((GetScale)action).yScale = yScale;
+                }),
+            new("",
+                ["Stomp Spire", "Wall Spire"],
+                typeof(SetScale),
+                delegate(FsmStateAction action, object[] param)
+                {
+                    var variables = action.Fsm.Variables;
+                    FsmFloat yScale = variables.FindFsmFloat("Y Scale");
+
+                    if(yScale == null)
+                    {
+                        yScale = new("Y Scale")
+                        {
+                            Value = 0f
+                        };
+
+                        variables.FloatVariables = variables.FloatVariables.AddToArray(yScale);
+                        variables.AddVariableLookup(yScale);
+                    }
+
+                    ((SetScale)action).y = yScale;
+                })
+            ],
+            fsmName: "Control"),
+
+        new FSMPatch(["Stomp Spire L", "Stomp Spire R"],
+            delegate(PlayMakerFSM fsm, object[] param)
+            {
+                GameObject obj = (GameObject)param[0];
+                Transform parent = obj.transform.parent;
+                BoxCollider2D parentCol = parent.gameObject.GetComponent<BoxCollider2D>();
+
+                if(parentCol == null) return;
+
+                float f = (obj.transform.localPosition.x.Abs() - parentCol.size.x) * obj.transform.GetAbsLossyScaleX();
+
+                if((string)param[1] is "Stomp Spire L")
+                    obj.transform.SetLocalPositionX(-parentCol.bounds.size.x - f);
+                else
+                    obj.transform.SetLocalPositionX(parentCol.bounds.size.x + f);
             },
             fsmName: "Control"),
 
         new StateActionPatch("Coral Bubble Brute",
             "Stomp Land",
             typeof(FlingObjectsFromGlobalPool),
-            delegate(FsmStateAction action, object[] param)
-            {
-                FlingObjectsFromGlobalPool flinger = (FlingObjectsFromGlobalPool)action;
-
-                flinger.position.Value = flinger.position.Value with { y = flinger.position.Value.y * ((GameObject)param[0]).transform.GetAbsScaleY() };
-            },
+            ScaleValueDelegate(new(ScaleValueSetting.TargetType.FlingObjectsFromGlobalPool, new(DelegateValueTarget.AxisDirections.y, "position"))),
             fsmName: "Control"),
 
         new FSMPatch("Coral Swimmer Small",
@@ -1673,21 +1048,7 @@ internal partial class Enemy_Size_Rando
 
         new StatePatch("Coral Hunter",
             "Configure Tele",
-            delegate(FsmState state, object[] param)
-            {
-                ShiftVar shift = new ShiftVar()
-                {
-                    gameObject = new()
-                    {
-                        GameObject = (GameObject)param[0]
-                    },
-                    variableName = "Tele Ground Y",
-                    magicNumber = -0.0189f,
-                    callOnce = true
-                };
-
-                state.Actions = state.Actions.AddToArray(shift);
-            },
+            ShiftVarDelegate([new("Tele Ground Y", -0.0189f, true)]),
             fsmName: "Control"),
 
 #endregion Sands of Karak & Coral Tower
@@ -1711,19 +1072,18 @@ internal partial class Enemy_Size_Rando
         new StateActionPatch("Dustroach", // Fixes scale issues
             "ScrabbleJump Air",
             typeof(RayCast2dV2),
-            ScaleValueDelegate(new(){
-                        OperatorType = ScaleValueSetting.TargetType.RayCast2dV2,
-                        Target = new(){
-                            Axis = ScaleValueSetting.ValueTarget.AxisDirections.y } }),
+            ScaleValueDelegate(new(ScaleValueSetting.TargetType.RayCast2dV2, new(DelegateValueTarget.AxisDirections.y)){
+                        ScaleWithObject = false}),
             fsmName: "Control"),
 
         new StateActionPatch("Roachfeeder Tall",
             "Watch",
             typeof(DistanceFly),
-            delegate(FsmStateAction action, object[] param)
+            ScaleValueDelegate(new(ScaleValueSetting.TargetType.DistanceFly, new(DelegateValueTarget.AxisDirections.x, "distance"))),
+            /*delegate(FsmStateAction action, object[] param)
             {
                 ((DistanceFly)action).distance.Value *= ((GameObject) param[0]).transform.GetAbsScaleX();
-            },
+            },*/
             fsmName:"Control"),
 
         new StatePatch("Roachkeeper Chef Tiny",
@@ -1762,18 +1122,9 @@ internal partial class Enemy_Size_Rando
                             GameObject = (GameObject)param[0]
                         },
                         x = 1f/((GameObject)param[0]).transform.GetAbsScaleX(),
-                        y = new()
-                        {
-                            UseVariable = true,
-                        },
-                        z = new()
-                        {
-                            UseVariable = true,
-                        },
-                        vector = new()
-                        {
-                            UseVariable = true
-                        }
+                        y = new(){UseVariable = true},
+                        z = new(){UseVariable = true},
+                        vector = new(){UseVariable = true}
                     };
 
                     FsmStateAction[] newArray = new FsmStateAction[state.Actions.Length+1];
@@ -1799,26 +1150,14 @@ internal partial class Enemy_Size_Rando
                             GameObject = (GameObject)param[0]
                         },
                         x = ((GameObject)param[0]).transform.GetAbsScaleX(),
-                        y = new()
-                        {
-                            UseVariable = true,
-                        },
-                        z = new()
-                        {
-                            UseVariable = true,
-                        },
-                        vector = new()
-                        {
-                            UseVariable = true
-                        }
+                        y = new(){UseVariable = true},
+                        z = new(){UseVariable = true},
+                        vector = new(){UseVariable = true}
                     };
 
                     var face = new FaceObjectV2()
                     {
-                        objectA = new()
-                        {
-                            GameObject = (GameObject)param[0]
-                        },
+                        objectA = new(){GameObject = (GameObject)param[0]},
                         objectB = FsmVariables.GlobalVariables.FindFsmGameObject("Hero"),
                         spriteFacesRight = false,
                         playNewAnimation = false,
@@ -1831,34 +1170,6 @@ internal partial class Enemy_Size_Rando
                     state.Actions = bassAckwards.AddRangeToArray(state.Actions);
                 })
             ],
-            fsmName: "Control"),
-
-        new FSMPatch("Phantom",
-            delegate(PlayMakerFSM fsm, object[] param)
-            {
-                GameObject enemy = (GameObject)param[0];
-                ConstrainPosition constrain = enemy.GetComponent<ConstrainPosition>();
-
-                constrain.yMin = 103f;
-
-                // Dragoon Damager Height
-                var dragoonDamager = enemy.transform.Find("Dragoon Down/Dragoon Down Damager");
-                var dragoonDamagerCollider = dragoonDamager?.GetComponent<BoxCollider2D>();
-
-                if(dragoonDamagerCollider != null)
-                {
-                    var yScale = enemy.transform.GetAbsScaleY();
-
-                    dragoonDamager.SetScaleY(1/yScale);
-                    AdjustChildPosition(dragoonDamager.GetPositionY(), dragoonDamagerCollider.offset.y, yScale);
-                }
-
-                // BG Phantom
-                Transform organPhantom = enemy.transform.parent.Find("Organ Phantom");
-
-                organPhantom.localScale = enemy.transform.GetAbsScale();
-                organPhantom.position = organPhantom.position with { y = ShiftPosToBase.ShiftN(organPhantom.position.y, Math.Abs(organPhantom.GetScaleY()), -0.0082f) };
-            },
             fsmName: "Control"),
 
         new StateActionPatchSet("Phantom",
@@ -2026,6 +1337,29 @@ internal partial class Enemy_Size_Rando
             ShiftToBaseDelegate(rotateAdjust: 33f, magicNumber: -0.022f),
             fsmName: "Bouncer Control"),
 
+        new FSMPatch("Corpse Slab Fly Broodmaster",
+            delegate(PlayMakerFSM fsm, object[] param)
+            {
+                ConstrainPatchDelegate(new(){yMin = -0.0206f, yMinShiftToBase = true}, ["Slab_16b"])((GameObject)param[0], [param[1]]);
+            },
+            fsmName: "Death"),
+
+        new StateActionPatchSet("Slab Fly Broodmother",
+            [new("",
+                "Entry Antic",
+                typeof(SetPosition),
+                ShiftNDelegate(new(ShiftNSetting.TargetType.SetPosition, new(DelegateValueTarget.AxisDirections.y)){
+                    OnlyTall = true,
+                    MagicNumber = 0.049f})),
+            new("",
+                "Burst In",
+                typeof(AnimatePositionBy),
+                ShiftNDelegate(new(ShiftNSetting.TargetType.AnimatePositionBy, new(DelegateValueTarget.AxisDirections.y)){
+                    OnlyTall = true,
+                    MagicNumber = -0.0425f}))
+            ],
+            fsmName: "Control"),
+
         #endregion Slab
 
 #region Citadel
@@ -2048,69 +1382,39 @@ internal partial class Enemy_Size_Rando
             new("",
                 "Crawl F",
                 typeof(FloatOperator),
-                ScaleValueDelegate(new(){
-                    OperatorType = ScaleValueSetting.TargetType.FloatOperator,
-                    ScaleWithObject = true,
-                    Target = new(){
-                        Target = "float2",
-                        Axis = ScaleValueSetting.ValueTarget.AxisDirections.x } })),
+                ScaleValueDelegate(new(ScaleValueSetting.TargetType.FloatOperator, new(DelegateValueTarget.AxisDirections.x, "float2")))),
             new("",
                 "Hop",
                 typeof(FloatTestToBool),
-                ScaleValueDelegate(new(){
-                    OperatorType = ScaleValueSetting.TargetType.FloatTestToBool,
-                    ScaleWithObject = true,
-                    Target = new(){
-                        Target = "float2",
-                        Axis = ScaleValueSetting.ValueTarget.AxisDirections.x } })),
+                ScaleValueDelegate(new(ScaleValueSetting.TargetType.FloatTestToBool, new(DelegateValueTarget.AxisDirections.x, "float2")))),
             new("",
                 "Stomp Land",
                 typeof(Translate),
-                ScaleValueDelegate(new(){
-                    OperatorType = ScaleValueSetting.TargetType.Translate,
-                    ScaleWithObject = true,
-                    Target = new(){
-                        Target = "y",
-                        Axis = ScaleValueSetting.ValueTarget.AxisDirections.y } }))
+                ScaleValueDelegate(new(ScaleValueSetting.TargetType.Translate, new(DelegateValueTarget.AxisDirections.y))))
             ],
             fsmName: "Control"),
 
-        new FSMPatch(["Hand L", "Hand R"],
-            delegate(PlayMakerFSM fsm, object[] param)
+        new StatePatch("Giant Flea Cage",
+            "Init",
+            delegate(FsmState state, object[] param)
             {
-                GameObject hand = (GameObject)param[0];
+                GameObject giantFlea = state.Fsm.Variables.FindFsmGameObject("Parent").Value.transform.Find("Giant Flea").gameObject;
+                HealthManager? healthManager = giantFlea?.GetComponent<HealthManager>();
 
-                Transform[] fingers = [];
-                for(int i = 0; i < hand.transform.childCount; i++)
-                {
-                    var child = hand.transform.GetChild(i);
-                    if(child.name.StartsWith("Finger Blade"))
-                        fingers = fingers.AddToArray(child);
-                }
+                if(giantFlea == null || healthManager == null) return;
 
-                foreach(var finger in fingers)
-                {
-                    var fingerFsm = finger.GetComponents<PlayMakerFSM>().FirstOrDefault(fsm => fsm.FsmName.Equals("Control"));
-                    var swipeL = fingerFsm.FsmStates.FirstOrDefault(state => state.Name.Equals("Set Swipe L"));
-                    var swipeR = fingerFsm.FsmStates.FirstOrDefault(state => state.Name.Equals("Set Swipe R"));
+                Enemy_Size_Rando.Instance.SetSize(healthManager);
 
-                    foreach(var action in swipeL.Actions)
-                    {
-                        if(action is SetFloatValue setFloat && setFloat.floatVariable.Name.Equals("Attack Y Scale"))
-                        {
-                            setFloat.floatValue.Value *= finger.transform.GetAbsLossyScaleY();
-                        }
-                    }
+                Transform? cage = ((GameObject)param[0]).transform.Find("lamp");
+                Transform? cageAttachment = ((GameObject)param[0]).transform.Find("chain/Attach Joint");
+                HingeJoint2D? hinge = cageAttachment?.GetComponent<HingeJoint2D>();
 
-                    foreach(var action in swipeR.Actions)
-                    {
-                        if(action is SetFloatValue setFloat && setFloat.floatVariable.Name.Equals("Attack Y Scale"))
-                        {
-                            setFloat.floatValue.Value *= finger.transform.GetAbsLossyScaleY();
-                        }
-                    }
-                }
-            }),
+                if(cage == null || hinge == null) return;
+
+                cage.SetScale2D(giantFlea.transform.GetAbsScale());
+                hinge.autoConfigureConnectedAnchor = false;
+            },
+            fsmName: "Flea Control"),
 
 #region GMS & Lace2
 
@@ -2205,22 +1509,67 @@ internal partial class Enemy_Size_Rando
                 fsmName: "Phase Control")
             ]),
 
+        new FSMPatch(["Hand L", "Hand R"],
+            delegate(PlayMakerFSM fsm, object[] param)
+            {
+                GameObject hand = (GameObject)param[0];
+
+                Transform[] fingers = [];
+                for(int i = 0; i < hand.transform.childCount; i++)
+                {
+                    var child = hand.transform.GetChild(i);
+                    if(child.name.StartsWith("Finger Blade"))
+                        fingers = fingers.AddToArray(child);
+                }
+
+                foreach(var finger in fingers)
+                {
+                    var fingerFsm = finger.GetComponents<PlayMakerFSM>().FirstOrDefault(fsm => fsm.FsmName.Equals("Control"));
+                    var swipeL = fingerFsm.FsmStates.FirstOrDefault(state => state.Name.Equals("Set Swipe L"));
+                    var swipeR = fingerFsm.FsmStates.FirstOrDefault(state => state.Name.Equals("Set Swipe R"));
+
+                    foreach(var action in swipeL.Actions)
+                    {
+                        if(action is SetFloatValue setFloat && setFloat.floatVariable.Name.Equals("Attack Y Scale"))
+                        {
+                            setFloat.floatValue.Value *= finger.transform.GetAbsLossyScaleY();
+                        }
+                    }
+
+                    foreach(var action in swipeR.Actions)
+                    {
+                        if(action is SetFloatValue setFloat && setFloat.floatVariable.Name.Equals("Attack Y Scale"))
+                        {
+                            setFloat.floatValue.Value *= finger.transform.GetAbsLossyScaleY();
+                        }
+                    }
+                }
+            }),
+
         new FSMPatch("Lace Boss2 New",
             delegate(PlayMakerFSM fsm, object[] param)
             {
                 var landY = fsm.FsmVariables.FindFsmFloat("Land Y");
                 var arenaPlat = fsm.FsmVariables.FindFsmFloat("Arena Plat Bot Y");
+                var teleOutFloor = fsm.FsmVariables.FindFsmFloat("Tele Out Floor");
 
                 GameObject lace = (GameObject)param[0];
 
-                Vector2 size = new(0.8281f, 2.1719f);
-                Vector2 offset = new(-0.0078f, -0.4453f);
+                float newY;
+                if(lace.transform.GetAbsScaleY() < 1)
+                    newY = ShiftPosToBase.ShiftN(landY.Value, lace.transform.GetAbsScaleY(), -0.0112f);
+                else if(lace.transform.GetAbsScaleY() > 1)
+                    newY = ShiftPosToBase.ShiftN(landY.Value, lace.transform.GetAbsScaleY(), -0.018f);
+                else
+                    return;
 
-                float newY = ShiftPosToBase.ShiftN(landY.Value, lace.transform.GetAbsScaleY(), -0.0112f);
-                float difference = newY - landY.Value;
+                float landDifference = newY - landY.Value;
 
                 landY.Value = newY;
-                arenaPlat.Value += difference;
+                if(landDifference < 0)
+                    arenaPlat.Value += landDifference;
+                if(landDifference > 0)
+                    teleOutFloor.Value += landDifference;
             },
             fsmName: "Control"),
 
@@ -2228,23 +1577,34 @@ internal partial class Enemy_Size_Rando
             "Init",
             delegate(FsmState state, object[] param)
             {
-                if(((GameObject)param[0]).transform.GetAbsLossyScaleY() < 1)
+                GameObject lace = (GameObject)param[0];
+
+                if(lace.transform.GetAbsLossyScaleY() < 1)
                     ShiftToBaseDelegate(magicNumber: -0.0136f)(state,param);
+                else if(lace.transform.GetAbsLossyScaleY() > 1)
+                    ShiftToBaseDelegate(magicNumber: -0.0029f)(state,param);
             },
             fsmName: "Control"),
 
-        new StateActionPatch("Lace Boss2 New",
-            "Tele In",
-            typeof(SetPosition2d),
-            delegate(FsmStateAction action, object[] param)
-            {
-                SetPosition2d setPos = (SetPosition2d)action;
-                GameObject lace = (GameObject)param[0];
-                Vector2 size = new(0.8281f, 2.1719f);
-                Vector2 offset = new(-0.0078f, -0.4453f);
+        new StateActionPatchSet("Lace Boss2 New",
+            [new("",
+                "Tele In",
+                typeof(SetPosition2d),
+                delegate(FsmStateAction action, object[] param){
+                    GameObject lace = (GameObject)param[0];
 
-                setPos.y.Value = ShiftPosToBase.ShiftN(setPos.y.Value, lace.transform.GetAbsScaleY(), -0.0112f);
-            },
+                    if(lace.transform.GetAbsScaleY() < 1)
+                        ShiftNDelegate(new(ShiftNSetting.TargetType.SetPosition2d, new(DelegateValueTarget.AxisDirections.y)){
+                            MagicNumber = -0.0145f})(action, param);
+                    else if(lace.transform.GetAbsScaleY() > 1)
+                        ShiftNDelegate(new(ShiftNSetting.TargetType.SetPosition2d, new(DelegateValueTarget.AxisDirections.y)){
+                            MagicNumber = -0.018f})(action, param);
+                }),
+            new("",
+                ["Downstab", "Idle", "Charge", "Hop Check", "ComboSlash 6"],
+                typeof(RayCast2dV2),
+                ScaleValueDelegate(new(ScaleValueSetting.TargetType.RayCast2dV2, new(DelegateValueTarget.AxisDirections.x)))),
+            ],
             fsmName: "Control"),
 #endregion GMS & Lace2
 
@@ -2286,28 +1646,22 @@ internal partial class Enemy_Size_Rando
         new StateActionPatch("Song Automaton Goomba",
             "Attack Check",
             typeof(RayCast2dV2),
-            ScaleValueDelegate(new(){
-                        OperatorType = ScaleValueSetting.TargetType.RayCast2dV2,
-                        Target = new(){
-                            Axis = ScaleValueSetting.ValueTarget.AxisDirections.y } }),
+            ScaleValueDelegate(new(ScaleValueSetting.TargetType.RayCast2dV2, new(DelegateValueTarget.AxisDirections.y)){
+                        ScaleWithObject = false}),
             fsmName: "Control"),
 
         new StateActionPatch(["Song Automaton 01", "Song Automaton 02", "Song Automaton Goomba"],
             ["Do Step S", "Do Step F", "Stepped"],
             typeof(RayCast2dV2),
-            ScaleValueDelegate(new(){
-                        OperatorType = ScaleValueSetting.TargetType.RayCast2dV2,
-                        Target = new(){
-                            Axis = ScaleValueSetting.ValueTarget.AxisDirections.y } }),
+            ScaleValueDelegate(new(ScaleValueSetting.TargetType.RayCast2dV2, new(DelegateValueTarget.AxisDirections.y)){
+                        ScaleWithObject = false}),
             fsmName: "Walk"),
 
         new StateActionPatch("Song Automaton Shield",
             ["Do Step S", "Do Step F", "Stepped"],
             typeof(RayCast2dV2),
-            ScaleValueDelegate(new(){
-                        OperatorType = ScaleValueSetting.TargetType.RayCast2dV2,
-                        Target = new(){
-                            Axis = ScaleValueSetting.ValueTarget.AxisDirections.y } }),
+            ScaleValueDelegate(new(ScaleValueSetting.TargetType.RayCast2dV2, new(DelegateValueTarget.AxisDirections.y)){
+                        ScaleWithObject = false}),
             fsmName: "Automaton Walk"),
 
         new StatePatchSet(["Dancer A", "Dancer B"],
@@ -2403,23 +1757,13 @@ internal partial class Enemy_Size_Rando
             [new("",
                 "Stun Land",
                 typeof(SetPosition),
-                delegate(FsmStateAction action, object[] param)
-                {
-                    SetPosition setPosition = (SetPosition)action;
-                    float y = ShiftPosToBase.ShiftN(setPosition.y.Value, Math.Abs(((GameObject)param[0]).transform.GetScaleY()), -0.03189f);
-
-                    setPosition.y = y;
-                }),
+                ShiftNDelegate(new(ShiftNSetting.TargetType.SetPosition, new(DelegateValueTarget.AxisDirections.y)){
+                    MagicNumber = -0.03189f })),
             new("",
                 "Stun Fall",
                 typeof(CheckYPosition),
-                delegate(FsmStateAction action, object[] param)
-                {
-                    CheckYPosition checkPos = (CheckYPosition)action;
-                    float y = ShiftPosToBase.ShiftN(checkPos.compareTo.Value, Math.Abs(((GameObject)param[0]).transform.GetScaleY()), -0.03189f);
-
-                    checkPos.compareTo = y;
-                })
+                ShiftNDelegate(new(ShiftNSetting.TargetType.CheckYPosition, new(DelegateValueTarget.AxisDirections.y, "compareTo")){
+                    MagicNumber = -0.03189f}))
             ],
             fsmName: "Control"),
 
@@ -2589,17 +1933,17 @@ internal partial class Enemy_Size_Rando
 #endregion Citadel
 
 #region Underworks
-        new StateActionPatchSet("Understore Small",
-            [new("",
-                ["Attack Pt1", "Flurry 2", "Flurry 8"],
-                typeof(SetVelocityByScale),
-                delegate(FsmStateAction action, object[] param)
-                {
-                    SetVelocityByScale scaler = (SetVelocityByScale)action;
+        new StateActionPatch("Understore Small",
+            ["Attack Pt1", "Flurry 2", "Flurry 8"],
+            typeof(SetVelocityByScale),
+            ScaleValueDelegate(new(ScaleValueSetting.TargetType.SetVelocityByScale, new(DelegateValueTarget.AxisDirections.x, "speed")){
+                ScaleWithObject = true}),
+            /*delegate(FsmStateAction action, object[] param)
+            {
+                SetVelocityByScale scaler = (SetVelocityByScale)action;
 
-                    scaler.speed.Value *= Math.Abs(((GameObject)param[0]).transform.GetScaleX());
-                })
-            ],
+                scaler.speed.Value *= Math.Abs(((GameObject)param[0]).transform.GetScaleX());
+            })*/
             fsmName: "Behaviour"),
 
         new StatePatchSet("Understore Poker",
@@ -2627,12 +1971,13 @@ internal partial class Enemy_Size_Rando
             new("",
                 "Position",
                 typeof(DistanceFly),
-                delegate(FsmStateAction action, object[] param)
+                ScaleValueDelegate(new(ScaleValueSetting.TargetType.SetVelocityByScale, new(DelegateValueTarget.AxisDirections.x, "distance")))),
+                /*delegate(FsmStateAction action, object[] param)
                 {
                     DistanceFly distanceFly = (DistanceFly)action;
 
                     distanceFly.distance.Value *= Math.Abs(((GameObject)param[0]).transform.GetScaleX());
-                })
+                })*/
             ],
             fsmName: "Control"),
 
@@ -2660,21 +2005,19 @@ internal partial class Enemy_Size_Rando
             [new("",
                 "Choice",
                 typeof(RayCast2dV2),
-                ScaleValueDelegate(new(){
-                        OperatorType = ScaleValueSetting.TargetType.RayCast2dV2,
-                        Target = new(){
-                            Axis = ScaleValueSetting.ValueTarget.AxisDirections.y } })),
+                ScaleValueDelegate(new(ScaleValueSetting.TargetType.RayCast2dV2, new(DelegateValueTarget.AxisDirections.y)))),
             new("",
                 "Jump",
                 typeof(RandomFloat),
-                delegate(FsmStateAction action, object[] param)
+                ScaleValueDelegate(new(ScaleValueSetting.TargetType.RandomFloat, new(DelegateValueTarget.AxisDirections.x, "both")))),
+                /*delegate(FsmStateAction action, object[] param)
                 {
                     RandomFloat randomFloat = (RandomFloat)action;
                     float scale = Math.Abs(((GameObject)param[0]).transform.GetScaleX());
 
                     randomFloat.min.Value *= scale;
                     randomFloat.max.Value *= scale;
-                })
+                })*/
             ],
             fsmName: "Behaviour"),
 
@@ -2775,19 +2118,17 @@ internal partial class Enemy_Size_Rando
             [new("",
                 "Init",
                 typeof(Vector3AddXYZ),
-                delegate(FsmStateAction action, object[] param)
-                {
-                    if(((GameObject)param[0]).transform.parent.GetAbsScaleY() < 1)
-                        ((Vector3AddXYZ)action).addY.Value *= (((GameObject)param[0]).transform.parent.GetAbsScaleY());
-                }),
+                ScaleValueDelegate(new(ScaleValueSetting.TargetType.Vector3AddXYZ, new(DelegateValueTarget.AxisDirections.y)){
+                    UseParent = true,
+                    OnlyShort = true,
+                    ScaleWithObject = true})),
             new("",
                 "Init",
                 typeof(Translate),
-                delegate(FsmStateAction action, object[] param)
-                {
-                    if(((GameObject)param[0]).transform.parent.GetAbsScaleY() < 1)
-                        ((Translate)action).y.Value *= (((GameObject)param[0]).transform.parent.GetAbsScaleY());
-                }),
+                ScaleValueDelegate(new(ScaleValueSetting.TargetType.Translate, new(DelegateValueTarget.AxisDirections.y)){
+                    UseParent = true,
+                    OnlyShort = true,
+                    ScaleWithObject = true})),
             ],
             fsmName: "Control"),
 
@@ -2810,21 +2151,15 @@ internal partial class Enemy_Size_Rando
             [new("",
                 "Init",
                 typeof(Translate),
-                delegate(FsmStateAction action, object[] param)
-                {
-                    if(((GameObject)param[0]).transform.GetAbsScaleY() < 1)
-                        ((Translate)action).y.Value *= (((GameObject)param[0]).transform.GetAbsScaleY());
-                }),
+                ScaleValueDelegate(new(ScaleValueSetting.TargetType.Translate, new(DelegateValueTarget.AxisDirections.y)){
+                    UseParent = true,
+                    OnlyShort = true,
+                    ScaleWithObject = true})),
             new("",
                 "Get Up",
                 typeof(AnimatePositionBy),
-                delegate(FsmStateAction action, object[] param)
-                {
-                    AnimatePositionBy animate = (AnimatePositionBy)action;
-                    if(((GameObject)param[0]).transform.GetAbsScaleY() < 1)
-                        animate.shiftBy.Value = animate.shiftBy.Value with
-                        { y = animate.shiftBy.Value.y * (((GameObject)param[0]).transform.GetAbsScaleY()) };
-                })
+                ScaleValueDelegate(new(ScaleValueSetting.TargetType.AnimatePositionBy, new(DelegateValueTarget.AxisDirections.y)){
+                    OnlyShort = true}))
             ],
             fsmName: "Control"),
 
@@ -2835,42 +2170,72 @@ internal partial class Enemy_Size_Rando
     private static readonly List<IEnemyObjectPatch> enemyObjectPatches =
     [
         new EnemyObjectPatch("Bone Hunter",
-            delegate(GameObject patchTarget, object[] param)
-            {
-                var constrain = patchTarget.GetComponent<ConstrainPosition>();
-
-                if(constrain == null) return;
-
-                if(!patchTarget.scene.name.Equals("Memory_Ant_Queen"))
-                    CuteRandoCore.DebugLog("Found Another Bone Hunter Constrain!", DebugLogOptions.Warning);
-
-                constrain.yMin = 18.385f;
-            }),
+            ConstrainPatchDelegate(new(){yMin = 18.385f}, ["Memory_Ant_Queen"])),
 
         new EnemyObjectPatch("Lace Boss1",
-            delegate(GameObject patchTarget, object[] param)
-            {
-                if(!patchTarget.scene.name.Equals("Bone_East_12")) return;
-
-                var constrain = patchTarget.GetComponent<ConstrainPosition>();
-
-                if(constrain == null) return;
-
-                constrain.yMin = 6.38f;
-            }),
+            ConstrainPatchDelegate(new(){yMin = 6.38f}, ["Bone_East_12"])),
 
         new EnemyObjectPatch("Bone Flyer Giant", // fix arena bounds
+            ConstrainPatchDelegate(new(){xMin = 39f, xMax=66f}, ["Ant_19"])),
+
+        new EnemyObjectPatch("Hunter Queen Boss",
+            ConstrainPatchDelegate(new()
+                {xMin = -0.002864f, xMinShiftToBase = true,
+                 xMax = 0.005148f, xMaxShiftToBase = true,
+                 yMin = -0.02987f, yMinShiftToBase = true
+                }, ["Memory_Ant_Queen"])),
+
+        new EnemyObjectPatch("Slab Fly Small Fresh",
             delegate(GameObject patchTarget, object[] param)
             {
-                if(!patchTarget.scene.name.Equals("Ant_19")) return;
+                var deathEffects = patchTarget.GetComponent<EnemyDeathEffectsRegular>();
 
-                var constrain = patchTarget.GetComponent<ConstrainPosition>();
+                if(deathEffects == null) return;
 
-                if(constrain == null) return;
-
-                constrain.xMin = 39f;
-                constrain.xMax = 66f;
+                CuteRandoCore.TraverseCreator(deathEffects, "corpseMatchesEnemyScale").SetValue(true);
             }),
+
+        new EnemyObjectPatch("Seth",
+            delegate(GameObject seth, object[] param)
+            {
+                ConstrainPatchDelegate(new(){yMin = -0.0115f, yMinShiftToBase = true}, ["Shellwood_22"])(seth, param);
+
+                BoxCollider2D aboveRange = seth.transform.Find("Above Range").GetComponent<BoxCollider2D>();
+                BoxCollider2D sethCollider = seth.GetComponent<BoxCollider2D>();
+                float sethHeight = sethCollider.size.y * seth.transform.GetAbsScaleY();
+                if(seth.transform.GetAbsScaleY() < 1f)
+                {
+                    aboveRange.size = aboveRange.size with {y = aboveRange.size.y + (sethCollider.size.y - sethHeight) / 4 };
+                    aboveRange.offset = aboveRange.offset with {y = aboveRange.offset.y - (sethCollider.size.y - sethHeight) / 4 };
+                }
+            }),
+
+        new EnemyObjectPatch("Phantom",
+            delegate(GameObject patchTarget, object[] param)
+            {
+                ConstrainPatchDelegate(new(){yMin = 103f },["Organ_01"])(patchTarget, param);
+
+                // Dragoon Damager Height
+                var dragoonDamager = patchTarget.transform.Find("Dragoon Down/Dragoon Down Damager");
+                var dragoonDamagerCollider = dragoonDamager?.GetComponent<BoxCollider2D>();
+
+                if(dragoonDamagerCollider != null)
+                {
+                    var yScale = patchTarget.transform.GetAbsScaleY();
+
+                    dragoonDamager.SetScaleY(1/yScale);
+                    AdjustChildPosition(dragoonDamager.GetPositionY(), dragoonDamagerCollider.offset.y, yScale);
+                }
+
+                // BG Phantom
+                Transform organPhantom = patchTarget.transform.parent.Find("Organ Phantom");
+
+                organPhantom.localScale = patchTarget.transform.GetAbsScale();
+                organPhantom.position = organPhantom.position with { y = ShiftPosToBase.ShiftN(organPhantom.position.y, Math.Abs(organPhantom.GetScaleY()), -0.0082f) };
+            }),
+
+        new EnemyObjectPatch("Last Judge",
+            ConstrainPatchDelegate(new(){yMin = -0.042f, yMinShiftToBase = true}, ["Coral_Judge_Arena"])),
 
         new EnemyObjectPatch("Farmer Centipede", // Fix emerge point
             delegate(GameObject patchTarget, object[] param)
@@ -2888,9 +2253,6 @@ internal partial class Enemy_Size_Rando
         new EnemyObjectPatch(["Crowman Juror", "Crowman Dagger Juror", "Crowman Juror Tiny"], // Fix height constrain
             delegate(GameObject patchTarget, object[] param)
             {
-                var collider = patchTarget.GetComponent<BoxCollider2D>();
-                string name = (string)param[0];
-
                 if(!patchTarget.scene.name.Equals("Room_CrowCourt_02")) return;
 
                 var constrain = patchTarget.GetComponent<ConstrainPosition>();
@@ -2898,6 +2260,8 @@ internal partial class Enemy_Size_Rando
                 if(constrain == null)
                     return;
 
+                var collider = patchTarget.GetComponent<BoxCollider2D>();
+                string name = (string)param[0];
                 float height = 0;
 
                 if(collider == null)
@@ -2937,9 +2301,7 @@ internal partial class Enemy_Size_Rando
             delegate(GameObject patchTarget, object[] param)
             {
                 if(patchTarget.scene.name.Equals("Bone_10") && patchTarget.name.Equals("Bone Crawler (4)")){
-                    ConstrainPosition constrain = patchTarget.GetComponent<ConstrainPosition>();
-                    constrain.xMax = 45f;
-                    constrain.xMin = 25f;
+                    ConstrainPatchDelegate(new(){xMin = 25f, xMax = 45f }, ["Bone_10"])(patchTarget, param);
                     CuteRandoCore.TraverseCreator(patchTarget.GetComponent<Crawler>(), "rayDownFrontPadding").SetValue(3f);
                 }
             }),
