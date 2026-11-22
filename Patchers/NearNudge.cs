@@ -8,8 +8,6 @@ using System;
 
 using UnityEngine;
 
-using static Smol_Randomizer.Settings.Settings;
-
 namespace Smol_Randomizer.Patchers;
 
 public static class NearNudge

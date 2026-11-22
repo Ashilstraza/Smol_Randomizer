@@ -126,6 +126,47 @@ public class FloatRange
         return new FloatRange(min, max);
     }
 
+    /// <summary>Clamps the given <see langword="object" /> to be within the minimum and maximum values</summary>
+    /// <param name="value"><see cref="FloatRange" /> or <see langword="float" /> to be clamped</param>
+    /// <returns>The clamped value</returns>
+    /// <exception cref="ArgumentException">Thrown if the passed value is not a <see cref="FloatRange" /> or <see langword="float" /></exception>
+    public static object Clamp(object value, float min, float max)
+    {
+        if (value.GetType() == typeof(FloatRange))
+        {
+            FloatRange range = (FloatRange)value;
+
+            if (min.CompareTo(range.Min) > 0)
+            {
+                range.Min = min;
+            }
+
+            if (max.CompareTo(range.Max) < 0)
+            {
+                range.Max = max;
+            }
+
+            return range;
+        }
+        else if (value.GetType() == typeof(float))
+        {
+            float f = (float)value;
+            if (min.CompareTo(f) > 0)
+            {
+                return min;
+            }
+
+            if (max.CompareTo(f) < 0)
+            {
+                return max;
+            }
+
+            return value;
+        }
+        else
+            throw new ArgumentException("Unable to clamp an object that is not an FloatRange or float");
+    }
+
     /// <summary>Compares this to a given <see langword="object" />.</summary>
     /// <param name="obj">The <see langword="object" /> to be compared to, will only work with another <see cref="FloatRange" /></param>
     /// <returns><see langword="true" /> if the two values are the same, otherwise <see langword="false" /></returns>

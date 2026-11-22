@@ -76,12 +76,16 @@ internal class Enemy_Health_Rando : Rando_Base
 
     protected override void Register()
     {
+        if (EnemyHealthRandomizerSetting.Equals(RandomizerEnemyTypeFlags.None) || !coreEnableRandomization)
+            return;
         CuteRandoCore.RegisterRandomizer(eventActiveEnemy);
         CuteRandoCore.RegisterRandomizer(eventOnFirstSceneFrame);
     }
 
-    protected override void Unregister()
+    protected override void Unregister(bool force = false)
     {
+        if (!EnemyHealthRandomizerSetting.Equals(RandomizerEnemyTypeFlags.None) && !force)
+            return;
         CuteRandoCore.UnregisterRandomizer(eventActiveEnemy);
         CuteRandoCore.UnregisterRandomizer(eventOnFirstSceneFrame);
     }
@@ -125,21 +129,27 @@ internal class Enemy_Health_Rando : Rando_Base
     /// <exception cref="NotImplementedException">Consistency type is not implemented</exception>
     private void SetHealth(HealthManager thing)
     {
-        if (thing == null) return;
+        if (thing == null)
+            return;
 
         Traverse initHp = CuteRandoCore.TraverseCreator(thing, "initHp");
         Traverse hp = CuteRandoCore.TraverseCreator(thing, "hp");
 
-        if ((int)initHp.GetValue() > 5000) return;
+        if ((int)initHp.GetValue() > 5000)
+            return;
 
         bool boss = CuteRandoCore.IsBoss(thing);
 
-        if (boss && !EnemyHealthRandomizerSetting.HasFlag(RandomizerEnemyTypeFlags.Boss)) return;
+        if (boss && !EnemyHealthRandomizerSetting.HasFlag(RandomizerEnemyTypeFlags.Boss))
+            return;
 
         string operatingScene = thing.gameObject.scene.name;
 
         int tempHp;
         string name = CuteRandoCore.CullName(thing.name);
+
+        if (name is "Song Pilgrim Target")
+            return; // Garmond & Zaza fight intro
 
         switch (RandomizerConsistency)
         {

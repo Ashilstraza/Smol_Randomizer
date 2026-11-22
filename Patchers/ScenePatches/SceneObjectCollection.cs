@@ -1,6 +1,4 @@
-﻿using HutongGames.PlayMaker;
-
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -21,9 +19,7 @@ public class SceneObjectCollection : ScenePatchCollections_Base<SceneObjectPatch
 
     /// <summary>Called when the scene loads to clear out unloaded enemies</summary>
     internal static void OnSceneLoaded()
-    {
-        Instance.patchedSceneObjects.RemoveWhere(enemy => enemy == null);
-    }
+        => Instance.patchedSceneObjects.RemoveWhere(obj => obj == null);
 
     internal static void ApplyPatches(Scene scene)
     {
@@ -37,6 +33,8 @@ public class SceneObjectCollection : ScenePatchCollections_Base<SceneObjectPatch
 
     public override bool ApplyPatches(Scene scene, HashSet<GameObject> objects)
     {
+        SceneScaleChecker(objects);
+
         if (Patches.TryGetValue(scene.name, out Dictionary<string, HashSet<SceneObjectPatch>> patches))
         {
             foreach (var patchGroup in patches)
@@ -47,11 +45,11 @@ public class SceneObjectCollection : ScenePatchCollections_Base<SceneObjectPatch
 
                     foreach (var obj in filteredObjects)
                     {
-                        setPatch.ApplyPatch(obj, [obj, patchGroup.Key, scene, scene.name]);
+                        setPatch.ApplyPatch(obj, new(obj, scene, setPatch.SavedObjects));
 
                         patchedSceneObjects.Add(obj);
                     }
-                } 
+                }
             }
 
             return true;
@@ -60,10 +58,32 @@ public class SceneObjectCollection : ScenePatchCollections_Base<SceneObjectPatch
         return false;
     }
 
-    internal static void RemovePatches()
+    private void SceneScaleChecker(HashSet<GameObject> objects)
     {
-        Instance.RemovePatches(CuteRandoCore.CurrentScene, Instance.patchedSceneObjects);
+        foreach (var obj in objects)
+        {
+            var scale = obj.transform.GetAbsLossyScale();
+            if (scale.x > 1000f || scale.y > 1000f)
+                CuteRandoCore.DebugLog($"Large object! {obj.name} in {obj.scene.name} with a scale of {scale}", DebugLogOptions.Warning);
+            if (obj.transform.childCount > 0)
+                SceneScaleChecker(obj.transform.GetChildren());
+        }
     }
+
+    private void SceneScaleChecker(Transform[] objects)
+    {
+        foreach (var obj in objects)
+        {
+            var scale = obj.GetAbsLossyScale();
+            if (scale.x > 1000f || scale.y > 1000f)
+                CuteRandoCore.DebugLog($"Large object! {obj.name} in {obj.gameObject.scene.name} with a scale of {scale}", DebugLogOptions.Warning);
+            if (obj.transform.childCount > 0)
+                SceneScaleChecker(obj.transform.GetChildren());
+        }
+    }
+
+    internal static void RemovePatches()
+        => Instance.RemovePatches(CuteRandoCore.CurrentScene, Instance.patchedSceneObjects);
 
     internal static void RemovePatches(Scene scene)
     {
@@ -77,17 +97,19 @@ public class SceneObjectCollection : ScenePatchCollections_Base<SceneObjectPatch
 
     public override bool RemovePatches(Scene scene, HashSet<GameObject> objects)
     {
+        CuteRandoCore.DebugLog($"Remove Scene Object Patches Scene: {scene.name} Objects Count: {objects.Count} Patches Count: {Patches.Count}", DebugLogOptions.Info);
         if (Patches.TryGetValue(scene.name, out Dictionary<string, HashSet<SceneObjectPatch>> patches))
         {
             foreach (var patchGroup in patches)
             {
                 foreach (var setPatch in patchGroup.Value)
                 {
-                    var filteredObjects = objects.Where(obj => CuteRandoCore.CullName(obj.name).Equals(patchGroup.Key)).ToArray();
+                    var temp = objects.Where(obj => obj != null && CuteRandoCore.CullName(obj.name).Equals(patchGroup.Key));
+                    var filteredObjects = temp.ToArray();
 
                     foreach (var obj in filteredObjects)
                     {
-                        setPatch.RemovePatch(obj, [obj, patchGroup.Key, scene, scene.name]);
+                        setPatch.RemovePatch(obj, new(obj, scene, setPatch.SavedObjects));
 
                         patchedSceneObjects.Remove(obj);
                     }
@@ -144,7 +166,7 @@ public class SceneObjectCollection : ScenePatchCollections_Base<SceneObjectPatch
 public class SceneObjectPatchSet : ObjectPatchSet_Base<SceneObjectPatch, GameObject, GameObject>, ISceneObjectPatchSet
 {
     /// <inheritdoc cref="SceneObjectPatchSet"/>
-    public SceneObjectPatchSet(string sceneName, string objectName, List<SceneObjectPatch> patches) 
+    public SceneObjectPatchSet(string sceneName, string objectName, List<SceneObjectPatch> patches)
         : base(objectName, patches)
     {
         SceneName = sceneName;
@@ -191,9 +213,9 @@ public class SceneObjectPatchSet : ObjectPatchSet_Base<SceneObjectPatch, GameObj
                 patch.Name = Name;
             if (patch.NameArray is null or [])
                 patch.NameArray = NameArray;
-            if(patch.SceneName is "")
+            if (patch.SceneName is "")
                 patch.SceneName = SceneName;
-            if(patch.SceneArray is null or [])
+            if (patch.SceneArray is null or [])
                 patch.SceneArray = SceneArray;
         }
     }
@@ -223,25 +245,25 @@ public class SceneObjectPatchSet : ObjectPatchSet_Base<SceneObjectPatch, GameObj
 /// <param name="unpatch">  Optional: The patch for removing the <see cref="GameObject" /> modification</param>
 /// <param name="objectNames"><see cref="Array" /> of <see cref="GameObject" /> names to patch</param>
 /// <param name="sceneNames"><see cref="Array" /> of <see cref="Scene" /> names to patch</param>
-public class SceneObjectPatch(string sceneName, string objectName, Action<GameObject, object[]> patch, Action<GameObject, object[]>? unpatch = null)
+public class SceneObjectPatch(string sceneName, string objectName, Action<GameObject, PatchStuff> patch, Action<GameObject, PatchStuff>? unpatch = null)
     : ObjectPatch_Base<GameObject, GameObject>(objectName, patch, unpatch), ISceneObjectPatch
 {
     /// <inheritdoc cref="SceneObjectPatch"/>
-    public SceneObjectPatch(string sceneName, string[] objectNames, Action<GameObject, object[]> patch, Action<GameObject, object[]>? unpatch = null)
+    public SceneObjectPatch(string sceneName, string[] objectNames, Action<GameObject, PatchStuff> patch, Action<GameObject, PatchStuff>? unpatch = null)
         : this(sceneName, "", patch)
     {
         NameArray = objectNames;
     }
 
     /// <inheritdoc cref="SceneObjectPatch" />
-    public SceneObjectPatch(string[] sceneNames, string objectName, Action<GameObject, object[]> patch, Action<GameObject, object[]>? unpatch = null)
+    public SceneObjectPatch(string[] sceneNames, string objectName, Action<GameObject, PatchStuff> patch, Action<GameObject, PatchStuff>? unpatch = null)
         : this("", objectName, patch)
     {
         SceneArray = sceneNames;
     }
 
     /// <inheritdoc cref="SceneObjectPatch" />
-    public SceneObjectPatch(string[] sceneNames, string[] objectNames, Action<GameObject, object[]> patch, Action<GameObject, object[]>? unpatch = null)
+    public SceneObjectPatch(string[] sceneNames, string[] objectNames, Action<GameObject, PatchStuff> patch, Action<GameObject, PatchStuff>? unpatch = null)
         : this("", "", patch)
     {
         SceneArray = sceneNames;
@@ -252,12 +274,12 @@ public class SceneObjectPatch(string sceneName, string objectName, Action<GameOb
 
     public string[] SceneArray { get; set; } = [];
 
-    public override void ApplyPatch(GameObject patchTarget, object[] param)
+    public override void ApplyPatch(GameObject patchTarget, PatchStuff param)
     {
         Patch(patchTarget, param);
     }
 
-    public override void ApplyPatch(GameObject[] patchTargets, object[] param)
+    public override void ApplyPatch(GameObject[] patchTargets, PatchStuff param)
     {
         foreach (var target in patchTargets)
         {
@@ -265,13 +287,15 @@ public class SceneObjectPatch(string sceneName, string objectName, Action<GameOb
         }
     }
 
-    public override void RemovePatch(GameObject patchTarget, object[] param)
+    public override void RemovePatch(GameObject patchTarget, PatchStuff param)
     {
-        if (Unpatch == null) return;
+        if (Unpatch == null)
+            return;
+
         Unpatch(patchTarget, param);
     }
 
-    public override void RemovePatch(GameObject[] patchTargets, object[] param)
+    public override void RemovePatch(GameObject[] patchTargets, PatchStuff param)
     {
         foreach (var target in patchTargets)
         {
@@ -282,13 +306,13 @@ public class SceneObjectPatch(string sceneName, string objectName, Action<GameOb
     public override object Clone()
     {
         if (NameArray.Length > 0 && SceneArray.Length > 0)
-            return new SceneObjectPatch(SceneArray, NameArray, (Action<GameObject, object[]>)Patch.Clone(), (Action<GameObject, object[]>?)Unpatch?.Clone());
+            return new SceneObjectPatch(SceneArray, NameArray, (Action<GameObject, PatchStuff>)Patch.Clone(), (Action<GameObject, PatchStuff>?)Unpatch?.Clone());
         else if (NameArray.Length > 0)
-            return new SceneObjectPatch(SceneName, NameArray, (Action<GameObject, object[]>)Patch.Clone(), (Action<GameObject, object[]>?)Unpatch?.Clone());
+            return new SceneObjectPatch(SceneName, NameArray, (Action<GameObject, PatchStuff>)Patch.Clone(), (Action<GameObject, PatchStuff>?)Unpatch?.Clone());
         else if (SceneArray.Length > 0)
-            return new SceneObjectPatch(SceneArray, Name, (Action<GameObject, object[]>)Patch.Clone(), (Action<GameObject, object[]>?)Unpatch?.Clone());
+            return new SceneObjectPatch(SceneArray, Name, (Action<GameObject, PatchStuff>)Patch.Clone(), (Action<GameObject, PatchStuff>?)Unpatch?.Clone());
         else
-            return new SceneObjectPatch(SceneName, Name, (Action<GameObject, object[]>)Patch.Clone(), (Action<GameObject, object[]>?)Unpatch?.Clone());
+            return new SceneObjectPatch(SceneName, Name, (Action<GameObject, PatchStuff>)Patch.Clone(), (Action<GameObject, PatchStuff>?)Unpatch?.Clone());
     }
 }
 

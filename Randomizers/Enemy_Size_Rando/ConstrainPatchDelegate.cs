@@ -2,9 +2,7 @@
 using Smol_Randomizer.Patchers.FSM_Actions;
 
 using System;
-using System.Collections.Generic;
 using System.Linq;
-using System.Text;
 
 using UnityEngine;
 
@@ -12,17 +10,18 @@ namespace Smol_Randomizer.Randomizers;
 
 internal partial class Enemy_Size_Rando
 {
-    public static Action<GameObject, object[]> ConstrainPatchDelegate(ConstrainDirections directionValues, string[] roomFilter)
+    public static Action<GameObject, PatchStuff> ConstrainPatchDelegate(ConstrainDirections directionValues, string[] roomFilter)
     {
-        return delegate (GameObject patchTarget, object[] param)
+        return delegate (GameObject patchTarget, PatchStuff param)
         {
             var constrain = patchTarget.GetComponent<ConstrainPosition>();
 
-            if (constrain == null) return;
+            if (constrain == null)
+                return;
 
             if (!roomFilter.Contains(patchTarget.scene.name))
             {
-                CuteRandoCore.DebugLog($"Found another constrain on {(string)param[0]}! Scene: {patchTarget.scene.name}", DebugLogOptions.Warning);
+                CuteRandoCore.DebugLog($"Found another constrain on {param.ObjName}! Scene: {patchTarget.scene.name}", DebugLogOptions.Warning);
                 return;
             }
 

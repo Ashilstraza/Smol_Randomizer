@@ -2,7 +2,6 @@
 
 using HutongGames.PlayMaker;
 
-using Smol_Randomizer.Randomizers;
 using Smol_Randomizer.Settings;
 
 #if TESTING
@@ -32,6 +31,9 @@ public class ShiftPosToBase : FsmStateAction
 
     /// <summary>Original size of the object</summary>
     public Vector2 originalScale = Vector2.zero;
+
+    /// <summary>Forces the shift to start from a specific coordinate</summary>
+    public Vector3 forceStartPos = Vector2.zero;
 
     /// <summary>If the X value should be reversed</summary>
     public bool reverseX = false;
@@ -76,6 +78,7 @@ public class ShiftPosToBase : FsmStateAction
         rotateAdjust = 0;
         backupSize = Vector2.zero;
         originalScale = Vector2.zero;
+        forceStartPos = Vector3.zero;
         reverseX = false;
         reverseY = false;
         skipRaycast = false;
@@ -115,23 +118,29 @@ public class ShiftPosToBase : FsmStateAction
             return;
         }
 
-        GameObject enemy = base.Fsm.GetOwnerDefaultTarget(gameObject);
+        GameObject obj = base.Fsm.GetOwnerDefaultTarget(gameObject);
 
-        if (enemy != null && col == null)
-            col = enemy.GetComponent<BoxCollider2D>();
-        if (enemy != null && transform == null)
-            transform = enemy.transform;
+        if (obj != null && col == null)
+            col = obj.GetComponent<BoxCollider2D>();
+        if (obj != null && transform == null)
+            transform = obj.transform;
 
-        if (enemy == null || transform == null) return;
+        if (obj == null || transform == null)
+        {
+            CuteRandoCore.DebugLog($"ShiftPosToBaseSwitch has null options and can not continue. " +
+                $"GameObject: {obj} Transform: {transform}",
+                DebugLogOptions.Error);
+            return;
+        }
         if (col == null && backupSize == Vector2.zero)
         {
-            CuteRandoCore.DebugLog($"Tried to adjust enemy without collider. " +
-                $"Please check {enemy.name} in {enemy.scene.name}.",
+            CuteRandoCore.DebugLog($"Tried to adjust object without collider. " +
+                $"Please check {obj.name} in {obj.scene.name}.",
                 DebugLogOptions.Error,
                 true);
             return;
         }
-        CuteRandoCore.TestingLog($"ShiftPosToBase on {enemy.name}, " +
+        CuteRandoCore.TestingLog($"ShiftPosToBase on {obj.name}, " +
         $"State: {this.Fsm.ActiveStateName}, " +
         $"Frame Count: {Time.frameCount}, " +
         $"Hash Code:{this.GetHashCode()}" +
@@ -141,7 +150,7 @@ public class ShiftPosToBase : FsmStateAction
         if (magicNumber == float.MinValue)
             magicNumber = 0;
 
-        Shift(enemy,
+        Shift(obj,
             originalScale,
             rotateAdjust,
             backupSize,
@@ -151,7 +160,8 @@ public class ShiftPosToBase : FsmStateAction
             skipRaycast,
             cancelYVelocity,
             col,
-            transform);
+            transform,
+            forceStartPos);
 
         adjusted = true;
     }
@@ -159,7 +169,7 @@ public class ShiftPosToBase : FsmStateAction
     /// <summary>
     /// Shifts a <see cref="GameObject" /> toward its base, will first try to use raycasting to find the surface
     /// </summary>
-    /// <param name="enemy">          The <see cref="GameObject" /> to shift</param>
+    /// <param name="obj">            The <see cref="GameObject" /> to shift</param>
     /// <param name="originalScale">  The original scale of the <see cref="GameObject" /> before it was scaled</param>
     /// <param name="rotateAdjust">   Optional: Changes the direction the adjustment will take place</param>
     /// <param name="backupSize">     Optional: Alternate size to use if there is no <see cref="Collider" /></param>
@@ -169,11 +179,11 @@ public class ShiftPosToBase : FsmStateAction
     /// <param name="skipRaycast">    
     /// Optional: Skips using a <see cref="RaycastHit2D" /> to find the ground and instead just calculate
     /// </param>
-    /// <param name="cancelYVelocity">Optional: Cancel the Y Velocity of the enemy</param>
+    /// <param name="cancelYVelocity">Optional: Cancel the Y Velocity of the object</param>
     /// <param name="collider">       Optional: The <see cref="Collider" /> of the <see cref="GameObject" /> to shift</param>
     /// <param name="transform">      Optional: The <see cref="Transform" /> of the <see cref="GameObject" /> to shift</param>
     public static void Shift(
-        GameObject enemy,
+        GameObject obj,
         Vector2 originalScale,
         float rotateAdjust = 0,
         Vector2? backupSize = null,
@@ -183,19 +193,22 @@ public class ShiftPosToBase : FsmStateAction
         bool skipRaycast = false,
         bool cancelYVelocity = true,
         Collider2D? collider = null,
-        Transform? transform = null)
+        Transform? transform = null,
+        Vector3? forceStartPos = null)
     {
-        collider ??= enemy.GetComponent<Collider2D>();
-        transform ??= enemy.transform;
-        Rigidbody2D rigidbody = enemy.GetComponent<Rigidbody2D>();
+        forceStartPos ??= Vector3.zero;
+        collider ??= obj.GetComponent<Collider2D>();
+        transform ??= obj.transform;
+        Rigidbody2D rigidbody = obj.GetComponent<Rigidbody2D>();
 
         Vector2 altSize = backupSize ?? Vector2.zero;
 
-        if (enemy == null || (collider == null && altSize == Vector2.zero) || transform == null) return;
+        if (obj == null || (collider == null && altSize == Vector2.zero) || transform == null)
+            return;
 
         bool xReverse = reverseX;
         bool yReverse = reverseY;
-        Vector3 pos = transform.position;
+        Vector3 pos = forceStartPos == Vector3.zero ? transform.position : forceStartPos.Value;
         Vector2 offset = collider?.offset ?? Vector2.zero;
         Vector2 scale = transform.localScale;
         Vector2 size;
@@ -276,7 +289,8 @@ public class ShiftPosToBase : FsmStateAction
             if (hitTerrain)
             {
                 pos = closestHit.centroid + rayMove - calculatedOriginalOffset * scale.Abs();
-                if (pos.z != transform.position.z) CuteRandoCore.DebugLog("Z does not match (hitTerrain)", DebugLogOptions.Warning);
+                if (pos.z != transform.position.z)
+                    CuteRandoCore.DebugLog("Z does not match (hitTerrain)", DebugLogOptions.Warning);
                 transform.position = pos;
                 return;
             }
@@ -284,7 +298,6 @@ public class ShiftPosToBase : FsmStateAction
 #if TESTING
     skipApplyRaycast:
 #endif
-
         pos.x = magicNumber != 0 ? ShiftN(pos.x, scale.x.Abs(), magicNumber, sinRotationAdjusted, xReverse)
             : ShiftN(pos.x, scale.x.Abs(), calculatedOriginalHalfSize.x, offset.x, sinRotationAdjusted, xReverse);
         pos.y = magicNumber != 0 ? ShiftN(pos.y, scale.y.Abs(), magicNumber, cosRotationAdjusted, yReverse)
@@ -297,7 +310,8 @@ public class ShiftPosToBase : FsmStateAction
             xReverse = !xReverse;
         Primitives.Square(pos + (Vector3)(rotatedOffset * new Vector2(xReverse ? -1 : 1, yReverse ? -1 : 1)), rotatedSize, SmolRandomizerMenuBuilder.EPurple, duration: debugDuration);
 #endif
-        if (pos.z != transform.position.z) CuteRandoCore.DebugLog("Z does not match (ShiftN)", DebugLogOptions.Warning);
+        if (pos.z != transform.position.z)
+            CuteRandoCore.DebugLog("Z does not match (ShiftN)", DebugLogOptions.Warning);
         transform.position = pos;
 
         Vector2 ScaleAndRotate(Vector2 original, Vector2 scale, float cos, float sin)
@@ -321,9 +335,13 @@ public class ShiftPosToBase : FsmStateAction
                                 float rotation,
                                 bool reverse = false)
     {
-        float scaledBase = n + offset * scale - halfSize * scale;
-        float enemyBase = n + offset - halfSize;
-        return (n - ((enemyBase - scaledBase)) * rotation * (reverse ? 1 : -1));
+        float scaledBase = offset * scale - halfSize * scale;
+        float enemyBase = offset - halfSize;
+#if TESTING
+        if (scale != 1f)
+            CuteRandoCore.DebugLog($"Calculated Magic Number: {-0.01f * (offset - ((halfSize * (scale + 1)) / (scale - 1)))}", DebugLogOptions.Message); // Thanks Wolfram Alpha
+#endif
+        return (n + ((enemyBase - scaledBase) * rotation * (reverse ? -1 : 1)));
     }
 
     /// <summary>Shifts the given coordinate by a specific value that is then scaled, rotated, and possibly reversed</summary>

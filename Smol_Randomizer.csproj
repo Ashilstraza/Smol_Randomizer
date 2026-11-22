@@ -12,6 +12,7 @@
 		<ProjectGuid>{EFDFDB26-27F7-4D32-A2F9-B62969CFF794}</ProjectGuid>
 		<RootNamespace>Smol_Randomizer</RootNamespace>
 		<AssemblyName>Smol_Randomizer</AssemblyName>
+		<Configurations>Debug;Release;Testing</Configurations>
 	</PropertyGroup>
 	<PropertyGroup>
 		<OutputType>Library</OutputType>
@@ -38,6 +39,7 @@
     <DebugSymbols>true</DebugSymbols>
     <OutputPath>bin\Debug\</OutputPath>
     <DefineConstants>DEBUG;TRACE</DefineConstants>
+	  <CheckForOverflowUnderflow>true</CheckForOverflowUnderflow>
     <DebugType>portable</DebugType>
 	<CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
   </PropertyGroup>
@@ -45,6 +47,7 @@
     <DebugSymbols>true</DebugSymbols>
     <OutputPath>bin\Debug\</OutputPath>
     <DefineConstants>DEBUG;TRACE;TESTING</DefineConstants>
+	  <CheckForOverflowUnderflow>true</CheckForOverflowUnderflow>
     <DebugType>portable</DebugType>
 	<CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
   </PropertyGroup>

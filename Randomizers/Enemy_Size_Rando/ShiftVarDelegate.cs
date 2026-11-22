@@ -2,11 +2,10 @@
 
 using HutongGames.PlayMaker;
 
+using Smol_Randomizer.Patchers;
 using Smol_Randomizer.Patchers.FSM_Actions;
 
 using System;
-using System.Collections.Generic;
-using System.Text;
 
 using UnityEngine;
 
@@ -14,11 +13,11 @@ namespace Smol_Randomizer.Randomizers;
 
 internal partial class Enemy_Size_Rando
 {
-    public static Action<FsmState, object[]> ShiftVarDelegate(ShiftVarSettings[] shiftVarSettings)
+    public static Action<FsmState, PatchStuff> ShiftVarDelegate(ShiftVarSettings[] shiftVarSettings)
     {
-        return delegate (FsmState state, object[] param)
+        return delegate (FsmState state, PatchStuff param)
         {
-            GameObject enemy = (GameObject)param[0];
+            GameObject enemy = param.Obj;
             FsmStateAction[] newActions = new FsmStateAction[shiftVarSettings.Length];
 
             for (int i = 0; i < shiftVarSettings.Length; i++)
@@ -39,7 +38,7 @@ internal partial class Enemy_Size_Rando
     }
 }
 
-public record ShiftVarSettings(string VariableName, float MagicNumber = 0f, bool CallOnce = false, bool FullHeight = false, bool[]? shiftValues = null)
+public record ShiftVarSettings(string VariableName, float MagicNumber = 0f, bool CallOnce = false, bool FullHeight = false, bool[]? ShiftValues = null)
 {
     public bool[] ShiftValues
     {
@@ -50,5 +49,5 @@ public record ShiftVarSettings(string VariableName, float MagicNumber = 0f, bool
             return field;
         }
         init;
-    } = shiftValues;
+    } = ShiftValues;
 }

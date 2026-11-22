@@ -14,16 +14,17 @@ namespace Smol_Randomizer.Randomizers;
 
 internal partial class Enemy_Size_Rando
 {
-    public static Action<FsmStateAction, object[]> ShiftNDelegate(ShiftNSetting setting)
+    public static Action<FsmStateAction, PatchStuff> ShiftNDelegate(ShiftNSetting setting)
     {
         switch (setting.ShiftNType)
         {
             case ShiftNSetting.TargetType.SetPosition:
-                return delegate (FsmStateAction action, object[] param)
+                return delegate (FsmStateAction action, PatchStuff param)
                 {
-                    if (!setting.MatchesScene(param)) return;
+                    if (!setting.MatchesScene(param))
+                        return;
 
-                    if (!setting.IsWithinRange(((GameObject)param[0]).transform.GetAbsScale()))
+                    if (!setting.IsWithinRange(param.Obj.transform.GetAbsScale()))
                         return;
 
                     SetPosition act = (SetPosition)action;
@@ -45,11 +46,12 @@ internal partial class Enemy_Size_Rando
                     }
                 };
             case ShiftNSetting.TargetType.SetPosition2D:
-                return delegate (FsmStateAction action, object[] param)
+                return delegate (FsmStateAction action, PatchStuff param)
                 {
-                    if (!setting.MatchesScene(param)) return;
+                    if (!setting.MatchesScene(param))
+                        return;
 
-                    if (!setting.IsWithinRange(((GameObject)param[0]).transform.GetAbsScale()))
+                    if (!setting.IsWithinRange(param.Obj.transform.GetAbsScale()))
                         return;
 
                     SetPosition2D act = (SetPosition2D)action;
@@ -61,11 +63,12 @@ internal partial class Enemy_Size_Rando
                         act.Y = ShiftPosToBase.ShiftN(act.Y.Value, setting.GetAxisFloat(param), setting.MagicNumber);
                 };
             case ShiftNSetting.TargetType.SetPosition2d: // Not a typo
-                return delegate (FsmStateAction action, object[] param)
+                return delegate (FsmStateAction action, PatchStuff param)
                 {
-                    if (!setting.MatchesScene(param)) return;
+                    if (!setting.MatchesScene(param))
+                        return;
 
-                    if (!setting.IsWithinRange(((GameObject)param[0]).transform.GetAbsScale()))
+                    if (!setting.IsWithinRange(param.Obj.transform.GetAbsScale()))
                         return;
 
                     SetPosition2d act = (SetPosition2d)action;
@@ -77,13 +80,14 @@ internal partial class Enemy_Size_Rando
                         act.y = ShiftPosToBase.ShiftN(act.y.Value, setting.GetAxisFloat(param), setting.MagicNumber);
                 };
             case ShiftNSetting.TargetType.RandomFloat:
-                return delegate (FsmStateAction action, object[] param)
+                return delegate (FsmStateAction action, PatchStuff param)
                 {
-                    if (!setting.MatchesScene(param)) return;
+                    if (!setting.MatchesScene(param))
+                        return;
 
                     RandomFloat act = (RandomFloat)action;
 
-                    if (!setting.IsWithinRange(((GameObject)param[0]).transform.GetAbsScale()))
+                    if (!setting.IsWithinRange(param.Obj.transform.GetAbsScale()))
                         return;
 
                     switch (setting.Target.Target)
@@ -106,13 +110,14 @@ internal partial class Enemy_Size_Rando
                     }
                 };
             case ShiftNSetting.TargetType.CheckYPosition:
-                return delegate (FsmStateAction action, object[] param)
+                return delegate (FsmStateAction action, PatchStuff param)
                 {
-                    if (!setting.MatchesScene(param)) return;
+                    if (!setting.MatchesScene(param))
+                        return;
 
                     CheckYPosition act = (CheckYPosition)action;
 
-                    if (!setting.IsWithinRange(((GameObject)param[0]).transform.GetAbsScale()))
+                    if (!setting.IsWithinRange(param.Obj.transform.GetAbsScale()))
                         return;
 
                     switch (setting.Target.Target)
@@ -134,11 +139,12 @@ internal partial class Enemy_Size_Rando
                     }
                 };
             case ShiftNSetting.TargetType.AnimatePositionTo:
-                return delegate (FsmStateAction action, object[] param)
+                return delegate (FsmStateAction action, PatchStuff param)
                 {
-                    if (!setting.MatchesScene(param)) return;
+                    if (!setting.MatchesScene(param))
+                        return;
 
-                    if (!setting.IsWithinRange(((GameObject)param[0]).transform.GetAbsScale()))
+                    if (!setting.IsWithinRange(param.Obj.transform.GetAbsScale()))
                         return;
 
                     AnimatePositionTo act = (AnimatePositionTo)action;
@@ -163,11 +169,12 @@ internal partial class Enemy_Size_Rando
                     act.toValue.Value = new(x, y, z);
                 };
             case ShiftNSetting.TargetType.AnimatePositionBy:
-                return delegate (FsmStateAction action, object[] param)
+                return delegate (FsmStateAction action, PatchStuff param)
                 {
-                    if (!setting.MatchesScene(param)) return;
+                    if (!setting.MatchesScene(param))
+                        return;
 
-                    if (!setting.IsWithinRange(((GameObject)param[0]).transform.GetAbsScale()))
+                    if (!setting.IsWithinRange(param.Obj.transform.GetAbsScale()))
                         return;
 
                     AnimatePositionBy act = (AnimatePositionBy)action;
@@ -203,8 +210,8 @@ public record ShiftNSetting(TargetType ShiftNType, DelegateValueTarget? Target =
     public Vector2 BackupColliderOffset;
     public float MagicNumber;
 
-    public override float GetAxisFloat(object[] param, DelegateValueTarget.AxisDirections axis = 0)
-        => Target.GetAxisResult(((GameObject)param[0]).transform, axis);
+    public override float GetAxisFloat(PatchStuff param, DelegateValueTarget.AxisDirections axis = 0)
+        => Target.GetAxisResult(param.Obj.transform, axis);
 
     public enum TargetType
     {

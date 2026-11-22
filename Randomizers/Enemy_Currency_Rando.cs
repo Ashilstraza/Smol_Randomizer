@@ -97,12 +97,20 @@ internal class Enemy_Currency_Rando : Rando_Base
 
     protected override void Register()
     {
+        if ((currentRosarySetting.Equals(RandomizeByRangeTypes.Disabled)
+                && currentShardSetting.Equals(RandomizeByRangeTypes.Disabled))
+            || !coreEnableRandomization)
+            return;
         CuteRandoCore.RegisterRandomizer(eventActiveEnemy);
         CuteRandoCore.RegisterRandomizer(eventOnFirstSceneFrame);
     }
 
-    protected override void Unregister()
+    protected override void Unregister(bool force = false)
     {
+        if (!currentRosarySetting.Equals(RandomizeByRangeTypes.Disabled)
+            && !currentShardSetting.Equals(RandomizeByRangeTypes.Disabled)
+            && !force)
+            return;
         CuteRandoCore.UnregisterRandomizer(eventActiveEnemy);
         CuteRandoCore.UnregisterRandomizer(eventOnFirstSceneFrame);
     }
@@ -151,7 +159,8 @@ internal class Enemy_Currency_Rando : Rando_Base
     /// <param name="enemy">The <see cref="HealthManager" /> to adjust values in</param>
     private void SetCurrency(HealthManager enemy)
     {
-        if (enemy == null || !Instance.currentEnemyHealthManagers.Add(enemy)) return;
+        if (enemy == null || !Instance.currentEnemyHealthManagers.Add(enemy))
+            return;
 
         if (RosaryRandomizerType != RandomizeByRangeTypes.Disabled)
         {

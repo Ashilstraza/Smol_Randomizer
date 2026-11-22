@@ -62,7 +62,8 @@ internal class ShiftGMS : FsmStateAction
         if (hornet == null)
             hornet = FsmVariables.GlobalVariables.FindFsmGameObject("Hero").Value.GetComponent<BoxCollider2D>();
 
-        if (hornet == null || GMS == null || YPosition == null) return;
+        if (hornet == null || GMS == null || YPosition == null)
+            return;
 
         YPosition.Value = PLATFORM_Y + hornet.bounds.extents.y + (Antic ? ANTIC_Y_OFFSET : ATTACK_Y_OFFSET) + GMS_MULTIPLIER * GMS.transform.GetAbsScaleY();
     }

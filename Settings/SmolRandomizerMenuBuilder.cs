@@ -159,7 +159,8 @@ public class SmolRandomizerMenuBuilder(LocalizedText title) : ScrollingMenuScree
         {
             string error = "Failed Generation";
 
-            if (element == null) error = "Null Element";
+            if (element == null)
+                error = "Null Element";
 
             Label($"({error})" + configEntry.LabelName(), Color.magenta);
             return null;
@@ -316,12 +317,14 @@ public class SmolRandomizerMenuBuilder(LocalizedText title) : ScrollingMenuScree
         {
             case nameof(Boolean):
                 ToggleElement(entry.LabelName(), entry, entry.Description.Description);
-                if (entry.Description.Description != "") BlankSpace();
+                if (entry.Description.Description != "")
+                    BlankSpace();
                 break;
 
             case nameof(Int32):
                 IntSlider(entry.LabelName(), entry, entry.Description.Description);
-                if (entry.Description.Description != "") BlankSpace();
+                if (entry.Description.Description != "")
+                    BlankSpace();
                 break;
 
             case nameof(FloatRange):
@@ -334,7 +337,8 @@ public class SmolRandomizerMenuBuilder(LocalizedText title) : ScrollingMenuScree
 
             case "Enum":
                 EnumList(entry);
-                if (entry.Description.Description != "") BlankSpace();
+                if (entry.Description.Description != "")
+                    BlankSpace();
                 break;
 
             default:
@@ -387,7 +391,8 @@ public static class SliderCuteExtensions
 
         element.OnVisibilityChanged += delegate (bool visible)
         {
-            if (visible) model.SetValue(configEntry.Value.Min * 100);
+            if (visible)
+                model.SetValue(configEntry.Value.Min * 100);
         };
 
         configEntry.SettingChanged += handler;
@@ -424,7 +429,8 @@ public static class SliderCuteExtensions
 
         element.OnVisibilityChanged += delegate (bool visible)
         {
-            if (visible) model.SetValue(configEntry.Value.Max * 100);
+            if (visible)
+                model.SetValue(configEntry.Value.Max * 100);
         };
 
         configEntry.SettingChanged += handler;
@@ -460,7 +466,8 @@ public static class SliderCuteExtensions
 
         element.OnVisibilityChanged += delegate (bool visible)
         {
-            if (visible) model.SetValue(configEntry.Value.Min);
+            if (visible)
+                model.SetValue(configEntry.Value.Min);
         };
 
         configEntry.SettingChanged += handler;
@@ -493,7 +500,8 @@ public static class SliderCuteExtensions
 
         element.OnVisibilityChanged += delegate (bool visible)
         {
-            if (visible) model.SetValue(configEntry.Value.Max);
+            if (visible)
+                model.SetValue(configEntry.Value.Max);
         };
 
         configEntry.SettingChanged += handler;

@@ -30,6 +30,9 @@ using static Smol_Randomizer.Settings.Settings;
 
 using Translate = HutongGames.PlayMaker.Actions.Translate;
 
+using Smol_Randomizer.Patchers.Object;
+using Smol_Randomizer.Patchers.FSM_Actions;
+
 namespace Smol_Randomizer.Randomizers;
 
 internal class Hero_Size_Rando : Rando_Base
@@ -96,6 +99,8 @@ internal class Hero_Size_Rando : Rando_Base
     /// <summary>The <see cref="Translate" /><see cref="FsmStateAction" /> within the Vault <see cref="FsmState" /></summary>
     private Translate mantleVaultTranslate;
 
+    private PlayMakerFSM vignette;
+
     /// <summary>The YOffset <see langword="float" /> within Mantle <see cref="PlayMakerFSM" /></summary>
     private FsmFloat baseMantleVaultYOffset;
 
@@ -140,7 +145,8 @@ internal class Hero_Size_Rando : Rando_Base
         AccessTools.Method(
             typeof(Hero_Size_Rando),
             nameof(GameStartup)),
-        this))) return;
+        this)))
+            return;
 
         eventOnSceneLoad = new(
             RandomizerName,
@@ -168,19 +174,30 @@ internal class Hero_Size_Rando : Rando_Base
 
     protected override void Register()
     {
+        if (!HeroSizeRando || !coreEnableRandomization)
+            return;
+
         CuteRandoCore.RegisterRandomizer(eventOnSceneLoad);
         CuteRandoCore.RegisterRandomizer(eventActiveHeroDamager);
         CuteRandoCore.RegisterRandomizer(eventOnUnload);
 
         SceneFSMPatches.RegisterPatchCollection(sceneFSMPatches);
+        ObjectFSMPatches.RegisterPatchCollection(objectFSMPatches);
     }
 
-    protected override void Unregister()
+    protected override void Unregister(bool force = false)
     {
+        if (HeroSizeRando && !force)
+            return;
+
+        if (force)
+            OnUnload();
+
         CuteRandoCore.UnregisterRandomizer(eventOnSceneLoad);
         CuteRandoCore.UnregisterRandomizer(eventActiveHeroDamager);
 
         SceneFSMPatches.UnregisterPatchCollection(sceneFSMPatches);
+        ObjectFSMPatches.UnregisterPatchCollection(objectFSMPatches);
     }
 
     protected override void OnLoaded()
@@ -191,8 +208,10 @@ internal class Hero_Size_Rando : Rando_Base
 
     protected override void OnUnload()
     {
+        ResetAllLists();
         ReturnToDefault();
         UnpatchSprintFSM();
+        grabVariables = true;
     }
 
 #if TESTING // Enable Saving Data
@@ -224,10 +243,12 @@ internal class Hero_Size_Rando : Rando_Base
         Type heroControllerType = typeof(HeroController);
 
         // Basic Scale Patches
-        CuteRandoCore.harmony.Patch(AccessTools.EnumeratorMoveNext(
-            AccessTools.Method(
-                heroControllerType, "EnterHeroSubHorizontal")),
-                postfix: new HarmonyMethod(randoType, nameof(HeroController_EnterHeroSubHorizontal_Postfix)));
+        CuteRandoCore.harmony.Patch(AccessTools.Method(
+            heroControllerType, "FindGroundPointY"),
+            postfix: new HarmonyMethod(randoType, nameof(HeroController_FindGroundPointY_Postfix)));
+        CuteRandoCore.harmony.Patch(AccessTools.Method(
+            heroControllerType, "TryFindGroundPoint"),
+            postfix: new HarmonyMethod(randoType, nameof(HeroController_TryFindGroundPoint_Postfix)));
         CuteRandoCore.harmony.Patch(AccessTools.Method(
             typeof(SetScale), "DoSetScale"),
             postfix: new HarmonyMethod(randoType, nameof(SetScale_DoSetScale_Postfix)));
@@ -246,6 +267,11 @@ internal class Hero_Size_Rando : Rando_Base
         CuteRandoCore.harmony.Patch(AccessTools.Method(
             typeof(LiftControl), "Awake"),
             postfix: new HarmonyMethod(randoType, nameof(LiftControl_Awake_Postfix)));
+
+        // Talking
+        CuteRandoCore.harmony.Patch(AccessTools.Method(
+            typeof(HeroTalkAnimation), nameof(HeroTalkAnimation.EnterConversation)),
+            prefix: new HarmonyMethod(randoType, nameof(HeroTalkAnimation_EnterConversation_Prefix)));
 
         // Transpilers
         if (HeroSizeRando) // only patch if rando is enabled
@@ -271,10 +297,6 @@ internal class Hero_Size_Rando : Rando_Base
             var heroControllerType = typeof(HeroController);
             var randoType = typeof(Hero_Size_Rando);
 
-            // Going to not use because it may gernade
-            /*CuteRandoCore.harmony.Patch(AccessTools.Method(
-                heroControllerType, nameof(HeroController.CheckClamberLedge)),
-                transpiler: new HarmonyMethod(randoType, nameof(HeroController_CheckClamberLedge_Transpiler)));*/
             CuteRandoCore.harmony.Patch(AccessTools.EnumeratorMoveNext(
                 AccessTools.Method(
                     typeof(NPCControlBase), "MovePlayer")),
@@ -284,10 +306,10 @@ internal class Hero_Size_Rando : Rando_Base
                 transpiler: new HarmonyMethod(randoType, nameof(HeroController_Update10_Transpiler)));
             CuteRandoCore.harmony.Patch(AccessTools.Method(
                 heroControllerType, "FaceLeft"),
-                transpiler: new HarmonyMethod(randoType, nameof(HeroController_Facing_Transpilser)));
+                transpiler: new HarmonyMethod(randoType, nameof(HeroController_Facing_Transpiler)));
             CuteRandoCore.harmony.Patch(AccessTools.Method(
                 heroControllerType, "FaceRight"),
-                transpiler: new HarmonyMethod(randoType, nameof(HeroController_Facing_Transpilser)));
+                transpiler: new HarmonyMethod(randoType, nameof(HeroController_Facing_Transpiler)));
         }
         catch (Exception ex)
         {
@@ -337,7 +359,8 @@ internal class Hero_Size_Rando : Rando_Base
     /// <param name="__instance">The instance of <see cref="SetScale" /></param>
     private static void SetScale_DoSetScale_Postfix(SetScale __instance)
     {
-        if (!Instance.HeroSizeRando) return;
+        if (!Instance.HeroSizeRando)
+            return;
         if (__instance.Owner.name.Contains("Knight Spike Death") || __instance.State.Name == "Gooped Start")
         {
             GameObject gameObject = __instance.Fsm.GetOwnerDefaultTarget(__instance.gameObject);
@@ -349,7 +372,7 @@ internal class Hero_Size_Rando : Rando_Base
     /// <param name="instructions">List of IL instructions</param>
     /// <param name="ilGenerator"> The <see cref="ILGenerator" /></param>
     /// <returns>Emits new List of IL instructions</returns>
-    private static IEnumerable<CodeInstruction> HeroController_Facing_Transpilser(IEnumerable<CodeInstruction> instructions, ILGenerator ilGenerator)
+    private static IEnumerable<CodeInstruction> HeroController_Facing_Transpiler(IEnumerable<CodeInstruction> instructions, ILGenerator ilGenerator)
     {
         List<CodeInstruction> instructionList = [.. instructions];
 
@@ -422,45 +445,22 @@ internal class Hero_Size_Rando : Rando_Base
         }
     }
 
-    /// <summary>Used for checking where we are in the Enumerator's state</summary>
-    private static bool transitionHandled = false;
-
-    /// <summary>Used to track the Enumerator's step</summary>
-    private static int enumeratorStep = 1;
-
-    /// <summary>
-    /// Patch that hooks the end of EnterHeroSubHorizontal and adjusts Hornet's position because of her scale.
-    /// </summary>
-    /// <param name="__result">If there are more steps to be processed</param>
-    private static void HeroController_EnterHeroSubHorizontal_Postfix(ref bool __result)
+    private static void HeroController_TryFindGroundPoint_Postfix(ref Vector2 groundPos, bool __result)
     {
-        if (!Instance.HeroSizeRando) return;
+        if (!__result)
+            return; // Ground Point not found, don't bother changing groundPos
 
-        if (transitionHandled)
-        {
-            if (!__result)
-            {
-                transitionHandled = false; // We are done, reset to false
-                enumeratorStep = 1;
-            }
+        groundPos = groundPos with { y = groundPos.y + ScaleOffset() };
+    }
 
-            return;
-        }
-        if (enumeratorStep != 2)
-        {
-            enumeratorStep++;
-            return;
-        }
+    private static void HeroController_FindGroundPointY_Postfix(ref float __result)
+        => __result += ScaleOffset();
 
-        Transform? transform = Instance.heroTransform;
+    private static float ScaleOffset()
+    {
+        float defaultColY = Instance.defaultColliderOffset.y;
 
-        if (transform == null) return;
-
-        // We take the scale, subtract 1 from it, multiply by the magic number, then add it to the position and add
-        // 0.005f to get it closer to level
-        transform.localPosition = transform.localPosition with { y = ((transform.GetScaleY() - 1) * 0.513f) + transform.localPosition.y + 0.005f }; // Magic number came from spreadsheeting various scales and figuring out the right number through that
-
-        transitionHandled = true;
+        return defaultColY - defaultColY * Instance.heroScale.y.Abs();
     }
 
     #endregion Basic Scale Patches
@@ -478,7 +478,8 @@ internal class Hero_Size_Rando : Rando_Base
     /// <param name="clamberedCollider">What Hornet is clambering onto</param>
     private static void HeroController_CheckClamberLedge_Postfix(HeroController __instance, ref bool __result, Collider2D ___col2d, ref float y, ref Collider2D clamberedCollider)
     {
-        if (__result || !Instance.HeroSizeRando || !Instance.PatchHeroFSMs) return; // We are already going to clamber, or we aren't randomizing
+        if (__result || !Instance.HeroSizeRando || !Instance.PatchHeroFSMs)
+            return; // We are already going to clamber, or we aren't randomizing
         // Don't check for roof, other checks cover that later in method
         if (Instance.heroTransform == null || NoClamberRegion.IsClamberBlocked/* || __instance.CheckNearRoof()*/)
             return;
@@ -573,7 +574,7 @@ internal class Hero_Size_Rando : Rando_Base
         __result = true;
     }
 
-    // Not going to use, may gernade things if someone else touches it
+    // Not going to use, probably will gernade things if someone else touches it
     /// <summary>Patches the ledge clamber check to allow for scaling.</summary>
     /// <param name="instructions">List of IL instructions</param>
     /// <param name="ilGenerator"> The <see cref="ILGenerator" /></param>
@@ -854,15 +855,23 @@ internal class Hero_Size_Rando : Rando_Base
         "Mantle",
         [new StatePatch("",
             "Vault",
-            delegate (FsmState state, object[] param)
+            delegate (FsmState state, PatchStuff param)
             {
                 state.Actions = state.Actions.AddToArray(clamberSquishBox);
+            },
+            delegate (FsmState state, PatchStuff param)
+            {
+                state.Actions = state.Actions.Except([clamberSquishBox]).ToArray();
             }),
         new StatePatch("",
             "Idle",
-            delegate(FsmState state, object[] param)
+            delegate(FsmState state, PatchStuff param)
             {
                 state.Actions = state.Actions.AddToArray(clamberUnsquishBox);
+            },
+            delegate (FsmState state, PatchStuff param)
+            {
+                state.Actions = state.Actions.Except([clamberUnsquishBox]).ToArray();
             })
         ]);
 
@@ -889,8 +898,11 @@ internal class Hero_Size_Rando : Rando_Base
             offset = new Vector2(defaultColliderOffset.x, defaultColliderOffset.y)
         };
 
-        mantleFSMPatchSet.ApplyPatches(HeroController.instance.mantleFSM, []);
+        mantleFSMPatchSet.ApplyPatches(HeroController.instance.mantleFSM, new());
     }
+
+    private void UnpatchMantleFSM()
+        => mantleFSMPatchSet.RemovePatches(HeroController.instance.mantleFSM, new());
 
     /// <summary>Updates the Mantle squish sizes when called</summary>
     private void UpdateMantleFSMSizes()
@@ -926,7 +938,8 @@ internal class Hero_Size_Rando : Rando_Base
     /// <param name="__instance">The <see cref="SurfaceWaterRegion" /> we are adjusting</param>
     private static void SurfaceWaterRegion_Start_Postfix(SurfaceWaterRegion __instance)
     {
-        if (!Instance.HeroSizeRando) return;
+        if (!Instance.HeroSizeRando)
+            return;
 
         float offset = __instance.GetComponent<BoxCollider2D>().offset.y;
         Instance.waterRegions.Add(__instance, offset);
@@ -974,6 +987,8 @@ internal class Hero_Size_Rando : Rando_Base
 
     #region Scene and Object Patches
 
+    private readonly Dictionary<FsmStateAction, object> patchedSceneActions = [];
+
     /// <summary>List containing the various <see cref="Scene" /> Fsm patches</summary>
     private static readonly List<ISceneFSMPatch> sceneFSMPatches = new()
     {
@@ -981,21 +996,278 @@ internal class Hero_Size_Rando : Rando_Base
             "Churchkeeper Intro Scene",
             "Wait for Hero Grounded",
             typeof(FloatCompare),
-            delegate(FsmStateAction action, object[] param)
+            delegate(FsmStateAction action, PatchStuff param)
             {
-                ((FloatCompare)action).float2.Value *= Instance.heroScale.y;
+                FloatCompare fc = (FloatCompare)action;
+
+                var savedObjects = param.SavedObjects;
+
+                Instance.patchedSceneActions.Add(fc, fc.float2.Value);
+
+                if(savedObjects.Count == 0)
+                    savedObjects.Add(fc.float2.Value);
+
+                fc.float2.Value = (Instance.heroCollider.bounds.size.y / 2) - (Instance.heroCollider.offset.y * Instance.heroScale.y) + 6.0824f; // 7.65 is default, 6.0 is floor
+            },
+            delegate(FsmStateAction action, PatchStuff param)
+            {
+                FloatCompare fc = (FloatCompare)action;
+
+                float? oldValue = (param.SavedObjects).ElementAtOrDefault(0) as float?;
+
+                if(oldValue == null) return;
+
+                fc.float2.Value = oldValue.Value;
             },
             fsmName: "Control"),
         new SceneStateActionPatch("Greymoor_01",
             "Floor Control Scene",
             "Flip",
             typeof(CheckYPosition),
-            delegate(FsmStateAction action, object[] param)
+            delegate(FsmStateAction action, PatchStuff param)
             {
-                ((CheckYPosition)action).compareTo.Value *= Instance.heroScale.y;
+                CheckYPosition check = (CheckYPosition)action;
+
+                var savedObjects = param.SavedObjects;
+
+                Instance.patchedSceneActions.Add(check, check.compareTo.Value);
+
+                if(savedObjects.Count == 0)
+                    savedObjects.Add(check.compareTo.Value);
+
+                check.compareTo.Value = (Instance.heroCollider.bounds.size.y / 2) - (Instance.heroCollider.offset.y * Instance.heroScale.y) + 4.1324f; // 5.7 is default, 4.0 is floor
             },
-            fsmName: "Control")
+            delegate(FsmStateAction action, PatchStuff param)
+            {
+                CheckYPosition check = (CheckYPosition)action;
+
+                float? oldValue = param.SavedObjects.ElementAtOrDefault(0) as float?;
+
+                if(oldValue == null) return;
+
+                check.compareTo.Value = oldValue.Value;
+            },
+            fsmName: "Control"),
+        new SceneStatePatch("Belltown_cutscene",
+            "Cinematic Player",
+            "Position Hero",
+            delegate(FsmState state, PatchStuff param)
+            {
+                FloatMultiply fm = new FloatMultiply()
+                {
+                    floatVariable = state.Fsm.Variables.FindFsmFloat("Hero Scale X"),
+                    multiplyBy = Instance.heroScale.x
+                };
+
+                FsmStateAction[] newArray = new FsmStateAction[state.Actions.Length+1];
+                int j = 0;
+
+                for(int i = 0; i < state.Actions.Length; i++)
+                {
+                    if(state.Actions[i] is SetScale)
+                        newArray[j++] = fm;
+                    newArray[j++] = state.Actions[i];
+                }
+
+                state.Actions = newArray;
+            },
+            delegate(FsmState state, PatchStuff param)
+            {
+                FsmStateAction[] newArray = new FsmStateAction[state.Actions.Length-1];
+                int j = 0;
+
+                for(int i = 0; i < state.Actions.Length; i++)
+                {
+                    if(state.Actions[i] is not FloatMultiply)
+                        newArray[j++] = state.Actions[i];
+                }
+
+                state.Actions = newArray;
+            },
+            fsmName: "Cutscene Control")
     };
+
+    private static void UpdateScenePatches()
+    {
+        for (int i = Instance.patchedSceneActions.Count - 1; i >= 0; i--)
+        {
+            if (Instance.patchedSceneActions.Keys.ElementAt(i) == null)
+            {
+                Instance.patchedSceneActions.Remove(Instance.patchedSceneActions.Keys.ElementAt(i));
+                continue;
+            }
+
+            if (Instance.patchedSceneActions.Keys.ElementAt(i) is FloatCompare fc)
+            {
+                fc.float2.Value = (float)Instance.patchedSceneActions.Values.ElementAt(i) * Instance.heroScale.y;
+            }
+            else if (Instance.patchedSceneActions.Keys.ElementAt(i) is CheckYPosition check)
+            {
+                check.compareTo.Value = (float)Instance.patchedSceneActions.Values.ElementAt(i) * Instance.heroScale.y;
+            }
+            else if (Instance.patchedSceneActions.Keys.ElementAt(i) is FloatMultiply fm)
+            {
+                fm.multiplyBy.Value = Instance.heroScale.x;
+            }
+        }
+    }
+
+    private readonly Dictionary<FsmStateAction, object> patchedObjectActions = [];
+    private readonly Dictionary<NamedVariable, object> patchedObjectFsmVariables = [];
+    private readonly List<GameObject> sceneBenches = [];
+
+    /// <summary>
+    /// List containitn the various <see cref="GameObject" /> Fsm patches that aren't <see cref="Scene" /> specific
+    /// </summary>
+    private static readonly List<IFSMPatch> objectFSMPatches = new()
+    {
+        new StatePatch("RestBench",
+            "Start",
+            delegate(FsmState state, PatchStuff param)
+            {
+                var spawnedEffect = state.Fsm.Variables.FindFsmGameObject("Spawned Effect");
+                SetScale scale = new()
+                {
+                    gameObject = new()
+                        {
+                            GameObject = spawnedEffect,
+                            OwnerOption = OwnerDefaultOption.SpecifyGameObject
+                        },
+                    vector = Instance.heroScale,
+                    x = new(){UseVariable = true},
+                    y = new(){UseVariable = true},
+                    z = new(){UseVariable = true}
+                };
+
+                Instance.patchedObjectActions.Add(scale, 0f);
+
+                FsmStateAction[] actions = state.Actions;
+                FsmStateAction[] newActionArray = new FsmStateAction[actions.Length + 1];
+                int j = 0;
+
+                for(int i = 0; i < actions.Length; i++)
+                {
+                    newActionArray[j++] = actions[i];
+
+                    if(actions[i] is SpawnObjectFromGlobalPool spawn && spawn.spawnPoint.Name is not "Self")
+                        newActionArray[j++] = scale;
+                }
+
+                state.Actions = newActionArray;
+
+                BoxCollider2D benchCol = param.Obj.GetComponent<BoxCollider2D>();
+
+                Instance.sceneBenches.Add(benchCol.gameObject);
+
+                Helper.IsRayHittingNoTriggers(benchCol.bounds.max, Vector2.down, 10f, LAYERMASK, out var closestHit);
+
+                var savedObjects = param.SavedObjects;
+
+                if(savedObjects.Count == 0)
+                    savedObjects.Add(benchCol.offset.y);
+
+                benchCol.offset = benchCol.offset with { y = Instance.heroCollider.bounds.extents.y - ((benchCol.bounds.max.y - closestHit.centroid.y) - benchCol.offset.y) };
+            },
+            delegate(FsmState state, PatchStuff param)
+            {
+                FsmStateAction[] actions = [];
+
+                for(int i = 0; i < state.Actions.Length; i++)
+                {
+                    if(state.Actions[i] is not SetScale)
+                        actions = actions.AddToArray(state.Actions[i]);
+                }
+
+                state.Actions = actions;
+
+                BoxCollider2D benchCol = param.Obj.GetComponent<BoxCollider2D>();
+
+                float? oldValue = param.SavedObjects.ElementAtOrDefault(0) as float ?;
+
+                if(oldValue == null) return;
+
+                benchCol.offset = benchCol.offset with { y = oldValue.Value };
+            },
+            fsmName: "Eva Heal"),
+        new FSMPatch("RestBench",
+            delegate(PlayMakerFSM fsm, PatchStuff param)
+            {
+                var adjustVector = fsm.FsmVariables.FindFsmVector3("Adjust Vector");
+                GameObject bench = param.Obj;
+
+                if(adjustVector == null)
+                {
+                    CuteRandoCore.DebugLog($"RestBench has null adjustVector; Scene: {bench.scene.name}", DebugLogOptions.Warning);
+                    return;
+                }
+
+                Instance.patchedObjectFsmVariables.Add(adjustVector, adjustVector.Value);
+
+                var savedObjects = param.SavedObjects;
+                if(savedObjects.Count == 0)
+                    savedObjects.Add(adjustVector.Value);
+
+                adjustVector.Value = adjustVector.Value with {y = ShiftPosToBase.ShiftN(adjustVector.Value.y, Instance.heroScale.y.Abs(), 0.005f) };
+            },
+            delegate(PlayMakerFSM fsm, PatchStuff param)
+            {
+                var adjustVector = fsm.FsmVariables.FindFsmVector3("Adjust Vector");
+
+                Vector3? oldValue = (param.SavedObjects).ElementAtOrDefault(0) as Vector3?;
+
+                if(oldValue == null) return;
+
+                adjustVector.Value = oldValue.Value;
+            },
+            fsmName: "Bench Control")
+    };
+
+    private static void UpdateObjectFSMPatches()
+    {
+        for (int i = Instance.patchedObjectActions.Count - 1; i >= 0; i--)
+        {
+            if (Instance.patchedObjectActions.Keys.ElementAt(i) == null)
+            {
+                Instance.patchedObjectActions.Remove(Instance.patchedObjectActions.Keys.ElementAt(i));
+                continue;
+            }
+
+            if (Instance.patchedObjectActions.Keys.ElementAt(i) is SetScale scale)
+            {
+                scale.vector = Instance.heroScale;
+            }
+        }
+
+        for (int i = Instance.patchedObjectFsmVariables.Count - 1; i >= 0; i--)
+        {
+            if (Instance.patchedObjectFsmVariables.Keys.ElementAt(i) == null)
+            {
+                Instance.patchedObjectFsmVariables.Remove(Instance.patchedObjectFsmVariables.Keys.ElementAt(i));
+                continue;
+            }
+
+            if (Instance.patchedObjectFsmVariables.Keys.ElementAt(i) is FsmVector3 v3)
+            {
+                var orignalValue = (Vector3)Instance.patchedObjectFsmVariables.Values.ElementAt(i);
+                v3.Value = orignalValue with { y = ShiftPosToBase.ShiftN(orignalValue.y, Instance.heroScale.y.Abs(), 0.005f) };
+            }
+        }
+
+        for (int i = Instance.sceneBenches.Count - 1; i >= 0; i--)
+        {
+            if (Instance.sceneBenches.ElementAt(i) == null)
+            {
+                Instance.sceneBenches.Remove(Instance.sceneBenches.ElementAt(i));
+                continue;
+            }
+
+            BoxCollider2D benchCol = Instance.sceneBenches[i].GetComponent<BoxCollider2D>();
+
+            Helper.IsRayHittingNoTriggers(benchCol.bounds.max, Vector2.down, 10f, LAYERMASK, out var closestHit);
+
+            benchCol.offset = benchCol.offset with { y = Instance.heroCollider.bounds.extents.y - ((benchCol.bounds.max.y - closestHit.centroid.y) - benchCol.offset.y) };
+        }
+    }
 
     /// <summary>Hook to add a method to the door close triggers on lifts</summary>
     /// <param name="___doorCloseTrigger">
@@ -1014,7 +1286,8 @@ internal class Hero_Size_Rando : Rando_Base
     /// <param name="doorCloseTrigger">The <see cref="TriggerEnterEvent" /> that was activated</param>
     private static void OnDoorCloseTrigger(TriggerEnterEvent doorCloseTrigger)
     {
-        if (!Instance.HeroSizeRando) return;
+        if (!Instance.HeroSizeRando)
+            return;
 
         var position = Instance.heroTransform.position;
         var width = doorCloseTrigger.GetComponent<BoxCollider2D>().size.x / 3;
@@ -1025,9 +1298,169 @@ internal class Hero_Size_Rando : Rando_Base
         };
     }
 
+    private static Dictionary<NPCControlBase, HeroTalkAnimation.AnimationTypes> sourceNPCSet = [];
+
+    private static bool HeroTalkAnimation_EnterConversation_Prefix(NPCControlBase sourceNpc)
+    {
+        if (Instance.heroCollider == null)
+            return true;
+        float heroHeight = Instance.heroCollider.bounds.size.y;
+
+        if (sourceNpc.HeroAnimation is not HeroTalkAnimation.AnimationTypes.Kneeling and not HeroTalkAnimation.AnimationTypes.Custom)
+        {
+            if (!sourceNPCSet.TryGetValue(sourceNpc, out var originalAnimation))
+            {
+                sourceNPCSet.Add(sourceNpc, sourceNpc.HeroAnimation);
+                originalAnimation = sourceNpc.HeroAnimation;
+            }
+
+            float dif = ((sourceNpc.transform.GetAbsScaleY() == 1f && sourceNpc.transform.parent != null) ?
+                sourceNpc.transform.parent.transform.GetAbsScaleY()
+                : sourceNpc.transform.GetAbsScaleY()) / Instance.heroScale.y.Abs();
+            int adjustment = 0;
+
+            CuteRandoCore.TestingLog($"Talk Animation Adjust dif: {dif} hero: {Instance.heroScale.y.Abs()} source: {((sourceNpc.transform.GetAbsScaleY() == 1f && sourceNpc.transform.parent != null) ?
+                sourceNpc.transform.parent.transform.GetAbsScaleY() : sourceNpc.transform.GetAbsScaleY())}", DebugLogOptions.Message);
+
+            switch (dif)
+            {
+                case > 4f:
+                    adjustment = 2;
+                    break;
+
+                case > 1.3f when dif <= 4f:
+                    adjustment = 1;
+                    break;
+
+                case < 0.8f when dif >= 0.3f:
+                    adjustment = -1;
+                    break;
+
+                case < 0.3f:
+                    adjustment = -2;
+                    break;
+
+                default:
+                    break;
+            }
+
+            switch (originalAnimation)
+            {
+                case HeroTalkAnimation.AnimationTypes.LookDown:
+                    adjustment -= 2;
+                    break;
+
+                case HeroTalkAnimation.AnimationTypes.LookHalfDown:
+                    adjustment -= 1;
+                    break;
+
+                case HeroTalkAnimation.AnimationTypes.LookHalfUp:
+                    adjustment += 1;
+                    break;
+
+                case HeroTalkAnimation.AnimationTypes.LookUp:
+                    adjustment += 2;
+                    break;
+
+                default:
+                    break;
+            }
+
+            switch (adjustment)
+            {
+                case >= 2:
+                    sourceNpc.HeroAnimation = HeroTalkAnimation.AnimationTypes.LookUp;
+                    break;
+
+                case 1:
+                    sourceNpc.HeroAnimation = HeroTalkAnimation.AnimationTypes.LookHalfUp;
+                    break;
+
+                case -1:
+                    sourceNpc.HeroAnimation = HeroTalkAnimation.AnimationTypes.LookHalfDown;
+                    break;
+
+                case <= -2:
+                    sourceNpc.HeroAnimation = HeroTalkAnimation.AnimationTypes.LookDown;
+                    break;
+
+                default:
+                    sourceNpc.HeroAnimation = HeroTalkAnimation.AnimationTypes.LookForward;
+                    break;
+            }
+        }
+
+        return true;
+    }
+
+    private Dictionary<string, float[]> DefaultDarkness = [];
+
+    private void ScaleVignette(float multiplier)
+    {
+        if (vignette == null)
+            return;
+
+        float newScale = 1f / multiplier;
+
+        foreach (var state in vignette.FsmStates)
+        {
+            SetVector3XYZ? idleScale = null;
+            SetVector3XYZ? damageScale = null;
+            AnimateScaleTo? lanternScale = null; // Saving for posterity, Hornet glows and has no lantern
+
+            switch (state.Name)
+            {
+                case "Dark -1":
+                case "Normal":
+                case "Dark 1":
+                case "Dark 2":
+                case "Dark -1 2":
+                case "Normal 2":
+                case "Dark 1 2":
+                case "Dark 2 2":
+                case "Dark 1 Start":
+                case "Dark 2 Start":
+                case "Lantern Up":
+                    foreach (var action in state.Actions)
+                    {
+                        if (action is SetVector3XYZ setV)
+                        {
+                            if (setV.vector3Variable.Name is "Idle Scale")
+                                idleScale = setV;
+                            else if (setV.vector3Variable.Name is "Damage Scale")
+                                damageScale = setV;
+                        }
+                        else if (action is AnimateScaleTo scaleTo)
+                        {
+                            if (scaleTo.Target.GameObject.Name is "Lantern Glow")
+                                lanternScale = scaleTo;
+                        }
+                    }
+
+                    if (!DefaultDarkness.TryGetValue(state.Name, out var defaultValues))
+                        DefaultDarkness.Add(state.Name, [   idleScale?.x.Value ?? 1f,
+                                                            damageScale?.x.Value ?? 1f,
+                                                            lanternScale?.ToLocalScale.Value.x ?? 1f]);
+
+                    if (idleScale != null)
+                        idleScale.x = idleScale.y = idleScale.z = ((defaultValues?[0] ?? idleScale.x.Value) * newScale);
+
+                    if (damageScale != null)
+                        damageScale.x = damageScale.y = damageScale.z = ((defaultValues?[1] ?? damageScale.x.Value) * newScale);
+
+                    if (lanternScale != null)
+                    {
+                        float oldScale = defaultValues?[2] ?? lanternScale.ToLocalScale.Value.x;
+                        lanternScale.ToLocalScale.Value = new(oldScale * newScale, oldScale * newScale, oldScale * newScale);
+                    }
+                    break;
+            }
+        }
+    }
+
     #endregion Scene and Object Patches
 
-    #region Sprint and Dash Patches
+    #region Movement Patches
 
     /// <summary>
     /// <see cref="FsmStateAction" /> to squish Hornet's hitbox to allow her to sprint through normal spots when large
@@ -1044,31 +1477,128 @@ internal class Hero_Size_Rando : Rando_Base
         "",
         [new StatePatch("",
             ["Dashed", "Start Sprint"],
-            delegate (FsmState state, object[] param)
+            delegate (FsmState state, PatchStuff param)
             {
                 if(sprintSquishBox == null) return;
 
                 FsmStateAction[] bassAckwards = [sprintSquishBox];
                 state.Actions = bassAckwards.AddRangeToArray(state.Actions);
             },
-            delegate (FsmState state, object[] param){
+            delegate (FsmState state, PatchStuff param){
                 if(sprintSquishBox == null) return;
 
                 state.Actions = state.Actions.Except([sprintSquishBox]).ToArray();
             }),
         new StatePatch("",
             ["Idle", "Dash Stab Dir"],
-            delegate(FsmState state, object[] param)
+            delegate(FsmState state, PatchStuff param)
             {
                 if(sprintUnsquishBox == null) return;
 
                 FsmStateAction[] bassAckwards = [sprintUnsquishBox];
                 state.Actions = bassAckwards.AddRangeToArray(state.Actions);
             },
-            delegate(FsmState state, object[] param){
+            delegate(FsmState state, PatchStuff param){
                 if(sprintUnsquishBox == null) return;
 
                 state.Actions = state.Actions.Except([sprintUnsquishBox]).ToArray();
+            })
+        ]);
+
+    private static readonly StateActionPatchSet harpoonFSMPatch = new("",
+        [new("",
+            ["Air Needle R", "Air Needle L", "Kick Up?"],
+            typeof(Translate),
+            delegate(FsmStateAction action, PatchStuff param)
+            {
+                Translate translate = (Translate)action;
+
+                var savedObjects = param.SavedObjects;
+
+                if (savedObjects.Count == 0)
+                    savedObjects.Add(translate.y.Value);
+                else
+                {
+                    float? oldValue = (param.SavedObjects).ElementAtOrDefault(0) as float?;
+
+                    if (oldValue != null){
+                        translate.y.Value = Instance.heroScale.y * oldValue.Value;
+                        return;
+                    }
+                }
+
+                translate.y.Value *= Instance.heroScale.y;
+            },
+            delegate (FsmStateAction action, PatchStuff param)
+            {
+                Translate translate = (Translate)action;
+
+                float? oldValue = (param.SavedObjects).ElementAtOrDefault(0) as float?;
+
+                if (oldValue == null) return;
+
+                translate.y.Value = oldValue.Value;
+            }),
+        new("",
+            ["Wall Needle R", "Wall Needle L", "Enemy Needle R", "Enemy Needle L"],
+            typeof(SetPosition),
+            delegate (FsmStateAction action, PatchStuff param)
+            {
+                SetPosition setPos = (SetPosition)action;
+
+                if(setPos.space == Space.World) return; // We need to target Self
+
+                var savedObjects = param.SavedObjects;
+
+                if (savedObjects.Count == 0)
+                    savedObjects.Add(setPos.y.Value);
+                else
+                {
+                    float? oldValue = (param.SavedObjects).ElementAtOrDefault(0) as float?;
+
+                    if (oldValue != null){
+                        setPos.y.Value = Instance.heroScale.y * oldValue.Value;
+                        return;
+                    }
+                }
+
+                setPos.y.Value *= Instance.heroScale.y;
+            },
+            delegate (FsmStateAction action, PatchStuff param)
+            {
+                SetPosition setPos = (SetPosition)action;
+
+                if(setPos.space == Space.World) return; // We need to target Self
+
+                float? oldValue = (param.SavedObjects).ElementAtOrDefault(0) as float?;
+
+                if (oldValue == null) return;
+
+                setPos.y.Value = oldValue.Value;
+            }),
+        new("",
+            "Dash",
+            typeof(FloatTestToBool),
+            delegate (FsmStateAction action, PatchStuff param)
+            {
+                FloatTestToBool test = (FloatTestToBool)action;
+
+                var savedObjects = param.SavedObjects;
+
+                if (savedObjects.Count == 0)
+                    savedObjects.Add(test.float2.Value);
+
+                test.float2.Value *= Instance.heroScale.y;
+            },
+            delegate (FsmStateAction action, PatchStuff param)
+            {
+                FloatTestToBool test = (FloatTestToBool)action;
+
+                float? oldValue = (param.SavedObjects).ElementAtOrDefault(0) as float?;
+
+                if (oldValue == null) return;
+
+                test.float2.Value = oldValue.Value;
             })
         ]);
 
@@ -1095,12 +1625,12 @@ internal class Hero_Size_Rando : Rando_Base
             offset = new Vector2(defaultColliderOffset.x, defaultColliderOffset.y)
         };
 
-        sprintFSMPatchSet.ApplyPatches(HeroController.instance.sprintFSM, []);
+        sprintFSMPatchSet.ApplyPatches(HeroController.instance.sprintFSM, new(HeroController.instance.gameObject));
     }
 
     /// <summary>Removes the Sprint <see cref="PlayMakerFSM" /> patches that adjust Hornet's hitbox when dashing</summary>
     private void UnpatchSprintFSM()
-        => sprintFSMPatchSet.RemovePatches(HeroController.instance.sprintFSM, []);
+        => sprintFSMPatchSet.RemovePatches(HeroController.instance.sprintFSM, new(HeroController.instance.gameObject));
 
     /// <summary>Patch to listen for if we are air dashing and adjust Hornet's <see cref="BoxCollider2D" /> accordingly</summary>
     private static bool HeroController_HeroDash_Prefix()
@@ -1114,7 +1644,8 @@ internal class Hero_Size_Rando : Rando_Base
     /// <param name="dashingDown">If Hornet is dashing down</param>
     private void SquishSize(bool dashingDown)
     {
-        if (sprintSquishBox == null) return;
+        if (sprintSquishBox == null)
+            return;
         if (dashingDown)
         {
             sprintSquishBox.size = new Vector2(defaultColliderSize.x, defaultColliderSize.y);
@@ -1136,7 +1667,8 @@ internal class Hero_Size_Rando : Rando_Base
             return;
         }
 
-        if (sprintSquishBox is null || sprintUnsquishBox is null) PatchSprintFSM();
+        if (sprintSquishBox is null || sprintUnsquishBox is null)
+            PatchSprintFSM();
 
         HeroActions inputActions = InputHandler.Instance.inputActions;
         bool dashingDown = inputActions.Down.IsPressed
@@ -1159,7 +1691,63 @@ internal class Hero_Size_Rando : Rando_Base
         sprintUnsquishBox.offset = new Vector2(defaultColliderOffset.x, defaultColliderOffset.y);
     }
 
-    #endregion Sprint and Dash Patches
+    private void PatchHarpoonFSM()
+    {
+        harpoonFSMPatch.ApplyPatches(HeroController.instance.harpoonDashFSM, new(HeroController.instance.gameObject));
+    }
+
+    private void UnpatchHarpoonFSM()
+    {
+        harpoonFSMPatch.RemovePatches(HeroController.instance.harpoonDashFSM, new(HeroController.instance.gameObject));
+    }
+
+    private static readonly FSMPatch floatFSMPatch = new("",
+        delegate (PlayMakerFSM fsm, PatchStuff param)
+        {
+            var wallBumpDistance = fsm.FsmVariables.FindFsmFloat("Wall Bump Distance");
+            if (wallBumpDistance == null)
+                return;
+
+            var savedObjects = param.SavedObjects;
+            var heroXScale = Instance.heroScale.x.Abs();
+
+            if (savedObjects.Count == 0)
+            {
+                savedObjects.Add(wallBumpDistance.Value);
+            }
+
+            if (heroXScale < 1f)
+                wallBumpDistance.Value *= (heroXScale / 1.5f + (1f / 3f));
+            else if (heroXScale > 1f)
+                wallBumpDistance.Value *= heroXScale;
+        },
+        delegate (PlayMakerFSM fsm, PatchStuff param)
+        {
+            var wallBumpDistance = fsm.FsmVariables.FindFsmFloat("Wall Bump Distance");
+            if (wallBumpDistance == null)
+                return;
+
+            float? oldValue = param.SavedObjects.ElementAtOrDefault(0) as float?;
+
+            if (oldValue == null)
+                return;
+
+            wallBumpDistance.Value = oldValue.Value;
+        },
+
+        fsmName: "Umbrella Float");
+
+    private void PatchFloatFSM()
+    {
+        floatFSMPatch.ApplyPatch(HeroController.instance.umbrellaFSM, new(HeroController.instance.gameObject));
+    }
+
+    private void UnpatchFloatFSM()
+    {
+        floatFSMPatch.RemovePatch(HeroController.instance.umbrellaFSM, new(HeroController.instance.gameObject));
+    }
+
+    #endregion Movement Patches
 
     /// <summary>On <see cref="Scene" /> Load, save current loading <see cref="Scene" /></summary>
     /// <param name="scene">The new <see cref="Scene" /> that is loading</param>
@@ -1234,7 +1822,8 @@ internal class Hero_Size_Rando : Rando_Base
                 break;
 
             case RandomizerConsistencyC.OnDamageTaken:
-                if (!damageTaken && heroSizeChanged) return;
+                if (!damageTaken && heroSizeChanged)
+                    return;
 
                 multiplier = CuteRandoCore.RandomFloat(HeroSizeRange.AsTuple());
                 break;
@@ -1251,7 +1840,11 @@ internal class Hero_Size_Rando : Rando_Base
     /// <param name="multiplier">Hornet's scale</param>
     private void SetVariables(float multiplier)
     {
-        if (heroTransform == null) return;
+        if (heroTransform == null)
+            return;
+
+        UnpatchHarpoonFSM();
+        UnpatchFloatFSM();
 
         heroScale = Vector3.one * multiplier;
         heroScaleFlipped = heroScale with { x = heroScale.x * -1 };
@@ -1273,8 +1866,15 @@ internal class Hero_Size_Rando : Rando_Base
 
         UpdateMantleFSMSizes();
         UpdateSprintFSMSizes();
+        UpdateObjectFSMPatches();
+        UpdateScenePatches();
 
         UpdateWaterSurfaces();
+
+        PatchHarpoonFSM();
+        PatchFloatFSM();
+
+        ScaleVignette(multiplier);
     }
 
     /// <summary>Save Hornet's base values</summary>
@@ -1286,7 +1886,8 @@ internal class Hero_Size_Rando : Rando_Base
             heroTransform = (Transform)CuteRandoCore.TraverseCreator(HeroController.instance, "transform").GetValue();
             heroCollider = (BoxCollider2D)CuteRandoCore.TraverseCreator(HeroController.instance, "col2d").GetValue();
 
-            if (heroTransform == null || heroCollider == null) return false; // Something is wrong here, abort
+            if (heroTransform == null || heroCollider == null)
+                return false; // Something is wrong here, abort
 
             if (grabVariables)
             {
@@ -1303,6 +1904,8 @@ internal class Hero_Size_Rando : Rando_Base
 
                 baseSpeedToEnterHor = HeroController.instance.SPEED_TO_ENTER_SCENE_HOR;
                 baseSpeedToEnterUp = HeroController.instance.SPEED_TO_ENTER_SCENE_UP;
+
+                vignette = (HeroController.instance.vignette.gameObject.GetComponent<PlayMakerFSM>());
 
                 foreach (var state in HeroController.instance.mantleFSM.FsmStates)
                 {
@@ -1332,6 +1935,7 @@ internal class Hero_Size_Rando : Rando_Base
 
         PatchMantleFSM();
         PatchSprintFSM();
+        PatchFloatFSM();
 
         return true;
     }
@@ -1366,12 +1970,19 @@ internal class Hero_Size_Rando : Rando_Base
         ResetMantleFSMSizes();
         ResetSprintFSMSizes();
 
+        UnpatchFloatFSM();
+        UnpatchHarpoonFSM();
+        UnpatchMantleFSM();
+        UnpatchSprintFSM();
+
         heroCollider.size = defaultColliderSize;
         heroCollider.offset = defaultColliderOffset;
 
+        ScaleVignette(1f);
+
         heroScale = Vector3.one;
 
-        UpdateWaterSurfaces();
+        UpdateWaterSurfaces(true);
 
         heroSizeChanged = false;
     }

@@ -1,12 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Diagnostics;
-using System.IO;
-using System.Linq;
-using System.Reflection;
-using System.Text;
-
-using BepInEx;
+﻿using BepInEx;
 using BepInEx.Logging;
 
 using GlobalEnums;
@@ -22,15 +14,20 @@ using Silksong.DataManager;
 using Silksong.ModMenu.Plugin;
 using Silksong.ModMenu.Screens;
 
-using Smol_Randomizer.Patchers.Enemy;
+using Smol_Randomizer.Patchers.Object;
 using Smol_Randomizer.Patchers.ScenePatches;
 using Smol_Randomizer.Randomizers;
 using Smol_Randomizer.Settings;
 
-using Unity.Audio;
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using System.Text;
 
 using UnityEngine;
-
 using UnityEngine.SceneManagement;
 
 namespace Smol_Randomizer;
@@ -74,14 +71,7 @@ public class CuteRandoCore : BaseUnityPlugin, IModMenuInterface, IModMenuCustomM
     public bool HasSaveData => Settings.Settings.SaveData != null;
 
     /// <summary>If we are testing new things</summary>
-    public static bool Testing
-    {
-        get => testing;
-        internal set => testing = value;
-    }
-
-    /// <inheritdoc cref="Testing" />
-    private static bool testing;
+    public static bool Testing { get; internal set; }
 
     /// <summary>If we actually want to randomize</summary>
     internal static bool randomize = true;
@@ -126,6 +116,13 @@ public class CuteRandoCore : BaseUnityPlugin, IModMenuInterface, IModMenuCustomM
 
         currentScene = SceneManager.GetActiveScene();
 
+        harmony.Patch(
+                        AccessTools.Method(typeof(HealthManager), "OnEnable"),
+                        postfix: new HarmonyMethod(typeof(CuteRandoCore), nameof(HealthManager_OnEnable_Postfix)));
+        harmony.Patch(AccessTools.Method(
+                    typeof(Fsm), "Start"),
+                        prefix: new HarmonyMethod(typeof(CuteRandoCore), nameof(Fsm_Start_Prefix)));
+
         foreach (KeyValuePair<string, Action> rando in activeGameStartup)
             rando.Value();
     }
@@ -150,9 +147,11 @@ public class CuteRandoCore : BaseUnityPlugin, IModMenuInterface, IModMenuCustomM
     /// <summary>On Frame Update</summary>
     private void Update()
     {
-        if (GameManager.SilentInstance == null) return;
+        if (GameManager.SilentInstance == null)
+            return;
 
-        if (!randomize || (GameManager.instance.sm != null ? GameManager.instance.sm.sceneType : null) != SceneType.GAMEPLAY) return;
+        if (!randomize || (GameManager.instance.sm != null ? GameManager.instance.sm.sceneType : null) != SceneType.GAMEPLAY)
+            return;
 
         if (updateActiveLimitRegions)
         {
@@ -185,7 +184,7 @@ public class CuteRandoCore : BaseUnityPlugin, IModMenuInterface, IModMenuCustomM
     internal static void UpdateSettings(object _, EventArgs args)
     {
 #if TESTING
-        testing = Settings.Settings.TestNewThings;
+        Testing = Settings.Settings.TestNewThings;
 #endif
         randomize = Settings.Settings.EnableRandomizer;
         if (!randomize)
@@ -206,7 +205,8 @@ public class CuteRandoCore : BaseUnityPlugin, IModMenuInterface, IModMenuCustomM
     /// </param>
     private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
     {
-        if (!randomize) return;
+        if (!randomize)
+            return;
 
         currentScene = scene;
 
@@ -219,30 +219,30 @@ public class CuteRandoCore : BaseUnityPlugin, IModMenuInterface, IModMenuCustomM
         SceneFSMPatches.ApplyPatches(scene);
         SceneObjectCollection.ApplyPatches(scene);
 
-        EnemyObjectPatchCollection.OnSceneLoaded();
+        ObjectPatchCollection.OnSceneLoaded();
     }
 
     /// <summary>We be supportin Hot Reload bois!</summary>
     private void OnDestroy()
     {
-        // First Call each modules' Unload
+        // First remove any fsm patches
+        SceneFSMPatches.RemovePatches(currentScene);
+        ObjectFSMPatches.RemovePatches();
+
+        // Remove any object patches
+        ObjectPatchCollection.RemovePatches();
+        SceneObjectCollection.RemovePatches();
+
+        // Next call each modules' Unload
         foreach (KeyValuePair<string, Action> randomizer in activeOnUnload)
         {
             randomizer.Value();
         }
 
-        // Remove any FSM patches
-        SceneFSMPatches.RemovePatches(currentScene);
-        SceneObjectCollection.RemovePatches();
-        EnemyFSMPatches.RemovePatches();
-
-        // Remove any Object patches
-        EnemyObjectPatchCollection.RemovePatches();
-
         // Then Unhook Ourself
         SceneManager.sceneLoaded -= OnSceneLoaded;
 
-        // Finally Unpatch
+        // Finally do Harmony unpatches
         harmony.UnpatchSelf();
     }
 
@@ -259,12 +259,13 @@ public class CuteRandoCore : BaseUnityPlugin, IModMenuInterface, IModMenuCustomM
     /// <param name="__instance">The <see cref="HealthManager" /> that we may want to adjust</param>
     private static void HealthManager_OnEnable_Postfix(HealthManager __instance)
     {
-        if (!randomize) return;
+        if (!randomize)
+            return;
 
         foreach (KeyValuePair<string, Action<HealthManager>> randomizer in activeEnemy)
             randomizer.Value(__instance);
 
-        EnemyObjectPatchCollection.ApplyPatches(__instance);
+        ObjectPatchCollection.ApplyPatches(__instance.gameObject);
     }
 
     /// <summary>Patch that hooks the end of OnEnable of damage hero objects</summary>
@@ -274,7 +275,8 @@ public class CuteRandoCore : BaseUnityPlugin, IModMenuInterface, IModMenuCustomM
     /// </param>
     private static void DamageHero_OnEnable_Postfix(DamageHero __instance, HealthManager ___healthManager)
     {
-        if (!randomize) return;
+        if (!randomize)
+            return;
 
         foreach (KeyValuePair<string, Action<DamageHero, HealthManager>> randomizer in activeHeroDamager)
             randomizer.Value(__instance, ___healthManager);
@@ -282,6 +284,11 @@ public class CuteRandoCore : BaseUnityPlugin, IModMenuInterface, IModMenuCustomM
 
     private static bool Fsm_Start_Prefix(Fsm __instance)
     {
+        if (__instance.GameObject == null || __instance.Started)
+            return true;
+
+        ObjectFSMPatches.ApplyPatches(__instance.GameObject);
+
         foreach (var randomizer in activeOnFsmStart)
             randomizer.Value(__instance);
 
@@ -344,7 +351,7 @@ public class CuteRandoCore : BaseUnityPlugin, IModMenuInterface, IModMenuCustomM
     /// </param>
     public static void ImportJsonFile(string fileName, out string importTarget, string dataLocation = "")
     {
-        if (!File.Exists((dataLocation.Equals("") ? DataLocation : dataLocation) + "\\" + fileName + ".json"))
+        if (!File.Exists((dataLocation is "" ? DataLocation : dataLocation) + "\\" + fileName + ".json"))
         {
             importTarget = "";
             return;
@@ -352,7 +359,7 @@ public class CuteRandoCore : BaseUnityPlugin, IModMenuInterface, IModMenuCustomM
 
         try
         {
-            importTarget = File.ReadAllText((dataLocation.Equals("") ? DataLocation : dataLocation) + "\\" + fileName + ".json");
+            importTarget = File.ReadAllText((dataLocation is "" ? DataLocation : dataLocation) + "\\" + fileName + ".json");
         }
         catch (Exception ex)
         {
@@ -373,7 +380,7 @@ public class CuteRandoCore : BaseUnityPlugin, IModMenuInterface, IModMenuCustomM
         string json = JsonConvert.SerializeObject(exportTarget, Formatting.Indented);
         try
         {
-            File.WriteAllText((dataLocation.Equals("") ? DataLocation : dataLocation) + "\\" + fileName + ".json", json);
+            File.WriteAllText((dataLocation is "" ? DataLocation : dataLocation) + "\\" + fileName + ".json", json);
         }
         catch (Exception ex)
         {
@@ -415,14 +422,8 @@ public class CuteRandoCore : BaseUnityPlugin, IModMenuInterface, IModMenuCustomM
     /// <summary>Dictionary containing the descriptions of all the randomizers</summary>
     private static readonly Dictionary<string, string> randomizerDescriptions = [];
 
-    /// <summary>If we have patched <see cref="HealthManager.OnEnable" /></summary>
-    private static bool patchedHealthManager = false;
-
     /// <summary>If we have patched <see cref="DamageHero" />'s OnEnable</summary>
     private static bool patchedDamageHero = false;
-
-    /// <summary>If we have patched <see cref="Fsm.Start" /></summary>
-    private static bool patchedOnFsmStart = false;
 
     /// <summary>Create the custom mod menu</summary>
     /// <returns>the built mod menu</returns>
@@ -468,10 +469,16 @@ public class CuteRandoCore : BaseUnityPlugin, IModMenuInterface, IModMenuCustomM
         foreach (Randomizer_Info randoInfo in allRandomizerActions)
         {
             if (randomizer.Method == randoInfo.Method)
-                Log.LogError($"Unable to register randomizer action: Duplicate action.");
+            {
+                if (randoInfo.RandomizerType.Equals(RandomizerEventType.OnUnload))
+                    DebugLog($"Unable to register randomizer action OnUnload: Duplicate action. Safe to ignore if the randomizer was disabled, then reenabled!", DebugLogOptions.Info);
+                else
+                    DebugLog($"Unable to register randomizer action: Duplicate action.", DebugLogOptions.Error, true);
+            }
         }
 
-        if (!allRandomizerActions.Add(randomizer)) return false;
+        if (!allRandomizerActions.Add(randomizer))
+            return false;
 
         if (allRandomizers.Add(randomizer.Name))
             Log.LogInfo($"Registering randomizer: {randomizer.Name}.");
@@ -503,15 +510,6 @@ public class CuteRandoCore : BaseUnityPlugin, IModMenuInterface, IModMenuCustomM
                         typeof(Action<HealthManager>),
                         randomizer.Method,
                         randomizer.Object));
-
-                if (!patchedHealthManager)
-                {
-                    harmony.Patch(
-                        AccessTools.Method(typeof(HealthManager), "OnEnable"),
-                        postfix: new HarmonyMethod(typeof(CuteRandoCore), nameof(HealthManager_OnEnable_Postfix)));
-                    patchedHealthManager = true;
-                }
-
                 break;
 
             case RandomizerEventType.ActiveLimitRegion:
@@ -575,15 +573,6 @@ public class CuteRandoCore : BaseUnityPlugin, IModMenuInterface, IModMenuCustomM
                         typeof(Action<Fsm>),
                         randomizer.Method,
                         randomizer.Object));
-
-                if (!patchedOnFsmStart)
-                {
-                    harmony.Patch(AccessTools.Method(
-                    typeof(Fsm), "Start"),
-                        prefix: new HarmonyMethod(typeof(CuteRandoCore), nameof(Fsm_Start_Prefix)));
-                    patchedOnFsmStart = true;
-                }
-
                 break;
 
             default:
@@ -764,7 +753,6 @@ public class CuteRandoCore : BaseUnityPlugin, IModMenuInterface, IModMenuCustomM
         "Trobbio", // Trobbio 1,2
         "Shakra",
         "Mapper", // Shakra
-        "Forebrother", // Signis & Gron
         "Garmond",
         "SG_head",
         "Flower Queen Boss", // Nyleth
@@ -784,6 +772,20 @@ public class CuteRandoCore : BaseUnityPlugin, IModMenuInterface, IModMenuCustomM
         "Skull King", // Skull Tyrant
         "Mossbone Mother", // Moss Mother
         "Swamp Shaman", // Groal
+        "Roachkeeper Chef", // Chef Lugoli
+        "Slab Fly Broodmother",
+        "Garmond Fighter",
+        "Coral Warrior Grey", // Watcher at the Edge
+        "Cloverstag White Boss", // Palestag
+        "Dock Guard Slasher", // Signis
+        "Dock Guard Thrower", // Gron
+        "Bone Hunter Trapper", // Gurr
+        "Zap Core Enemy", // Voltwyrn
+        "Pinstress Boss",
+        "Giant Centipede", // Bell Eater
+        "Conductor Boss", // Unraveled
+        "First Weaver",
+        "Lost Lace Boss",
     ];
 
     /// <summary>
@@ -800,7 +802,8 @@ public class CuteRandoCore : BaseUnityPlugin, IModMenuInterface, IModMenuCustomM
 
         // Test by boss name
         foreach (string bossName in bossFilter)
-            if (thing.name.Contains(bossName)) return true;
+            if (thing.name.Contains(bossName))
+                return true;
 
         // Test by boss title card
         foreach (PlayMakerFSM fsm in thing.GetComponents<PlayMakerFSM>())
@@ -821,7 +824,8 @@ public class CuteRandoCore : BaseUnityPlugin, IModMenuInterface, IModMenuCustomM
     public static string CullName(string name)
     {
         int cullIndex = name.IndexOf('(');
-        if (cullIndex > 0) name = name[..cullIndex].TrimEnd();
+        if (cullIndex > 0)
+            name = name[..cullIndex].TrimEnd();
 
         return name;
     }
@@ -829,7 +833,7 @@ public class CuteRandoCore : BaseUnityPlugin, IModMenuInterface, IModMenuCustomM
     [DebuggerHidden]
     [System.Diagnostics.Conditional("TESTING")]
     internal static void TestingLog(string message, DebugLogOptions level, bool debugBreak = false)
-        => DebugLog(message, level, testing);
+        => DebugLog(message, level, Testing);
 
     [DebuggerHidden]
     [System.Diagnostics.Conditional("DEBUG")]

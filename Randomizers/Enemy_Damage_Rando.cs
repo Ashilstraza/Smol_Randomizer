@@ -76,12 +76,18 @@ internal class Enemy_Damage_Rando : Rando_Base
 
     protected override void Register()
     {
+        if (DamageModifierType.Equals(RandomizeByFlatAmount.Disabled) || !coreEnableRandomization)
+            return;
+
         CuteRandoCore.RegisterRandomizer(eventActiveHeroDamager);
         CuteRandoCore.RegisterRandomizer(eventOnFirstSceneFrame);
     }
 
-    protected override void Unregister()
+    protected override void Unregister(bool force = false)
     {
+        if (!DamageModifierType.Equals(RandomizeByFlatAmount.Disabled) && !force)
+            return;
+
         CuteRandoCore.UnregisterRandomizer(eventActiveHeroDamager);
         CuteRandoCore.UnregisterRandomizer(eventOnFirstSceneFrame);
     }
@@ -126,7 +132,8 @@ internal class Enemy_Damage_Rando : Rando_Base
     /// <exception cref="NotImplementedException">Thrown if there is an unimplemented randomizer type.</exception>
     private void SetDamage(DamageHero damager, HealthManager enemyHealthManager)
     {
-        if (damager == null || damager.hazardType != GlobalEnums.HazardType.ENEMY) return;
+        if (damager == null || damager.hazardType != GlobalEnums.HazardType.ENEMY)
+            return;
 
         string operatingScene = damager.gameObject.scene.name;
 
@@ -145,8 +152,10 @@ internal class Enemy_Damage_Rando : Rando_Base
             {
             TheresMore: // Soldier: Dear god -- Spy: There's More -- Soldier: No...
                 name = name[..(name.Length - 1)];
-                if (char.IsDigit(name, name.Length - 1)) goto TheresMore; // I am not sure if I should hate myself for goto label usage, it is just a while loop...
-                if (name.LastIndexOf(' ') == name.Length - 1) name = name[..(name.Length - 1)];
+                if (char.IsDigit(name, name.Length - 1))
+                    goto TheresMore; // I am not sure if I should hate myself for goto label usage, it is just a while loop...
+                if (name.LastIndexOf(' ') == name.Length - 1)
+                    name = name[..(name.Length - 1)];
             }
         }
         switch (RandomizerConsistency)
@@ -194,8 +203,10 @@ internal class Enemy_Damage_Rando : Rando_Base
             else if (DamageModifierType == RandomizeByFlatAmount.Range)
                 damage = CuteRandoCore.RandomInt(DamageRange.AsTuple(), seed);
 
-            if (damage <= 0 && EnemyDamageMinimum) damage = 1;
-            else if (damage < 0) damage = 0;
+            if (damage <= 0 && EnemyDamageMinimum)
+                damage = 1;
+            else if (damage < 0)
+                damage = 0;
         }
     }
 

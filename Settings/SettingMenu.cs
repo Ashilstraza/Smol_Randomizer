@@ -122,7 +122,8 @@ public class SettingMenu : SmolRandomizerMenuBuilder
 
             resetButton.OnVisibilityChanged += delegate (bool visible)
             {
-                if (!visible) return;
+                if (!visible)
+                    return;
 
                 resetButton.SetMainColor(Settings.Loaded ? Color.white : Color.gray);
             };
@@ -167,7 +168,8 @@ public class SettingMenu : SmolRandomizerMenuBuilder
 
             resetButton.OnVisibilityChanged += delegate (bool visible)
             {
-                if (!visible) return;
+                if (!visible)
+                    return;
 
                 resetButton.SetMainColor(Settings.Loaded ? Color.white : Color.gray);
             };
@@ -207,7 +209,8 @@ public class SettingMenu : SmolRandomizerMenuBuilder
         TextLabel seedLabel = screenBuilder.Label(SeedText());
         seedLabel.OnVisibilityChanged += delegate (bool visible)
         {
-            if (!visible) return;
+            if (!visible)
+                return;
 
             seedLabel.Text.text = SeedText();
             seedLabel.SetMainColor(Settings.Loaded ? Color.white : Color.gray);
@@ -218,7 +221,8 @@ public class SettingMenu : SmolRandomizerMenuBuilder
         TextButton seedButton = screenBuilder.Button("Reroll Seed",
             delegate
             {
-                if (!Settings.Loaded) return;
+                if (!Settings.Loaded)
+                    return;
 
                 Settings.SaveData.RerollSeed();
                 seedLabel.Text.text = SeedText();
@@ -226,7 +230,8 @@ public class SettingMenu : SmolRandomizerMenuBuilder
             });
         seedButton.OnVisibilityChanged += delegate (bool visible)
         {
-            if (!visible) return;
+            if (!visible)
+                return;
 
             seedButton.SetMainColor(Settings.Loaded ? Color.white : Color.gray);
         };
@@ -241,7 +246,8 @@ public class SettingMenu : SmolRandomizerMenuBuilder
 
             intInput.OnValueChanged += delegate (int value)
             {
-                if (!Settings.Loaded) return;
+                if (!Settings.Loaded)
+                    return;
 
                 Settings.SaveData.SetSeed(value);
                 seedLabel.Text.text = SeedText();
@@ -250,7 +256,8 @@ public class SettingMenu : SmolRandomizerMenuBuilder
 
             intInput.OnVisibilityChanged += delegate (bool visible)
             {
-                if (!visible) return;
+                if (!visible)
+                    return;
 
                 intInput.Value = Settings.Loaded ? Settings.SaveData.SaveSeed : 0;
                 intInput.SetMainColor(Settings.Loaded ? Color.white : Color.gray);
@@ -286,7 +293,8 @@ public class SettingMenu : SmolRandomizerMenuBuilder
     /// <param name="entry">The setting we are using to check if the button is enabled or not</param>
     public static void UpdateSubMenuColor(ConfigEntryBase entry)
     {
-        if (entry == null) return;
+        if (entry == null)
+            return;
 
         bool enabled = entry.BoxedValue.ToString().ToLower() is "none" or "disabled" or "false";
 

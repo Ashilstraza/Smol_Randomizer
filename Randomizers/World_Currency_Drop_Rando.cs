@@ -93,12 +93,18 @@ internal class World_Currency_Drop_Rando : Rando_Base
 
     protected override void Register()
     {
+        if ((!ShardChanceEnable && !ArchitectChanceEnable) || !coreEnableRandomization)
+            return;
+
         CuteRandoCore.RegisterRandomizer(eventActiveLimitRegion);
         CuteRandoCore.RegisterRandomizer(eventOnSceneLoad);
     }
 
-    protected override void Unregister()
+    protected override void Unregister(bool force = false)
     {
+        if (ShardChanceEnable && ArchitectChanceEnable && !force)
+            return;
+
         CuteRandoCore.UnregisterRandomizer(eventActiveLimitRegion);
         CuteRandoCore.UnregisterRandomizer(eventOnSceneLoad);
     }

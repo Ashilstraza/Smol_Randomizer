@@ -124,6 +124,47 @@ public class IntRange
         return new IntRange(min, max);
     }
 
+    /// <summary>Clamps the given <see langword="object" /> to be within the minimum and maximum values</summary>
+    /// <param name="value"><see cref="IntRange" /> or <see langword="int" /> to be clamped</param>
+    /// <returns>The clamped value</returns>
+    /// <exception cref="ArgumentException">Thrown if the passed value is not a <see cref="IntRange" /> or <see langword="int" /></exception>
+    public static object Clamp(object value, int min, int max)
+    {
+        if (value.GetType() == typeof(IntRange))
+        {
+            IntRange range = (IntRange)value;
+
+            if (min.CompareTo(range.Min) > 0)
+            {
+                range.Min = min;
+            }
+
+            if (max.CompareTo(range.Max) < 0)
+            {
+                range.Max = max;
+            }
+
+            return range;
+        }
+        else if (value.GetType() == typeof(int))
+        {
+            int i = (int)value;
+            if (min.CompareTo(i) > 0)
+            {
+                return min;
+            }
+
+            if (max.CompareTo(i) < 0)
+            {
+                return max;
+            }
+
+            return value;
+        }
+        else
+            throw new ArgumentException("Unable to clamp an object that is not an IntRange or int");
+    }
+
     /// <summary>Compares this to a given <see langword="object" />.</summary>
     /// <param name="obj">The <see langword="object" /> to be compared to, will only work with another <see cref="IntRange" /></param>
     /// <returns><see langword="true" /> if the two values are the same, otherwise <see langword="false" /></returns>

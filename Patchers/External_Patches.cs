@@ -5,7 +5,7 @@ using HutongGames.PlayMaker;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 
-using Smol_Randomizer.Patchers.Enemy;
+using Smol_Randomizer.Patchers.Object;
 using Smol_Randomizer.Patchers.ScenePatches;
 using Smol_Randomizer.Randomizers;
 
@@ -80,7 +80,7 @@ internal class External_Patches
     {
         public override bool CanConvert(Type objectType)
         {
-            return objectType.Name.Equals("PatchInfo_Base`1");
+            return objectType.Name is "PatchInfo_Base`1";
         }
 
         public override object? ReadJson(JsonReader reader, Type objectType, object? existingValue, JsonSerializer serializer)
@@ -140,18 +140,18 @@ internal class External_Patches
                     break;
 
                 case ExternalPatchTypes.Enemy_Object:
-                    foreach (EnemyObjectPatch patch in patchGroup.Value)
-                        EnemyObjectPatchCollection.Instance.UnregisterPatchInCollection(patch.Name, patch);
+                    foreach (ObjectPatch patch in patchGroup.Value)
+                        ObjectPatchCollection.Instance.UnregisterPatchInCollection(patch.Name, patch);
                     break;
 
                 case ExternalPatchTypes.Enemy_State_FSM:
                     foreach (StatePatch patch in patchGroup.Value)
-                        EnemyFSMPatches.enemyState.UnregisterPatchInCollection(patch.Name, patch);
+                        ObjectFSMPatches.objectState.UnregisterPatchInCollection(patch.Name, patch);
                     break;
 
                 case ExternalPatchTypes.Enemy_State_Action_FSM:
                     foreach (StateActionPatch patch in patchGroup.Value)
-                        EnemyFSMPatches.enemyStateAction.UnregisterPatchInCollection(patch.Name, patch);
+                        ObjectFSMPatches.objectStateAction.UnregisterPatchInCollection(patch.Name, patch);
                     break;
 
                 default:
@@ -235,8 +235,8 @@ internal class External_Patches
                             return;
                         }
                         var u = enemyObjectPatch.Unpatch?.GeneratePatch();
-                        EnemyObjectPatch compiledPatch = new EnemyObjectPatch(enemyObjectPatch.Name, p, u);
-                        EnemyObjectPatchCollection.Instance.RegisterPatchInCollection(compiledPatch.Name, compiledPatch);
+                        ObjectPatch compiledPatch = new ObjectPatch(enemyObjectPatch.Name, p, u);
+                        ObjectPatchCollection.Instance.RegisterPatchInCollection(compiledPatch.Name, compiledPatch);
                         AddPatchToDictionary(rawPatch.PatchType, compiledPatch);
                     }
                     break;
@@ -262,9 +262,9 @@ internal class External_Patches
                         else
                             compiledPatch = new StatePatch(enemyStatePatch.Name, enemyStatePatch.State, p, u, enemyStatePatch.FSMName);
 
-                        appliedPatch = EnemyFSMPatches.OverwritePatch(compiledPatch);
+                        appliedPatch = ObjectFSMPatches.OverwritePatch(compiledPatch);
                         if (!appliedPatch)
-                            EnemyFSMPatches.enemyState.RegisterPatchInCollection(enemyStatePatch.Name, compiledPatch);
+                            ObjectFSMPatches.objectState.RegisterPatchInCollection(enemyStatePatch.Name, compiledPatch);
                         AddPatchToDictionary(rawPatch.PatchType, compiledPatch);
                     }
                     break;
@@ -297,9 +297,9 @@ internal class External_Patches
                         else
                             compiledPatch = new StateActionPatch(enemyStateActionPatch.Name, enemyStateActionPatch.State, enemyStateActionPatch.Type, p, u, enemyStateActionPatch.FSMName);
 
-                        appliedPatch = EnemyFSMPatches.OverwritePatch(compiledPatch);
+                        appliedPatch = ObjectFSMPatches.OverwritePatch(compiledPatch);
                         if (!appliedPatch)
-                            EnemyFSMPatches.enemyStateAction.RegisterPatchInCollection(enemyStateActionPatch.Name, compiledPatch);
+                            ObjectFSMPatches.objectStateAction.RegisterPatchInCollection(enemyStateActionPatch.Name, compiledPatch);
                         AddPatchToDictionary(rawPatch.PatchType, compiledPatch);
                     }
                     break;
@@ -366,7 +366,7 @@ internal class External_Patches
         /// <summary>Float arguments for the <see cref="PatchInfo_Base{Target}.PatchTarget" /></summary>
         public float[] FloatOptions = [];
 
-        public override Action<FsmState, object[]> GeneratePatch()
+        public override Action<FsmState, PatchStuff> GeneratePatch()
         {
             switch (PatchTarget)
             {
@@ -444,7 +444,7 @@ internal class External_Patches
     /// </summary>
     public class StateActionPatchInfo : PatchInfo_Base<FsmStateAction>
     {
-        public override Action<FsmStateAction, object[]> GeneratePatch()
+        public override Action<FsmStateAction, PatchStuff> GeneratePatch()
             => throw new NotImplementedException();
     }
 
@@ -489,7 +489,7 @@ internal class External_Patches
     /// </summary>
     public class ObjectPatchInfo : PatchInfo_Base<GameObject>
     {
-        public override Action<GameObject, object[]> GeneratePatch()
+        public override Action<GameObject, PatchStuff> GeneratePatch()
             => throw new NotImplementedException();
     }
 
@@ -524,7 +524,7 @@ internal class External_Patches
 
         /// <summary>Called to generate the patch</summary>
         /// <returns>The generated patch</returns>
-        public abstract Action<Target, object[]> GeneratePatch();
+        public abstract Action<Target, PatchStuff> GeneratePatch();
     }
 
     #endregion Base Abstract

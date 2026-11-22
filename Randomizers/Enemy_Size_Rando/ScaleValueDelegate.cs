@@ -1,16 +1,10 @@
 ﻿using HutongGames.PlayMaker;
 using HutongGames.PlayMaker.Actions;
 
-using InControl.NativeDeviceProfiles;
-
-using Microsoft.CodeAnalysis.Operations;
-
 using Smol_Randomizer.Patchers;
 
 using System;
-using System.Collections.Generic;
 using System.Linq;
-using System.Text;
 
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -31,14 +25,15 @@ internal partial class Enemy_Size_Rando
     /// <exception cref="NotImplementedException">
     /// Thrown if the <see cref="ScaleValueSetting.OperatorType" /> has not been implemented yet
     /// </exception>
-    public static Action<FsmStateAction, object[]> ScaleValueDelegate(ScaleValueSetting setting)
+    public static Action<FsmStateAction, PatchStuff> ScaleValueDelegate(ScaleValueSetting setting)
     {
         switch (setting.OperatorType)
         {
             case ScaleValueSetting.TargetType.FloatOperator:
-                return delegate (FsmStateAction action, object[] param)
+                return delegate (FsmStateAction action, PatchStuff param)
                 {
-                    if (!setting.MatchesScene(param)) return;
+                    if (!setting.MatchesScene(param))
+                        return;
 
                     float f = setting.GetAxisFloat(param);
                     FloatOperator act = (FloatOperator)action;
@@ -61,9 +56,10 @@ internal partial class Enemy_Size_Rando
                     }
                 };
             case ScaleValueSetting.TargetType.FloatTestToBool:
-                return delegate (FsmStateAction action, object[] param)
+                return delegate (FsmStateAction action, PatchStuff param)
                 {
-                    if (!setting.MatchesScene(param)) return;
+                    if (!setting.MatchesScene(param))
+                        return;
 
                     float f = setting.GetAxisFloat(param);
                     FloatTestToBool act = (FloatTestToBool)action;
@@ -86,9 +82,10 @@ internal partial class Enemy_Size_Rando
                     }
                 };
             case ScaleValueSetting.TargetType.Translate:
-                return delegate (FsmStateAction action, object[] param)
+                return delegate (FsmStateAction action, PatchStuff param)
                 {
-                    if (!setting.MatchesScene(param)) return;
+                    if (!setting.MatchesScene(param))
+                        return;
 
                     Translate act = (Translate)action;
                     float f = 0;
@@ -123,14 +120,15 @@ internal partial class Enemy_Size_Rando
                         && setting.IsWithinRange(setting.GetAxisFloat(param, DelegateValueTarget.AxisDirections.y))
                         /*&& !WrongSize(GetAxisFloat(param, DelegateValueTarget.AxisDirections.z))*/) // Ignore Z since it should stay the same typically
                         {
-                            act.vector.Value = act.vector.Value.MultiplyElements(((GameObject)param[0]).transform.GetAbsScale());
+                            act.vector.Value = act.vector.Value.MultiplyElements(param.Obj.transform.GetAbsScale());
                         }
                     }
                 };
             case ScaleValueSetting.TargetType.RayCast2dV2:
-                return delegate (FsmStateAction action, object[] param)
+                return delegate (FsmStateAction action, PatchStuff param)
                 {
-                    if (!setting.MatchesScene(param)) return;
+                    if (!setting.MatchesScene(param))
+                        return;
 
                     float f = setting.GetAxisFloat(param);
                     RayCast2dV2 act = (RayCast2dV2)action;
@@ -141,9 +139,10 @@ internal partial class Enemy_Size_Rando
                     act.distance.Value *= f;
                 };
             case ScaleValueSetting.TargetType.DistanceWalk:
-                return delegate (FsmStateAction action, object[] param)
+                return delegate (FsmStateAction action, PatchStuff param)
                 {
-                    if (!setting.MatchesScene(param)) return;
+                    if (!setting.MatchesScene(param))
+                        return;
 
                     float f = setting.GetAxisFloat(param);
                     DistanceWalk act = (DistanceWalk)action;
@@ -170,9 +169,10 @@ internal partial class Enemy_Size_Rando
                     }
                 };
             case ScaleValueSetting.TargetType.DistanceFly:
-                return delegate (FsmStateAction action, object[] param)
+                return delegate (FsmStateAction action, PatchStuff param)
                 {
-                    if (!setting.MatchesScene(param)) return;
+                    if (!setting.MatchesScene(param))
+                        return;
 
                     float f = setting.GetAxisFloat(param);
                     DistanceFly act = (DistanceFly)action;
@@ -206,10 +206,49 @@ internal partial class Enemy_Size_Rando
                             throw new ArgumentException($"Invalid Target for {setting.OperatorType.ToString()}: {setting.Target.Target}", nameof(setting.Target.Target));
                     }
                 };
-            case ScaleValueSetting.TargetType.FloatAdd:
-                return delegate (FsmStateAction action, object[] param)
+            case ScaleValueSetting.TargetType.DistanceFlyV2:
+                return delegate (FsmStateAction action, PatchStuff param)
                 {
-                    if (!setting.MatchesScene(param)) return;
+                    if (!setting.MatchesScene(param))
+                        return;
+
+                    float f = setting.GetAxisFloat(param);
+                    DistanceFlyV2 act = (DistanceFlyV2)action;
+
+                    if (!setting.IsWithinRange(f))
+                        return;
+
+                    switch (setting.Target.Target)
+                    {
+                        case "distance":
+                            act.distance.Value *= f;
+                            break;
+
+                        case "speedMax":
+                            act.speedMax.Value *= f;
+                            break;
+
+                        case "acceleration":
+                            act.acceleration.Value *= f;
+                            break;
+
+                        case "height":
+                            act.height.Value *= f;
+                            break;
+
+                        case "maxHeight":
+                            act.maxHeight.Value *= f;
+                            break;
+
+                        default:
+                            throw new ArgumentException($"Invalid Target for {setting.OperatorType.ToString()}: {setting.Target.Target}", nameof(setting.Target.Target));
+                    }
+                };
+            case ScaleValueSetting.TargetType.FloatAdd:
+                return delegate (FsmStateAction action, PatchStuff param)
+                {
+                    if (!setting.MatchesScene(param))
+                        return;
 
                     float f = setting.GetAxisFloat(param);
 
@@ -219,9 +258,10 @@ internal partial class Enemy_Size_Rando
                     ((FloatAdd)action).add.Value *= f;
                 };
             case ScaleValueSetting.TargetType.FloatMultiply:
-                return delegate (FsmStateAction action, object[] param)
+                return delegate (FsmStateAction action, PatchStuff param)
                 {
-                    if (!setting.MatchesScene(param)) return;
+                    if (!setting.MatchesScene(param))
+                        return;
 
                     float f = setting.GetAxisFloat(param);
 
@@ -231,9 +271,10 @@ internal partial class Enemy_Size_Rando
                     ((FloatMultiply)action).multiplyBy.Value *= f;
                 };
             case ScaleValueSetting.TargetType.Vector2AddXY:
-                return delegate (FsmStateAction action, object[] param)
+                return delegate (FsmStateAction action, PatchStuff param)
                 {
-                    if (!setting.MatchesScene(param)) return;
+                    if (!setting.MatchesScene(param))
+                        return;
 
                     Vector2AddXY act = (Vector2AddXY)action;
                     float f = 0;
@@ -255,9 +296,10 @@ internal partial class Enemy_Size_Rando
                     }
                 };
             case ScaleValueSetting.TargetType.Vector3AddXYZ:
-                return delegate (FsmStateAction action, object[] param)
+                return delegate (FsmStateAction action, PatchStuff param)
                 {
-                    if (!setting.MatchesScene(param)) return;
+                    if (!setting.MatchesScene(param))
+                        return;
 
                     Vector3AddXYZ act = (Vector3AddXYZ)action;
                     float f = 0;
@@ -287,9 +329,10 @@ internal partial class Enemy_Size_Rando
                     }
                 };
             case ScaleValueSetting.TargetType.SetVelocityByScale:
-                return delegate (FsmStateAction action, object[] param)
+                return delegate (FsmStateAction action, PatchStuff param)
                 {
-                    if (!setting.MatchesScene(param)) return;
+                    if (!setting.MatchesScene(param))
+                        return;
 
                     float f = setting.GetAxisFloat(param);
                     SetVelocityByScale act = (SetVelocityByScale)action;
@@ -312,9 +355,10 @@ internal partial class Enemy_Size_Rando
                     }
                 };
             case ScaleValueSetting.TargetType.RandomFloat:
-                return delegate (FsmStateAction action, object[] param)
+                return delegate (FsmStateAction action, PatchStuff param)
                 {
-                    if (!setting.MatchesScene(param)) return;
+                    if (!setting.MatchesScene(param))
+                        return;
 
                     float f = setting.GetAxisFloat(param);
                     RandomFloat act = (RandomFloat)action;
@@ -342,9 +386,10 @@ internal partial class Enemy_Size_Rando
                     }
                 };
             case ScaleValueSetting.TargetType.RandomFloatEither:
-                return delegate (FsmStateAction action, object[] param)
+                return delegate (FsmStateAction action, PatchStuff param)
                 {
-                    if (!setting.MatchesScene(param)) return;
+                    if (!setting.MatchesScene(param))
+                        return;
 
                     float f = setting.GetAxisFloat(param);
                     RandomFloatEither act = (RandomFloatEither)action;
@@ -372,9 +417,10 @@ internal partial class Enemy_Size_Rando
                     }
                 };
             case ScaleValueSetting.TargetType.GetGroundPointClampedToEdge:
-                return delegate (FsmStateAction action, object[] param)
+                return delegate (FsmStateAction action, PatchStuff param)
                 {
-                    if (!setting.MatchesScene(param)) return;
+                    if (!setting.MatchesScene(param))
+                        return;
 
                     float f = setting.GetAxisFloat(param);
                     GetGroundPointClampedToEdge act = (GetGroundPointClampedToEdge)action;
@@ -409,12 +455,13 @@ internal partial class Enemy_Size_Rando
                     }
                 };
             case ScaleValueSetting.TargetType.AnimatePositionBy:
-                return delegate (FsmStateAction action, object[] param)
+                return delegate (FsmStateAction action, PatchStuff param)
                 {
-                    if (!setting.MatchesScene(param)) return;
+                    if (!setting.MatchesScene(param))
+                        return;
 
                     AnimatePositionBy act = (AnimatePositionBy)action;
-                    Transform transform = setting.UseParent ? ((GameObject)param[0]).transform.parent : ((GameObject)param[0]).transform;
+                    Transform transform = setting.UseParent ? param.Obj.transform.parent : param.Obj.transform;
 
                     if (!setting.IsWithinRange(transform.GetAbsScaleY()))
                         return;
@@ -422,12 +469,13 @@ internal partial class Enemy_Size_Rando
                     act.shiftBy.Value = act.shiftBy.Value.MultiplyElements(transform.GetAbsScale());
                 };
             case ScaleValueSetting.TargetType.AnimatePositionTo:
-                return delegate (FsmStateAction action, object[] param)
+                return delegate (FsmStateAction action, PatchStuff param)
                 {
-                    if (!setting.MatchesScene(param)) return;
+                    if (!setting.MatchesScene(param))
+                        return;
 
                     AnimatePositionTo act = (AnimatePositionTo)action;
-                    Transform transform = setting.UseParent ? ((GameObject)param[0]).transform.parent : ((GameObject)param[0]).transform;
+                    Transform transform = setting.UseParent ? param.Obj.transform.parent : param.Obj.transform;
 
                     if (!setting.IsWithinRange(transform.GetAbsScaleY()))
                         return;
@@ -435,9 +483,10 @@ internal partial class Enemy_Size_Rando
                     act.toValue.Value = act.toValue.Value.MultiplyElements(transform.GetAbsScale());
                 };
             case ScaleValueSetting.TargetType.ChaseObjectVertical:
-                return delegate (FsmStateAction action, object[] param)
+                return delegate (FsmStateAction action, PatchStuff param)
                 {
-                    if (!setting.MatchesScene(param)) return;
+                    if (!setting.MatchesScene(param))
+                        return;
 
                     float f = setting.GetAxisFloat(param);
                     ChaseObjectVertical act = (ChaseObjectVertical)action;
@@ -464,11 +513,12 @@ internal partial class Enemy_Size_Rando
                     }
                 };
             case ScaleValueSetting.TargetType.FlingObjectsFromGlobalPool:
-                return delegate (FsmStateAction action, object[] param)
+                return delegate (FsmStateAction action, PatchStuff param)
                 {
-                    if (!setting.MatchesScene(param)) return;
+                    if (!setting.MatchesScene(param))
+                        return;
 
-                    if (!setting.IsWithinRange(((GameObject)param[0]).transform.GetAbsScale()))
+                    if (!setting.IsWithinRange(param.Obj.transform.GetAbsScale()))
                         return;
 
                     FlingObjectsFromGlobalPool act = (FlingObjectsFromGlobalPool)action;
@@ -505,6 +555,47 @@ internal partial class Enemy_Size_Rando
                             throw new ArgumentException($"Invalid Target for {setting.OperatorType.ToString()}: {setting.Target.Target}", nameof(setting.Target.Target));
                     }
                 };
+            case ScaleValueSetting.TargetType.SpawnObjectFromGlobalPool:
+                return delegate (FsmStateAction action, PatchStuff param)
+                {
+                    if (!setting.MatchesScene(param))
+                        return;
+
+                    if (!setting.IsWithinRange(param.Obj.transform.GetAbsScale()))
+                        return;
+
+                    SpawnObjectFromGlobalPool act = (SpawnObjectFromGlobalPool)action;
+                    float? x = null;
+                    float? y = null;
+                    float? z = null;
+
+                    if (setting.Target.Axis.HasFlag(DelegateValueTarget.AxisDirections.x))
+                        x = setting.GetAxisFloat(param, DelegateValueTarget.AxisDirections.x);
+
+                    if (setting.Target.Axis.HasFlag(DelegateValueTarget.AxisDirections.y))
+                        y = setting.GetAxisFloat(param, DelegateValueTarget.AxisDirections.y);
+
+                    if (setting.Target.Axis.HasFlag(DelegateValueTarget.AxisDirections.z))
+                        z = setting.GetAxisFloat(param, DelegateValueTarget.AxisDirections.z);
+
+                    switch (setting.Target.Target)
+                    {
+                        case "position":
+                            act.position.Value = new((x ?? 1f) * act.position.Value.x,
+                                                        (y ?? 1f) * act.position.Value.y,
+                                                        (z ?? 1f) * act.position.Value.z);
+                            break;
+
+                        case "rotation":
+                            act.rotation.Value = new((x ?? 1f) * act.position.Value.x,
+                                                        (y ?? 1f) * act.position.Value.y,
+                                                        (z ?? 1f) * act.position.Value.z);
+                            break;
+
+                        default:
+                            throw new ArgumentException($"Invalid Target for {setting.OperatorType.ToString()}: {setting.Target.Target}", nameof(setting.Target.Target));
+                    }
+                };
             default:
                 throw new NotImplementedException();
         }
@@ -535,9 +626,9 @@ public record ScaleValueSetting(TargetType OperatorType, DelegateValueTarget? Ta
     /// </param>
     /// <param name="axis"> The axis to check</param>
     /// <returns>Returns the <see langword="float" /> scale value of the given axis</returns>
-    public override float GetAxisFloat(object[] param, DelegateValueTarget.AxisDirections axis = 0)
+    public override float GetAxisFloat(PatchStuff param, DelegateValueTarget.AxisDirections axis = 0)
     {
-        float f = Target.GetAxisResult(UseParent ? ((GameObject)param[0]).transform.parent : ((GameObject)param[0]).transform, axis);
+        float f = Target.GetAxisResult(UseParent ? param.Obj.transform.parent : param.Obj.transform, axis);
         return ScaleWithObject ? f : 1 / f;
     }
 
@@ -550,6 +641,7 @@ public record ScaleValueSetting(TargetType OperatorType, DelegateValueTarget? Ta
         RayCast2dV2,
         DistanceWalk,
         DistanceFly,
+        DistanceFlyV2,
         FloatAdd,
         FloatMultiply,
         Vector2AddXY,
@@ -561,7 +653,8 @@ public record ScaleValueSetting(TargetType OperatorType, DelegateValueTarget? Ta
         AnimatePositionBy,
         AnimatePositionTo,
         ChaseObjectVertical,
-        FlingObjectsFromGlobalPool
+        FlingObjectsFromGlobalPool,
+        SpawnObjectFromGlobalPool,
     }
 }
 
@@ -649,11 +742,12 @@ public abstract record BaseDelegateCreator(DelegateValueTarget? Target)
     /// within one of the <see cref="Scene" /> s, <see langword="false" /> if it is not in one of the
     /// <see cref="Scene" /> s
     /// </returns>
-    public bool MatchesScene(object[] param)
+    public bool MatchesScene(PatchStuff param)
     {
-        GameObject obj = (GameObject)param[0];
+        GameObject obj = param.Obj;
 
-        if (obj == null) return false;
+        if (obj == null)
+            return false;
 
         if (Scenes.IsNullOrEmpty() || Scenes.Contains(obj.scene.name))
             return true;
@@ -741,5 +835,5 @@ public abstract record BaseDelegateCreator(DelegateValueTarget? Target)
     /// </param>
     /// <param name="axis"> The axis to check</param>
     /// <returns>Returns the <see langword="float" /> scale value of the given axis</returns>
-    public abstract float GetAxisFloat(object[] param, DelegateValueTarget.AxisDirections axis = 0);
+    public abstract float GetAxisFloat(PatchStuff param, DelegateValueTarget.AxisDirections axis = 0);
 }

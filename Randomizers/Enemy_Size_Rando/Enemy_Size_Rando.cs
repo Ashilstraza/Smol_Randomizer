@@ -19,7 +19,7 @@ using DebugDrawing;
 
 #endif
 
-using Smol_Randomizer.Patchers.Enemy;
+using Smol_Randomizer.Patchers.Object;
 using Smol_Randomizer.Settings;
 
 using UnityEngine;
@@ -54,7 +54,9 @@ internal partial class Enemy_Size_Rando : Rando_Base
     public readonly HashSet<string> excludedEnemies = [ "Splinter Queen Spike", // Looks bad in boss arena
                                                         "Swamp Barnacle", // TODO Figure it out
                                                         "Centipede Trap", // No Point to scale
-                                                        "Enemy"]; // No Point to scale
+                                                        "Enemy", // No Point to scale
+                                                        "Giant Centipede Butt",
+                                                        "Giant Centipede Coil"];
 
     #region Randomizer_Info
 
@@ -84,7 +86,8 @@ internal partial class Enemy_Size_Rando : Rando_Base
             AccessTools.Method(
                 typeof(Enemy_Size_Rando),
                 nameof(GameStartup)),
-                this))) return;
+                this)))
+            return;
 
         eventActiveEnemy = new(
             RandomizerName,
@@ -100,6 +103,7 @@ internal partial class Enemy_Size_Rando : Rando_Base
                 typeof(Enemy_Size_Rando),
                 nameof(OnFirstSceneFrame)),
                 this);
+#if TESTING
         eventOnFsmStart = new(
             RandomizerName,
             RandomizerEventType.FSM_Start,
@@ -107,31 +111,42 @@ internal partial class Enemy_Size_Rando : Rando_Base
                 typeof(Enemy_Size_Rando),
                 nameof(OnFSMStart)),
             this);
+#endif
 
         base.InitRandomizer();
     }
 
     protected override void Register()
     {
+        if (EnemySizeRandomizerSetting.Equals(RandomizerEnemyTypeFlags.None) || !coreEnableRandomization)
+            return;
+
         CuteRandoCore.RegisterRandomizer(eventActiveEnemy);
         CuteRandoCore.RegisterRandomizer(eventOnFirstSceneFrame);
+#if TESTING
         CuteRandoCore.RegisterRandomizer(eventOnFsmStart);
+#endif
 
         // Located in Enemy_Size_Rando_Patches
-        EnemyFSMPatches.RegisterPatchCollection(enemyFSMPatches);
-        EnemyObjectPatchCollection.RegisterPatchCollection(enemyObjectPatches);
+        ObjectFSMPatches.RegisterPatchCollection(enemyFSMPatches);
+        ObjectPatchCollection.RegisterPatchCollection(enemyObjectPatches);
         SceneObjectCollection.RegisterPatchCollection(sceneObjectPatches);
     }
 
-    protected override void Unregister()
+    protected override void Unregister(bool force = false)
     {
+        if (!EnemySizeRandomizerSetting.Equals(RandomizerEnemyTypeFlags.None) && !force)
+            return;
+
         CuteRandoCore.UnregisterRandomizer(eventActiveEnemy);
         CuteRandoCore.UnregisterRandomizer(eventOnFirstSceneFrame);
+#if TESTING
         CuteRandoCore.UnregisterRandomizer(eventOnFsmStart);
+#endif
 
         // Located in Enemy_Size_Rando_Patches
-        EnemyFSMPatches.UnregisterPatchCollection(enemyFSMPatches);
-        EnemyObjectPatchCollection.UnregisterPatchCollection(enemyObjectPatches);
+        ObjectFSMPatches.UnregisterPatchCollection(enemyFSMPatches);
+        ObjectPatchCollection.UnregisterPatchCollection(enemyObjectPatches);
         SceneObjectCollection.UnregisterPatchCollection(sceneObjectPatches);
     }
 
@@ -188,6 +203,25 @@ internal partial class Enemy_Size_Rando : Rando_Base
     /// <param name="scene">The <see cref="Scene" /> we are in</param>
     private void OnFirstSceneFrame(Scene scene)
         => CleanCurrentLists();
+    private static float scaler = 0.25f;
+
+    private static float CheckTouchingRaySize(Vector2 direction, Collider2D col, Rigidbody2D body)
+    {
+        float scale = col.gameObject.transform.GetAbsScaleY();
+        float speed = 0f;
+        if (body != null)
+        {
+            if (direction.y == 0f) // left or right
+                speed = body.linearVelocityX.Abs();
+            else
+                speed = body.linearVelocityY.Abs();
+        }
+
+        if (scale >= 1f)
+            return 0.08f * scale;
+
+        return 0.08f / scale + scaler * speed;
+    }
 
     #region Crawler ShouldTurn()
 
@@ -196,7 +230,6 @@ internal partial class Enemy_Size_Rando : Rando_Base
     /// <summary>Postfix of <see cref="Crawler" />.ShouldTurn() to adjust the length check of the rays</summary>
     /// <param name="__instance">            The instance of <see cref="Crawler" />.</param>
     /// <param name="drawGizmos">            <see langword="true" /> if the gismos should be drawn</param>
-    /// <param name="___isTurnScheduled">    Private Variable: <see langword="true" /> if the enemy wants to turn anyway</param>
     /// <param name="___collider">           Private Variable: <see cref="BoxCollider2D" /> fo the enemy</param>
     /// <param name="___rayFrontDistance">   Private Variable: The distance the front facing ray should check</param>
     /// <param name="___spriteFacesRight">   
@@ -430,18 +463,25 @@ internal partial class Enemy_Size_Rando : Rando_Base
         resizing = false;
     }
 
+#if TESTING
+
     /// <summary>Called to apply patches to a specific enemy <see cref="Fsm" /></summary>
     /// <param name="fsm">The <see cref="Fsm" /> to patch</param>
     public void OnFSMStart(Fsm fsm)
+        => EnableRayCastDebugs(fsm.GameObject);
+#endif
+
+    public static void FixDeathScales(GameObject enemy)
     {
-        if (fsm.GameObject == null || fsm.Started)
+        var deathEffects = enemy.GetComponent<EnemyDeathEffectsRegular>();
+
+        if (deathEffects == null)
             return;
 
-        EnemyFSMPatches.ApplyPatches(fsm.GameObject);
-#if TESTING
-        EnableRayCastDebugs(fsm.GameObject);
-#endif
+        CuteRandoCore.TraverseCreator(deathEffects, "corpseMatchesEnemyScale").SetValue(true);
     }
+
+    #region Child Adjustment
 
     /// <summary>Dictionary containing the various ignored child <see cref="GameObject" /> s</summary>
     private static Dictionary<string, string[]> ignoredChildAdjusts = new()
@@ -464,7 +504,15 @@ internal partial class Enemy_Size_Rando : Rando_Base
         {"Song Knight", ["DashStop Range", "Parry Range"] },
         {"Grasshppper Slasher", ["Alert Range", "Listen Range"] },
         {"Grasshppper Slasher Crowd", ["Alert Range"] },
-        {"Coral Warrior", ["Close Range", "Block Range", "Far Range", "Patrol Range"] }
+        {"Coral Warrior", ["Close Range", "Block Range", "Far Range", "Patrol Range"] },
+        {"Garmond Fighter", ["WildSlash Enemy Range", "Close Range", "Ground Ray Far", "Ground Ray Behind"] },
+        {"Coral Warrior Grey", ["Far Range"] },
+        {"Dock Guard Slasher", ["Slash Range", "Start Range"] },
+        {"Slasher 1", ["Attack Range"] }, // TC did thing where they have
+        {"Slasher 2", ["Attack Range"] }, // 1 and 2 not in parentheses
+        {"Bone Hunter Trapper", ["Evade Range"] },
+        {"Pinstress Boss", ["Block Range", "Evade Range" ] },
+        {"Garmond Black Threaded Fighter", ["WildSlash Range", "Stomp Range", "Stab Range"] }
     };
 
     /// <summary>Record to hold the various options for adjusting specific children</summary>
@@ -505,24 +553,24 @@ internal partial class Enemy_Size_Rando : Rando_Base
     private static List<ChildAdjustOption> childAdjustOptions = new()
     {
         new(){ParentName = "Swamp Ductsucker", IgnoreY = true},
-        new(){Name = "Ray Point G", IgnoreY = true},
-        new(){Name = "Ground Ray", IgnoreY = true},
-        new(){ParentName = "Song Automaton Shield", Name = "Alert Range", ShiftY = true},
-        new(){ParentName = "Song Automaton Shield", Name = "Unalert Range", ShiftY = true},
+        new(){Name = "Alert Range", ParentName = "Song Automaton Shield", ShiftY = true},
+        new(){Name = "Unalert Range", ParentName = "Song Automaton Shield", ShiftY = true},
         new(){Name = "Swing Flame", IgnoreX = true},
         new(){Name = "Projectile Point", ParentName = "Song Knight", MagicNumber = 0.104245f, NoScale = true },
         new(){Name = "Throw Point", AlternateNullColliderScale= true},
         new(){Name = "Bubble Spawn Point Charge", AlternateNullColliderScale = true},
         new(){Name = "Near Range", ParentName = "Crawfather", ShiftY = true},
-        new(){Name = "Floor Ray", IgnoreY= true},
-        new(){Name = "Behind Ray", IgnoreY= true},
-        new(){Name = "Short Ray", IgnoreY= true},
-        new(){Name = "Hole Ray", IgnoreY= true},
-        new(){Name = "Patrol Range", ParentName = "Coral Warrior", IgnoreY = true}, // Probably not needed
-        new(){Name = "Wake Range", ParentName = "Coral Brawler", IgnoreY = true}, // Probably not needed
+        new(){Name = "Patrol Range", ParentName = "Coral Warrior", ShiftY = true}, // Probably not needed
+        new(){Name = "Wake Range", ParentName = "Coral Brawler", ShiftY = true}, // Probably not needed
         new(){Name = "Under Range", ParentName = "Coral Flyer Throw", ShiftY = true, ReverseY = true},
         new(){Name = "Suck Zone", OnlyScaleX = true},
         new(){Name = "Suck Effect", OnlyScaleX = true},
+        new(){Name = "Wake Range", ParentName = "Farmer Catcher", ShiftY = true},
+        new(){Name = "Close Range", ParentName = "Coral Warrior Grey", NoScale = true, IgnoreY=true}, // Found before generic when finding
+        new(){Name = "Battle Range", IgnoreY = true},
+        new(){Name = "Throw HopB Range", ShiftY = true, ReverseY = true},
+        new(){Name = "Throw HopF Range", ShiftY = true, ReverseY = true},
+        new(){Name = "ReBattle Range", IgnoreY = true},
     };
 
     /// <summary>
@@ -538,29 +586,19 @@ internal partial class Enemy_Size_Rando : Rando_Base
         "Initial Position Markers", // Stick Insects
         "Range Top", // Swamp Drifters
         "Range Bot", // Swamp Drifters
-        "Ray Ground F", // Swamp Ductsucker
-        "Ray Jump", // Swamp Ductsucker
-        "Ray Ground B", // Swamp Ductsucker
-        "Ray Ground Edge", // Swamp Ductsucker
-        "Ray Point G", // Clockwork enemies
-        "Ground Ray", // Clockwork enemies
         "Steam Hit", // Clockwork enemies
         "Swing Flame", // Last Judge
         "Projectile Point", // Second Sentinel
         "Chains", // Crawfather
-        "Stomp Blast", // Seth
+        "Stomp Blast", // Seth & Shakra
         "Nodes", // Dragonflys
-        "Floor Ray", // Cloverstag
-        "Behind Ray", // Cloverstag
-        "Short Ray", // Cloverstag
-        "Hole Ray", // Cloverstag
         "Cross Slash", // Lace 2
         "Roof Point", // Coral Big Jellyfish
         "Bubble Spawn Point Charge", // Bubble Brute
         "pollen_flare_attack_boss", // Nyleth
         "Suck Zone", // Groal
         "Suck Effect", // Groal
-        "Ray Pt Evade", // Lace 2
+        "sand_burst_effect_out"
         //"Tendril",
         ];
 
@@ -569,19 +607,23 @@ internal partial class Enemy_Size_Rando : Rando_Base
     /// <param name="parentName">The name of the enemy</param>
     public static void AdjustChildren(GameObject parent, string parentName)
     {
-        if (ignoredChildAdjusts.ContainsKey(parentName) && ignoredChildAdjusts[parentName].Contains("All")) return;
+        if (ignoredChildAdjusts.ContainsKey(parentName) && ignoredChildAdjusts[parentName].Contains("All"))
+            return;
 
         foreach (Transform child in parent.transform)
         {
             if (child.name.Contains(" Range"))
                 Adjust(child);
+            if (child.name.Contains("Ray ") || child.name.Contains(" Ray"))
+                Adjust(child, ignoreY: true);
             else if (extraChildAdjusts.Contains(child.name))
                 Adjust(child);
         }
 
-        void Adjust(Transform child)
+        void Adjust(Transform child, bool ignoreY = false)
         {
-            if (child == null || (ignoredChildAdjusts.ContainsKey(parentName) && ignoredChildAdjusts[parentName].Contains(child.name))) return;
+            if (child == null || (ignoredChildAdjusts.ContainsKey(parentName) && ignoredChildAdjusts[parentName].Contains(child.name)))
+                return;
 
             CuteRandoCore.DebugLog($"Patching {child.name} for {parent.name} in scene {parent.scene.name}", DebugLogOptions.Info);
 
@@ -589,7 +631,6 @@ internal partial class Enemy_Size_Rando : Rando_Base
             bool reverseY = false;
             bool alternateNullColliderScale = false;
             bool ignoreX = false;
-            bool ignoreY = false;
             bool shiftX = false;
             bool shiftY = false;
             float magicNumber = 0f;
@@ -691,7 +732,8 @@ internal partial class Enemy_Size_Rando : Rando_Base
             }
             else
             {
-                if (childLocalPosition.x.IsWithinTolerance(0.1f, 0f) && childLocalPosition.y.IsWithinTolerance(0.1f, 0f)) return; // transform is located at approximately 0,0 on the object, don't bother doing more math
+                if (childLocalPosition.x.IsWithinTolerance(0.1f, 0f) && childLocalPosition.y.IsWithinTolerance(0.1f, 0f))
+                    return; // transform is located at approximately 0,0 on the object, don't bother doing more math
 
                 float newX = AdjustChildPosition(
                     childLocalPosition.x,
@@ -710,7 +752,8 @@ internal partial class Enemy_Size_Rando : Rando_Base
     private static void TendrilAdjust(GameObject parent, GameObject tendril)
     {
         var botCollider = tendril.transform.Find("Tendril Collider Bottom");
-        if (botCollider == null) return;
+        if (botCollider == null)
+            return;
         DebugDrawing.Primitives.Circle(botCollider.position, 0.1f, color: Color.blue, duration: 10f);
 
         var absParentScale = parent.transform.GetAbsScaleY();
@@ -762,6 +805,7 @@ internal partial class Enemy_Size_Rando : Rando_Base
     {
         return position - (offset * scale - halfSize) * rotation * (reverse ? 1 : -1);
     }
+    #endregion Child Adjustment
 
     /// <summary>Updates an enemy with a new size</summary>
     /// <param name="enemy">The health manager of the enemy we want to change</param>
@@ -825,6 +869,7 @@ internal partial class Enemy_Size_Rando : Rando_Base
     afterSwitch:
 
         AdjustChildren(enemy.gameObject, name);
+        FixDeathScales(enemy.gameObject);
     }
 
     /// <summary>Enables all the raycasts' debug lines on an enemy</summary>
@@ -856,9 +901,17 @@ internal partial class Enemy_Size_Rando : Rando_Base
     /// <param name="walker">   <see langword="true" /> if the enemy is a 'walker'</param>
     /// <param name="seed">     A value to use when randomizing so that the result is the same</param>
     /// <returns>The multiplier used to scale the enemy by</returns>
-    public float RandomizeSize(bool boss, Transform transform, Walker? walker = null, int seed = int.MinValue)
+    public float RandomizeSize(bool boss, Transform transform, Walker? walker = null, int seed = int.MinValue, float maxScale = float.MaxValue, float minScale = float.MinValue)
     {
-        float multiplier = CuteRandoCore.RandomFloat(boss ? BossSizePercentRange.AsTuple() : EnemySizePercentRange.AsTuple(), seed);
+        (float, float) range;
+        if (minScale != float.MinValue || maxScale != float.MaxValue)
+        {
+            range = ((FloatRange)FloatRange.Clamp(boss ? BossSizePercentRange : EnemySizePercentRange, minScale, maxScale)).AsTuple();
+        }
+        else
+            range = boss ? BossSizePercentRange.AsTuple() : EnemySizePercentRange.AsTuple();
+
+        float multiplier = CuteRandoCore.RandomFloat(range, seed);
         ApplySize(transform, multiplier, walker);
         return multiplier;
     }

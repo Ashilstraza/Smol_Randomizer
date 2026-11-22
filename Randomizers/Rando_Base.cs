@@ -39,7 +39,7 @@ public abstract class Rando_Base
     protected abstract void Register();
 
     /// <summary>Unregisters the various events we want to watch for</summary>
-    protected abstract void Unregister();
+    protected abstract void Unregister(bool force = false);
 
     /// <summary>Event hook for when settings are loaded</summary>
     protected void OnSettingsLoaded()
@@ -107,6 +107,6 @@ public abstract class Rando_Base
         if (coreEnableRandomization)
             Register();
         else
-            Unregister();
+            Unregister(force: true);
     }
 }

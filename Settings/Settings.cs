@@ -126,6 +126,8 @@ public static class Settings
         enableRandomizer.SettingChanged += CuteRandoCore.UpdateSettings;
         enabledRandomizerColors.SettingChanged += SettingMenu.OnEnabledRandomizerColorChanged;
         SettingMenu.ChangeColors(EnabledRandomizerColors);
+
+        CuteRandoCore.UpdateSettings(null!, null!);
     }
 
     #endregion Settings
@@ -247,23 +249,20 @@ public static class Settings
     {
         get
         {
-            if (saveData == null)
+            if (field == null)
             {
-                saveData ??= new();
+                field ??= new();
                 RandoPerSaveData.Saving();
             }
 
-            return saveData;
+            return field;
         }
         set
         {
-            saveData = value;
+            field = value;
             RandoPerSaveData.Load();
         }
     }
-
-    /// <summary>The save data</summary>
-    private static RandoPerSaveData saveData;
 
     /// <summary><see langword="true" /> if the save data has been loaded, <see langword="false" /> if it has not</summary>
     public static bool Loaded
@@ -274,17 +273,15 @@ public static class Settings
             {
                 if (GameManager.instance.sm.sceneType == GlobalEnums.SceneType.GAMEPLAY)
                 {
-                    loaded = true;
+                    field = true;
                     loading = false;
                 }
-                else loaded = false;
+                else
+                    field = false;
             }
-            return loaded;
+            return field;
         }
     }
-
-    /// <inheritdoc cref="Loaded" />
-    private static bool loaded;
 
     /// <summary><see langword="true" /> if the save file is loading</summary>
     internal static bool loading;
@@ -308,19 +305,19 @@ public class RandoPerSaveData
 #endif
 
     /// <summary>The seed for the save</summary>
+    [field: JsonProperty]
     [JsonIgnore]
     public int SaveSeed
     {
         get
         {
-            if (saveSeed == int.MinValue) saveSeed = CuteRandoCore.GetNewSaveSeed();
-            return saveSeed;
+            if (field == int.MinValue)
+                field = CuteRandoCore.GetNewSaveSeed();
+            return field;
         }
-    }
 
-    /// <inheritdoc cref="SaveSeed" />
-    [JsonProperty]
-    private int saveSeed = int.MinValue;
+        private set;
+    } = int.MinValue;
 
     /// <summary>Called on the data being loaded</summary>
     internal static event Action OnSettingsLoaded;
@@ -382,14 +379,14 @@ public class RandoPerSaveData
     /// <summary>Rerolls the seed.</summary>
     internal void RerollSeed()
     {
-        saveSeed = CuteRandoCore.GetNewSaveSeed();
+        SaveSeed = CuteRandoCore.GetNewSaveSeed();
     }
 
     /// <summary>Sets the seed to the given value.</summary>
     /// <param name="seed">The new seed</param>
     internal void SetSeed(int seed)
     {
-        saveSeed = seed;
+        SaveSeed = seed;
     }
 }
 

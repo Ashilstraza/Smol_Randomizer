@@ -1,8 +1,10 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace Smol_Randomizer.Patchers;
 
@@ -12,39 +14,42 @@ namespace Smol_Randomizer.Patchers;
 /// <param name="objectName">     Name of the <see cref="GameObject"/> the patch is for</param>
 /// <param name="patch">          The delegate to patch the <see cref="GameObject"/></param>
 /// <param name="unpatch">        Optional delegate to unpatch the <see cref="GameObject"/></param>
-public abstract class ObjectPatch_Base<PatchTarget, ObjectType>(string objectName, Action<PatchTarget, object[]> patch, Action<PatchTarget, object[]>? unpatch = null)
+public abstract class ObjectPatch_Base<PatchTarget, ObjectType>(string objectName, Action<PatchTarget, PatchStuff> patch, Action<PatchTarget, PatchStuff>? unpatch = null)
     : ISmolPatch
 {
     public string Name { get; protected internal set; } = objectName;
     public string[] NameArray { get; protected internal set; } = [];
 
+    /// <summary>A <see cref="List"/> of <see langword="object" />s that the patch may want to pass from patcher to unpatcher</summary>
+    internal List<object> SavedObjects = [];
+
     /// <summary>The delegate to patch the object</summary>
-    public Action<PatchTarget, object[]> Patch { get; } = patch;
+    public Action<PatchTarget, PatchStuff> Patch { get; } = patch;
 
     /// <summary>Optional delegate to unpatch the object</summary>
-    public Action<PatchTarget, object[]>? Unpatch { get; } = unpatch;
+    public Action<PatchTarget, PatchStuff>? Unpatch { get; } = unpatch;
 
     /// <summary>Patches an object</summary>
     /// <param name="patchTarget">The object to patch</param>
     /// <param name="param">      An <see cref="Array" /> of extra arguments the patcher may want</param>
-    public abstract void ApplyPatch(ObjectType patchTarget, object[] param);
+    public abstract void ApplyPatch(ObjectType patchTarget, PatchStuff param);
 
     /// <summary>Patches an object</summary>
     /// <param name="patchTargets">The objects to patch</param>
     /// <param name="param">       An <see cref="Array" /> of extra arguments the patcher may want</param>
-    public abstract void ApplyPatch(ObjectType[] patchTargets, object[] param);
+    public abstract void ApplyPatch(ObjectType[] patchTargets, PatchStuff param);
 
     public abstract object Clone();
 
     /// <summary>Unpatches an object</summary>
     /// <param name="patchTarget">The object to patch</param>
     /// <param name="param">      An <see cref="Array" /> of extra arguments the patcher may want</param>
-    public abstract void RemovePatch(ObjectType patchTarget, object[] param);
+    public abstract void RemovePatch(ObjectType patchTarget, PatchStuff param);
 
     /// <summary>Unpatches an object</summary>
     /// <param name="patchTargets">The object to patch</param>
     /// <param name="param">       An <see cref="Array" /> of extra arguments the patcher may want</param>
-    public abstract void RemovePatch(ObjectType[] patchTargets, object[] param);
+    public abstract void RemovePatch(ObjectType[] patchTargets, PatchStuff param);
 }
 
 /// <summary>Base class of patch sets for patching objects</summary>
@@ -66,10 +71,13 @@ public abstract class ObjectPatchSet_Base<PatchType, ObjectType, PatchTarget>(st
     /// <summary>Applies the patches to the given target when called</summary>
     /// <param name="patchTarget">The target to apply patches to</param>
     /// <param name="param">      An <see cref="Array" /> of extra arguments that patches may want</param>
-    public virtual void ApplyPatches(ObjectType patchTarget, object[] param)
+    public virtual void ApplyPatches(ObjectType patchTarget, PatchStuff param)
     {
         foreach (var patch in Patches)
         {
+            if (param.SavedObjects == null)
+                param.SavedObjects = patch.SavedObjects;
+
             patch.ApplyPatch(patchTarget, param);
         }
     }
@@ -77,10 +85,13 @@ public abstract class ObjectPatchSet_Base<PatchType, ObjectType, PatchTarget>(st
     /// <summary>Applies the patches to the given targets when called</summary>
     /// <param name="patchTargets">The target to apply patches to</param>
     /// <param name="param">       An <see cref="Array" /> of extra arguments that patches may want</param>
-    public virtual void ApplyPatches(ObjectType[] patchTargets, object[] param)
+    public virtual void ApplyPatches(ObjectType[] patchTargets, PatchStuff param)
     {
         foreach (var patch in Patches)
         {
+            if (param.SavedObjects == null)
+                param.SavedObjects = patch.SavedObjects;
+
             patch.ApplyPatch(patchTargets, param);
         }
     }
@@ -88,10 +99,13 @@ public abstract class ObjectPatchSet_Base<PatchType, ObjectType, PatchTarget>(st
     /// <summary>Removes the patches from the given target when called</summary>
     /// <param name="patchTarget">The target to remove patches from</param>
     /// <param name="param">      An <see cref="Array" /> of extra arguments that unpatchers may want</param>
-    public virtual void RemovePatches(ObjectType patchTarget, object[] param)
+    public virtual void RemovePatches(ObjectType patchTarget, PatchStuff param)
     {
         foreach (var patch in Patches)
         {
+            if (param.SavedObjects == null)
+                param.SavedObjects = patch.SavedObjects;
+
             patch.RemovePatch(patchTarget, param);
         }
     }
@@ -99,10 +113,13 @@ public abstract class ObjectPatchSet_Base<PatchType, ObjectType, PatchTarget>(st
     /// <summary>Removes the patches from the given targets when called</summary>
     /// <param name="patchTargets">The targets to remove patches from</param>
     /// <param name="param">       An <see cref="Array" /> of extra arguments that unpatchers may want</param>
-    public virtual void RemovePatches(ObjectType[] patchTargets, object[] param)
+    public virtual void RemovePatches(ObjectType[] patchTargets, PatchStuff param)
     {
         foreach (var patch in Patches)
         {
+            if (param.SavedObjects == null)
+                param.SavedObjects = patch.SavedObjects;
+
             patch.RemovePatch(patchTargets, param);
         }
     }
@@ -138,10 +155,8 @@ public abstract class ObjectPatchCollection_Base<PatchType, PatchSetType, Object
     where PatchType : ObjectPatch_Base<PatchTarget, ObjectType>, ISmolPatch
     where PatchSetType : ObjectPatchSet_Base<PatchType, ObjectType, PatchTarget>, ISmolPatchSet
 {
-    private readonly Dictionary<string, int> patchedObjects = [];
-
     /// <summary>Dictionary containing the names of objects to patch and how many patches are to be applied to them</summary>
-    public Dictionary<string, int> PatchedObjects => patchedObjects;
+    public Dictionary<string, int> PatchedObjects { get; } = [];
 
     /// <summary>Dictionary containing a list of objects and the patches to apply to them</summary>
     public Dictionary<string, HashSet<PatchType>> Patches { get; } = [];
@@ -155,7 +170,7 @@ public abstract class ObjectPatchCollection_Base<PatchType, PatchSetType, Object
         {
             foreach (var patch in patchSet)
             {
-                patch.ApplyPatch(obj, [objectName]);
+                patch.ApplyPatch(obj, new(objectName));
             }
         }
     }
@@ -169,7 +184,7 @@ public abstract class ObjectPatchCollection_Base<PatchType, PatchSetType, Object
         {
             foreach (var patch in patchSet)
             {
-                patch.RemovePatch(obj, [objectName]);
+                patch.RemovePatch(obj, new(objectName));
             }
         }
     }
@@ -302,7 +317,10 @@ public abstract class ObjectPatchCollection_Base<PatchType, PatchSetType, Object
                 if (Patches[objectName].Remove(patch))
                 {
                     if (PatchedObjects[objectName] == 1)
+                    {
                         PatchedObjects.Remove(objectName);
+                        Patches.Remove(objectName);
+                    }
                     else
                         PatchedObjects[objectName]--;
                 }
@@ -331,6 +349,90 @@ public abstract class ObjectPatchCollection_Base<PatchType, PatchSetType, Object
 
         return unpatchTotal;
     }
+}
+
+public record PatchStuff
+{
+    [SetsRequiredMembersAttribute]
+    public PatchStuff(GameObject obj, Scene? scene = null, List<object> savedObjects = null!)
+    {
+        Obj = obj;
+        Scene = scene ?? obj.scene;
+        SavedObjects = savedObjects;
+    }
+
+    [SetsRequiredMembersAttribute]
+    public PatchStuff(string objName)
+    {
+        Obj = null!;
+        scene = null;
+        SavedObjects = null!;
+
+        ObjName = objName;
+        CulledName = CuteRandoCore.CullName(objName);
+    }
+
+    [SetsRequiredMembersAttribute]
+    public PatchStuff()
+    {
+        Obj = null!;
+        scene = null;
+        SavedObjects = null!;
+    }
+
+    public required GameObject Obj
+    {
+        get;
+        init
+        {
+            field = value;
+            if (value != null)
+            {
+                ObjName = value.name;
+                CulledName = CuteRandoCore.CullName(value.name);
+            }
+        }
+    }
+
+    public string ObjName
+    { get; private init; } = "";
+
+    public string CulledName
+    { get; private init; } = "";
+
+
+    private Scene? scene;
+
+    public required Scene Scene
+    {
+        get
+        {
+            if (scene == null)
+            {
+                scene = Obj.scene;
+                SceneName = Obj.scene.name;
+            }
+
+            return scene.Value;
+        }
+        init
+        {
+            scene = value;
+            SceneName = scene.Value.name;
+        }
+    }
+
+    public string SceneName
+    { get; private set; } = "";
+
+    public List<object> SavedObjects
+    { get; set; }
+
+    public string State
+    { get; set; } = "";
+
+    public object[] ExtraParams
+    { get; set; } = [];
 }
 
 /// <summary>Marks a patch as such along with some expected methods that don't require generic typing</summary>

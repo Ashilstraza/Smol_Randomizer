@@ -131,21 +131,22 @@ public class ShiftVar : FsmStateAction
         }
 
         CuteRandoCore.TestingLog($"ShiftVar on {thing.name}, " +
-        $"State: {this.Fsm.ActiveStateName}, " +
-        $"Frame Count: {Time.frameCount}, " +
-        $"Hash Code:{this.GetHashCode()}" +
-        $"Scene: {base.Fsm.GetOwnerDefaultTarget(gameObject).scene.name}",
-        DebugLogOptions.Info);
+            $"TargetVar: {this.targetVar ?? this.variableName}, " +
+            $"State: {this.Fsm.ActiveStateName}, " +
+            $"Frame Count: {Time.frameCount}, " +
+            $"Hash Code:{this.GetHashCode()}" +
+            $"Scene: {base.Fsm.GetOwnerDefaultTarget(gameObject).scene.name}",
+            DebugLogOptions.Info);
 
         Vector2 size = col?.size ?? backupSize;
         Vector2 offset = col?.offset ?? backupOffset;
 
         if (targetVar == null)
-            targetVar = ActionHelpers.GetGameObjectFsm(thing, "").FsmVariables.GetVariable(variableName.Value);
+            targetVar = ActionHelpers.GetGameObjectFsm(thing, this.Fsm.Name).FsmVariables.FindVariable(variableName.Value);
 
         if (angleName != null && targetAngle == null)
         {
-            targetAngle = ActionHelpers.GetGameObjectFsm(thing, "").FsmVariables.GetFsmFloat(angleName.Value);
+            targetAngle = ActionHelpers.GetGameObjectFsm(thing, this.Fsm.Name).FsmVariables.FindFsmFloat(angleName.Value);
             angle = targetAngle.Value;
         }
         else if (angleName == null)
@@ -161,7 +162,7 @@ public class ShiftVar : FsmStateAction
                 if (magicNumber != 0)
                     targetVar.RawValue = ShiftPosToBase.ShiftN((float)targetVar.RawValue, absScale.y, magicNumber, Mathf.Cos(angle));
                 else
-                    targetVar.RawValue = (float)targetVar.RawValue + (offset.y * absScale.y - size.y / (fullHeight ? 1 : 2));
+                    targetVar.RawValue = ShiftPosToBase.ShiftN((float)targetVar.RawValue, absScale.y, size.y / 2f, offset.y, Mathf.Cos(angle));
                 break;
 
             case (VariableType.Vector2):
@@ -201,9 +202,28 @@ public class ShiftVar : FsmStateAction
 #endif
                 break;
 
+            case (VariableType.GameObject):
+                GameObject obj = (GameObject)targetVar.RawValue;
+                Vector3 pos = obj.transform.position;
+
+                if (magicNumber != 0)
+                {
+                    var x = shiftValues[0] ? ShiftPosToBase.ShiftN(pos.x, absScale.x, magicNumber, Mathf.Sin(angle)) : pos.x;
+                    var y = shiftValues[1] ? ShiftPosToBase.ShiftN(pos.y, absScale.y, magicNumber, Mathf.Cos(angle)) : pos.y;
+                    obj.transform.position = new Vector3(x, y, pos.z);
+                }
+                else
+                {
+                    var x = shiftValues[0] ? ShiftPosToBase.ShiftN(pos.x, absScale.x, size.x / 2f, offset.x, Mathf.Sin(angle)) : pos.x;
+                    var y = shiftValues[1] ? ShiftPosToBase.ShiftN(pos.y, absScale.y, size.y / 2f, offset.y, Mathf.Cos(angle)) : pos.y;
+                    obj.transform.position = new Vector3(x, y, pos.z);
+                }
+                break;
+
             default:
                 throw new NotImplementedException();
         }
-        if (callOnce) called = true;
+        if (callOnce)
+            called = true;
     }
 }

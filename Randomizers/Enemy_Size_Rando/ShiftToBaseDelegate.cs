@@ -2,11 +2,10 @@
 
 using HutongGames.PlayMaker;
 
+using Smol_Randomizer.Patchers;
 using Smol_Randomizer.Patchers.FSM_Actions;
 
 using System;
-using System.Collections.Generic;
-using System.Text;
 
 using UnityEngine;
 
@@ -47,7 +46,7 @@ internal partial class Enemy_Size_Rando
     /// Optional: <see langword="true" /> if the method will be intentionally called multiple times
     /// </param>
     /// <returns>The <see langword="delegate" /> for creating a new <see cref="ShiftPosToBase" /><see cref="FsmStateAction" /></returns>
-    public static Action<FsmState, object[]> ShiftToBaseDelegate(
+    public static Action<FsmState, PatchStuff> ShiftToBaseDelegate(
         bool atStart = true,
         float rotateAdjust = 0,
         Vector2? backupSize = null,
@@ -56,39 +55,67 @@ internal partial class Enemy_Size_Rando
         float magicNumber = 0f,
         bool skipRaycast = false,
         bool cancelYVelocity = true,
-        bool overrideAdjusted = false)
+        bool overrideAdjusted = false,
+        Vector3? forceStartPos = null)
     {
-        return delegate (FsmState state, object[] param)
+        return delegate (FsmState state, PatchStuff param)
         {
-            GameObject enemy = (GameObject)param[0];
-            HealthManager healthManager = enemy.GetComponent<HealthManager>();
-            Vector3 originalScale = Vector3.one;
-            if (healthManager != null && !Instance.currentEnemyHealthManagers.TryGetValue(healthManager, out originalScale))
-                originalScale = Vector3.one;
-
-            FsmStateAction shift = new ShiftPosToBase
-            {
-                gameObject = new()
-                {
-                    GameObject = enemy
-                },
-                rotateAdjust = rotateAdjust,
-                backupSize = backupSize ?? Vector2.zero,
-                reverseX = reverseX,
-                reverseY = reverseY,
-                magicNumber = magicNumber,
-                originalScale = originalScale,
-                skipRaycast = skipRaycast,
-                cancelYVelocity = cancelYVelocity,
-                overrideAdjusted = overrideAdjusted
-            };
+            FsmStateAction shift = ShiftAction(
+                param,
+                rotateAdjust,
+                backupSize,
+                reverseX,
+                reverseY,
+                magicNumber,
+                skipRaycast,
+                cancelYVelocity,
+                overrideAdjusted,
+                forceStartPos);
 
             if (atStart)
             {
                 FsmStateAction[] bassAckwards = [shift];
                 state.Actions = bassAckwards.AddRangeToArray(state.Actions);
             }
-            else state.Actions = state.Actions.AddToArray(shift);
+            else
+                state.Actions = state.Actions.AddToArray(shift);
+        };
+    }
+
+    public static FsmStateAction ShiftAction(
+        PatchStuff param,
+        float rotateAdjust = 0,
+        Vector2? backupSize = null,
+        bool reverseX = false,
+        bool reverseY = false,
+        float magicNumber = 0f,
+        bool skipRaycast = false,
+        bool cancelYVelocity = true,
+        bool overrideAdjusted = false,
+        Vector3? forceStartPos = null)
+    {
+        GameObject enemy = param.Obj;
+        HealthManager healthManager = enemy.GetComponent<HealthManager>();
+        Vector3 originalScale = Vector3.one;
+        if (healthManager != null && !Instance.currentEnemyHealthManagers.TryGetValue(healthManager, out originalScale))
+            originalScale = Vector3.one;
+
+        return new ShiftPosToBase
+        {
+            gameObject = new()
+            {
+                GameObject = enemy
+            },
+            rotateAdjust = rotateAdjust,
+            backupSize = backupSize ?? Vector2.zero,
+            reverseX = reverseX,
+            reverseY = reverseY,
+            magicNumber = magicNumber,
+            originalScale = originalScale,
+            skipRaycast = skipRaycast,
+            cancelYVelocity = cancelYVelocity,
+            overrideAdjusted = overrideAdjusted,
+            forceStartPos = forceStartPos ?? Vector3.zero
         };
     }
 }

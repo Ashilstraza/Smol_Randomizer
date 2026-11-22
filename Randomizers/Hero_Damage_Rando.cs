@@ -50,7 +50,8 @@ internal class Hero_Damage_Rando : Rando_Base
             AccessTools.Method(
                 typeof(Hero_Damage_Rando),
                 nameof(GameStartup)),
-            this))) return;
+            this)))
+            return;
 
         base.InitRandomizer();
     }
@@ -83,7 +84,7 @@ internal class Hero_Damage_Rando : Rando_Base
     // Unused as we don't need
     protected override void Register() { }
 
-    protected override void Unregister() { }
+    protected override void Unregister(bool force = false) { }
 
     protected override void OnLoaded() { }
 
@@ -123,7 +124,8 @@ internal class Hero_Damage_Rando : Rando_Base
     /// <param name="__result">The to-be returned nail damage amount</param>
     private static void PlayerData_Get_NailDamage_Postfix(ref int __result)
     {
-        if (!Instance.coreEnableRandomization || __result == 0 || !Instance.PlayerNailDamageRando) return;
+        if (!Instance.coreEnableRandomization || __result == 0 || !Instance.PlayerNailDamageRando)
+            return;
 
         Instance.NailDamage(ref __result);
     }
@@ -160,7 +162,8 @@ internal class Hero_Damage_Rando : Rando_Base
                 throw new NotImplementedException();
         }
 
-        if (nailDamage <= 0 && PlayerNailDamageMinimum) nailDamage = 1;
+        if (nailDamage <= 0 && PlayerNailDamageMinimum)
+            nailDamage = 1;
 
         int RollDamage(int seed = int.MinValue)
         {

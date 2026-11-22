@@ -1,6 +1,4 @@
-﻿using HarmonyLib;
-
-using HutongGames.PlayMaker;
+﻿using HutongGames.PlayMaker;
 
 using System;
 using System.Collections.Generic;
@@ -8,8 +6,6 @@ using System.Linq;
 
 using UnityEngine;
 using UnityEngine.SceneManagement;
-
-using static Smol_Randomizer.Patchers.Enemy.EnemyFSMPatches;
 
 namespace Smol_Randomizer.Patchers.ScenePatches;
 
@@ -20,7 +16,7 @@ internal class SceneFSMPatches
 
     /// <summary>Class for containing a set of <see cref="SceneStateActionPatch" />es</summary>
     public class SceneStateActionCollection : SceneFSMPatchCollections_Base<SceneStateActionPatch, SceneStateActionPatchSet, FsmStateAction>;
-    
+
     /// <summary>Class for containing a set of <see cref="SceneStatePatch" />es</summary>
     public class SceneStateCollection : SceneFSMPatchCollections_Base<SceneStatePatch, SceneStatePatchSet, FsmState>;
 
@@ -205,9 +201,9 @@ public class SceneStateActionPatchSet(string sceneName, string objectName, List<
         foreach (var patch in Patches)
             newList.Add(patch);
 
-        if(NameArray.Length > 0 && SceneArray.Length > 0)
+        if (NameArray.Length > 0 && SceneArray.Length > 0)
             return new SceneStateActionPatchSet(SceneArray, NameArray, newList, FSMName);
-        else if(SceneArray.Length > 0)
+        else if (SceneArray.Length > 0)
             return new SceneStateActionPatchSet(SceneArray, Name, newList, FSMName);
         else if (NameArray.Length > 0)
             return new SceneStateActionPatchSet(SceneName, NameArray, newList, FSMName);
@@ -227,32 +223,32 @@ public class SceneStateActionPatchSet(string sceneName, string objectName, List<
 /// <param name="objectNames"><see cref="Array" /> of <see cref="GameObject" /> names to patch</param>
 /// <param name="sceneNames"><see cref="Array" /> of <see cref="Scene" /> names to patch</param>
 /// <param name="stateNames"><see cref="Array" /> of <see cref="FsmState" /> names to be patched</param>
-public class SceneStateActionPatch(string sceneName, string objectName, string stateName, Type actionType, Action<FsmStateAction, object[]> patch, Action<FsmStateAction, object[]>? unpatch = null, string fsmName = "")
+public class SceneStateActionPatch(string sceneName, string objectName, string stateName, Type actionType, Action<FsmStateAction, PatchStuff> patch, Action<FsmStateAction, PatchStuff>? unpatch = null, string fsmName = "")
     : StateActionPatch_Base(objectName, stateName, actionType, patch, unpatch, fsmName), ISceneFSMPatch
 {
     /// <inheritdoc cref="SceneStateActionPatch" />
-    public SceneStateActionPatch(string sceneName, string[] objectNames, string stateName, Type actionType, Action<FsmStateAction, object[]> patch, Action<FsmStateAction, object[]>? unpatch = null, string fsmName = "")
+    public SceneStateActionPatch(string sceneName, string[] objectNames, string stateName, Type actionType, Action<FsmStateAction, PatchStuff> patch, Action<FsmStateAction, PatchStuff>? unpatch = null, string fsmName = "")
         : this(sceneName, "", stateName, actionType, patch, unpatch, fsmName)
     {
         NameArray = objectNames;
     }
 
     /// <inheritdoc cref="SceneStateActionPatch" />
-    public SceneStateActionPatch(string[] sceneNames, string objectName, string stateName, Type actionType, Action<FsmStateAction, object[]> patch, Action<FsmStateAction, object[]>? unpatch = null, string fsmName = "")
+    public SceneStateActionPatch(string[] sceneNames, string objectName, string stateName, Type actionType, Action<FsmStateAction, PatchStuff> patch, Action<FsmStateAction, PatchStuff>? unpatch = null, string fsmName = "")
         : this("", objectName, stateName, actionType, patch, unpatch, fsmName)
     {
         SceneArray = sceneNames;
     }
 
     /// <inheritdoc cref="SceneStateActionPatch" />
-    public SceneStateActionPatch(string sceneName, string objectName, string[] stateNames, Type actionType, Action<FsmStateAction, object[]> patch, Action<FsmStateAction, object[]>? unpatch = null, string fsmName = "")
+    public SceneStateActionPatch(string sceneName, string objectName, string[] stateNames, Type actionType, Action<FsmStateAction, PatchStuff> patch, Action<FsmStateAction, PatchStuff>? unpatch = null, string fsmName = "")
         : this(sceneName, objectName, "", actionType, patch, unpatch, fsmName)
     {
         StateArray = stateNames;
     }
 
     /// <inheritdoc cref="SceneStateActionPatch" />
-    public SceneStateActionPatch(string sceneName, string[] objectNames, string[] stateNames, Type actionType, Action<FsmStateAction, object[]> patch, Action<FsmStateAction, object[]>? unpatch = null, string fsmName = "")
+    public SceneStateActionPatch(string sceneName, string[] objectNames, string[] stateNames, Type actionType, Action<FsmStateAction, PatchStuff> patch, Action<FsmStateAction, PatchStuff>? unpatch = null, string fsmName = "")
         : this(sceneName, "", "", actionType, patch, unpatch, fsmName)
     {
         StateArray = stateNames;
@@ -260,7 +256,7 @@ public class SceneStateActionPatch(string sceneName, string objectName, string s
     }
 
     /// <inheritdoc cref="SceneStateActionPatch" />
-    public SceneStateActionPatch(string[] sceneNames, string objectName, string[] stateNames, Type actionType, Action<FsmStateAction, object[]> patch, Action<FsmStateAction, object[]>? unpatch = null, string fsmName = "")
+    public SceneStateActionPatch(string[] sceneNames, string objectName, string[] stateNames, Type actionType, Action<FsmStateAction, PatchStuff> patch, Action<FsmStateAction, PatchStuff>? unpatch = null, string fsmName = "")
         : this("", objectName, "", actionType, patch, unpatch, fsmName)
     {
         StateArray = stateNames;
@@ -268,7 +264,7 @@ public class SceneStateActionPatch(string sceneName, string objectName, string s
     }
 
     /// <inheritdoc cref="SceneStateActionPatch" />
-    public SceneStateActionPatch(string[] sceneNames, string[] objectNames, string stateName, Type actionType, Action<FsmStateAction, object[]> patch, Action<FsmStateAction, object[]>? unpatch = null, string fsmName = "")
+    public SceneStateActionPatch(string[] sceneNames, string[] objectNames, string stateName, Type actionType, Action<FsmStateAction, PatchStuff> patch, Action<FsmStateAction, PatchStuff>? unpatch = null, string fsmName = "")
         : this("", "", stateName, actionType, patch, unpatch, fsmName)
     {
         SceneArray = sceneNames;
@@ -276,7 +272,7 @@ public class SceneStateActionPatch(string sceneName, string objectName, string s
     }
 
     /// <inheritdoc cref="SceneStateActionPatch" />
-    public SceneStateActionPatch(string[] sceneNames, string[] objectNames, string[] stateNames, Type actionType, Action<FsmStateAction, object[]> patch, Action<FsmStateAction, object[]>? unpatch = null, string fsmName = "")
+    public SceneStateActionPatch(string[] sceneNames, string[] objectNames, string[] stateNames, Type actionType, Action<FsmStateAction, PatchStuff> patch, Action<FsmStateAction, PatchStuff>? unpatch = null, string fsmName = "")
         : this("", "", "", actionType, patch, unpatch, fsmName)
     {
         StateArray = stateNames;
@@ -293,21 +289,21 @@ public class SceneStateActionPatch(string sceneName, string objectName, string s
     public override object Clone()
     {
         if (NameArray.Length > 0 && SceneArray.Length > 0 && StateArray.Length > 0)
-            return new SceneStateActionPatch(SceneArray, NameArray, StateArray, Type, (Action<FsmStateAction, object[]>)Patch.Clone(), (Action<FsmStateAction, object[]>?)Unpatch?.Clone(), FSMName);
+            return new SceneStateActionPatch(SceneArray, NameArray, StateArray, Type, (Action<FsmStateAction, PatchStuff>)Patch.Clone(), (Action<FsmStateAction, PatchStuff>?)Unpatch?.Clone(), FSMName);
         else if (StateArray.Length > 0 && SceneArray.Length > 0)
-            return new SceneStateActionPatch(SceneArray, Name, StateArray, Type, (Action<FsmStateAction, object[]>)Patch.Clone(), (Action<FsmStateAction, object[]>?)Unpatch?.Clone(), FSMName);
+            return new SceneStateActionPatch(SceneArray, Name, StateArray, Type, (Action<FsmStateAction, PatchStuff>)Patch.Clone(), (Action<FsmStateAction, PatchStuff>?)Unpatch?.Clone(), FSMName);
         else if (NameArray.Length > 0 && SceneArray.Length > 0)
-            return new SceneStateActionPatch(SceneArray, NameArray, State, Type, (Action<FsmStateAction, object[]>)Patch.Clone(), (Action<FsmStateAction, object[]>?)Unpatch?.Clone(), FSMName);
+            return new SceneStateActionPatch(SceneArray, NameArray, State, Type, (Action<FsmStateAction, PatchStuff>)Patch.Clone(), (Action<FsmStateAction, PatchStuff>?)Unpatch?.Clone(), FSMName);
         else if (NameArray.Length > 0 && StateArray.Length > 0)
-            return new SceneStateActionPatch(SceneName, NameArray, StateArray, Type, (Action<FsmStateAction, object[]>)Patch.Clone(), (Action<FsmStateAction, object[]>?)Unpatch?.Clone(), FSMName);
+            return new SceneStateActionPatch(SceneName, NameArray, StateArray, Type, (Action<FsmStateAction, PatchStuff>)Patch.Clone(), (Action<FsmStateAction, PatchStuff>?)Unpatch?.Clone(), FSMName);
         else if (NameArray.Length > 0)
-            return new SceneStateActionPatch(SceneName, NameArray, State, Type, (Action<FsmStateAction, object[]>)Patch.Clone(), (Action<FsmStateAction, object[]>?)Unpatch?.Clone(), FSMName);
+            return new SceneStateActionPatch(SceneName, NameArray, State, Type, (Action<FsmStateAction, PatchStuff>)Patch.Clone(), (Action<FsmStateAction, PatchStuff>?)Unpatch?.Clone(), FSMName);
         else if (SceneArray.Length > 0)
-            return new SceneStateActionPatch(SceneArray, Name, State, Type, (Action<FsmStateAction, object[]>)Patch.Clone(), (Action<FsmStateAction, object[]>?)Unpatch?.Clone(), FSMName);
+            return new SceneStateActionPatch(SceneArray, Name, State, Type, (Action<FsmStateAction, PatchStuff>)Patch.Clone(), (Action<FsmStateAction, PatchStuff>?)Unpatch?.Clone(), FSMName);
         else if (StateArray.Length > 0)
-            return new SceneStateActionPatch(SceneName, Name, StateArray, Type, (Action<FsmStateAction, object[]>)Patch.Clone(), (Action<FsmStateAction, object[]>?)Unpatch?.Clone(), FSMName);
+            return new SceneStateActionPatch(SceneName, Name, StateArray, Type, (Action<FsmStateAction, PatchStuff>)Patch.Clone(), (Action<FsmStateAction, PatchStuff>?)Unpatch?.Clone(), FSMName);
         else
-            return new SceneStateActionPatch(SceneName, Name, State, Type, (Action<FsmStateAction, object[]>)Patch.Clone(), (Action<FsmStateAction, object[]>?)Unpatch?.Clone(), FSMName);
+            return new SceneStateActionPatch(SceneName, Name, State, Type, (Action<FsmStateAction, PatchStuff>)Patch.Clone(), (Action<FsmStateAction, PatchStuff>?)Unpatch?.Clone(), FSMName);
     }
 }
 
@@ -380,32 +376,32 @@ public class SceneStatePatchSet(string sceneName, string objectName, List<SceneS
 /// <param name="objectNames"><see cref="Array" /> of <see cref="GameObject" /> names to patch</param>
 /// <param name="sceneNames"><see cref="Array" /> of <see cref="Scene" /> names to patch</param>
 /// <param name="stateNames"><see cref="Array" /> of <see cref="FsmState" /> names to be patched</param>
-public class SceneStatePatch(string sceneName, string objectName, string stateName, Action<FsmState, object[]> patch, Action<FsmState, object[]>? unpatch = null, string fsmName = "")
+public class SceneStatePatch(string sceneName, string objectName, string stateName, Action<FsmState, PatchStuff> patch, Action<FsmState, PatchStuff>? unpatch = null, string fsmName = "")
 : StatePatch_Base(objectName, stateName, patch, unpatch, fsmName), ISceneFSMPatch
 {
     /// <inheritdoc cref="SceneStatePatch"/>
-    public SceneStatePatch(string sceneName, string[] objectNames, string stateName, Action<FsmState, object[]> patch, Action<FsmState, object[]>? unpatch = null, string fsmName = "")
+    public SceneStatePatch(string sceneName, string[] objectNames, string stateName, Action<FsmState, PatchStuff> patch, Action<FsmState, PatchStuff>? unpatch = null, string fsmName = "")
         : this(sceneName, "", stateName, patch, unpatch, fsmName)
     {
         NameArray = objectNames;
     }
 
     /// <inheritdoc cref="SceneStatePatch" />
-    public SceneStatePatch(string[] sceneNames, string objectName, string stateName, Action<FsmState, object[]> patch, Action<FsmState, object[]>? unpatch = null, string fsmName = "")
+    public SceneStatePatch(string[] sceneNames, string objectName, string stateName, Action<FsmState, PatchStuff> patch, Action<FsmState, PatchStuff>? unpatch = null, string fsmName = "")
         : this("", objectName, stateName, patch, unpatch, fsmName)
     {
         SceneArray = sceneNames;
     }
 
     /// <inheritdoc cref="SceneStatePatch" />
-    public SceneStatePatch(string sceneName, string objectName, string[] stateNames, Action<FsmState, object[]> patch, Action<FsmState, object[]>? unpatch = null, string fsmName = "")
+    public SceneStatePatch(string sceneName, string objectName, string[] stateNames, Action<FsmState, PatchStuff> patch, Action<FsmState, PatchStuff>? unpatch = null, string fsmName = "")
         : this(sceneName, objectName, "", patch, unpatch, fsmName)
     {
         StateArray = stateNames;
     }
 
     /// <inheritdoc cref="SceneStatePatch" />
-    public SceneStatePatch(string sceneName, string[] objectNames, string[] stateNames, Action<FsmState, object[]> patch, Action<FsmState, object[]>? unpatch = null, string fsmName = "")
+    public SceneStatePatch(string sceneName, string[] objectNames, string[] stateNames, Action<FsmState, PatchStuff> patch, Action<FsmState, PatchStuff>? unpatch = null, string fsmName = "")
         : this(sceneName, "", "", patch, unpatch, fsmName)
     {
         StateArray = stateNames;
@@ -413,7 +409,7 @@ public class SceneStatePatch(string sceneName, string objectName, string stateNa
     }
 
     /// <inheritdoc cref="SceneStatePatch" />
-    public SceneStatePatch(string[] sceneNames, string objectName, string[] stateNames, Action<FsmState, object[]> patch, Action<FsmState, object[]>? unpatch = null, string fsmName = "")
+    public SceneStatePatch(string[] sceneNames, string objectName, string[] stateNames, Action<FsmState, PatchStuff> patch, Action<FsmState, PatchStuff>? unpatch = null, string fsmName = "")
         : this("", objectName, "", patch, unpatch, fsmName)
     {
         StateArray = stateNames;
@@ -421,7 +417,7 @@ public class SceneStatePatch(string sceneName, string objectName, string stateNa
     }
 
     /// <inheritdoc cref="SceneStatePatch" />
-    public SceneStatePatch(string[] sceneNames, string[] objectNames, string stateName, Action<FsmState, object[]> patch, Action<FsmState, object[]>? unpatch = null, string fsmName = "")
+    public SceneStatePatch(string[] sceneNames, string[] objectNames, string stateName, Action<FsmState, PatchStuff> patch, Action<FsmState, PatchStuff>? unpatch = null, string fsmName = "")
         : this("", "", stateName, patch, unpatch, fsmName)
     {
         SceneArray = sceneNames;
@@ -429,7 +425,7 @@ public class SceneStatePatch(string sceneName, string objectName, string stateNa
     }
 
     /// <inheritdoc cref="SceneStatePatch" />
-    public SceneStatePatch(string[] sceneNames, string[] objectNames, string[] stateNames, Action<FsmState, object[]> patch, Action<FsmState, object[]>? unpatch = null, string fsmName = "")
+    public SceneStatePatch(string[] sceneNames, string[] objectNames, string[] stateNames, Action<FsmState, PatchStuff> patch, Action<FsmState, PatchStuff>? unpatch = null, string fsmName = "")
         : this("", "", "", patch, unpatch, fsmName)
     {
         StateArray = stateNames;
@@ -446,21 +442,21 @@ public class SceneStatePatch(string sceneName, string objectName, string stateNa
     public override object Clone()
     {
         if (NameArray.Length > 0 && SceneArray.Length > 0 && StateArray.Length > 0)
-            return new SceneStatePatch(SceneArray, NameArray, StateArray, (Action<FsmState, object[]>)Patch.Clone(), (Action<FsmState, object[]>?)Unpatch?.Clone(), FSMName);
+            return new SceneStatePatch(SceneArray, NameArray, StateArray, (Action<FsmState, PatchStuff>)Patch.Clone(), (Action<FsmState, PatchStuff>?)Unpatch?.Clone(), FSMName);
         else if (StateArray.Length > 0 && SceneArray.Length > 0)
-            return new SceneStatePatch(SceneArray, Name, StateArray, (Action<FsmState, object[]>)Patch.Clone(), (Action<FsmState, object[]>?)Unpatch?.Clone(), FSMName);
+            return new SceneStatePatch(SceneArray, Name, StateArray, (Action<FsmState, PatchStuff>)Patch.Clone(), (Action<FsmState, PatchStuff>?)Unpatch?.Clone(), FSMName);
         else if (NameArray.Length > 0 && SceneArray.Length > 0)
-            return new SceneStatePatch(SceneArray, NameArray, State, (Action<FsmState, object[]>)Patch.Clone(), (Action<FsmState, object[]>?)Unpatch?.Clone(), FSMName);
+            return new SceneStatePatch(SceneArray, NameArray, State, (Action<FsmState, PatchStuff>)Patch.Clone(), (Action<FsmState, PatchStuff>?)Unpatch?.Clone(), FSMName);
         else if (NameArray.Length > 0 && StateArray.Length > 0)
-            return new SceneStatePatch(SceneName, NameArray, StateArray, (Action<FsmState, object[]>)Patch.Clone(), (Action<FsmState, object[]>?)Unpatch?.Clone(), FSMName);
+            return new SceneStatePatch(SceneName, NameArray, StateArray, (Action<FsmState, PatchStuff>)Patch.Clone(), (Action<FsmState, PatchStuff>?)Unpatch?.Clone(), FSMName);
         else if (NameArray.Length > 0)
-            return new SceneStatePatch(SceneName, NameArray, State, (Action<FsmState, object[]>)Patch.Clone(), (Action<FsmState, object[]>?)Unpatch?.Clone(), FSMName);
+            return new SceneStatePatch(SceneName, NameArray, State, (Action<FsmState, PatchStuff>)Patch.Clone(), (Action<FsmState, PatchStuff>?)Unpatch?.Clone(), FSMName);
         else if (SceneArray.Length > 0)
-            return new SceneStatePatch(SceneArray, Name, State, (Action<FsmState, object[]>)Patch.Clone(), (Action<FsmState, object[]>?)Unpatch?.Clone(), FSMName);
+            return new SceneStatePatch(SceneArray, Name, State, (Action<FsmState, PatchStuff>)Patch.Clone(), (Action<FsmState, PatchStuff>?)Unpatch?.Clone(), FSMName);
         else if (StateArray.Length > 0)
-            return new SceneStatePatch(SceneName, Name, StateArray, (Action<FsmState, object[]>)Patch.Clone(), (Action<FsmState, object[]>?)Unpatch?.Clone(), FSMName);
+            return new SceneStatePatch(SceneName, Name, StateArray, (Action<FsmState, PatchStuff>)Patch.Clone(), (Action<FsmState, PatchStuff>?)Unpatch?.Clone(), FSMName);
         else
-            return new SceneStatePatch(SceneName, Name, State, (Action<FsmState, object[]>)Patch.Clone(), (Action<FsmState, object[]>?)Unpatch?.Clone(), FSMName);
+            return new SceneStatePatch(SceneName, Name, State, (Action<FsmState, PatchStuff>)Patch.Clone(), (Action<FsmState, PatchStuff>?)Unpatch?.Clone(), FSMName);
     }
 }
 
@@ -492,7 +488,7 @@ public abstract class SceneFSMPatchCollections_Base<PatchType, PatchSetType, Pat
                     var filteredObjects = objects.Where(obj => CuteRandoCore.CullName(obj.name).Equals(patchGroup.Key)).ToArray();
 
                     foreach (var obj in filteredObjects)
-                        setPatch.ApplyPatch(obj.GetComponents<PlayMakerFSM>(), [obj, patchGroup.Key, scene, scene.name]);
+                        setPatch.ApplyPatch(obj.GetComponents<PlayMakerFSM>(), new(obj, scene, setPatch.SavedObjects));
                 }
             }
 
@@ -516,7 +512,7 @@ public abstract class SceneFSMPatchCollections_Base<PatchType, PatchSetType, Pat
                     var filteredObjects = objects.Where(obj => CuteRandoCore.CullName(obj.name).Equals(patchGroup.Key)).ToArray();
 
                     foreach (var obj in filteredObjects)
-                        setPatch.RemovePatch(obj.GetComponents<PlayMakerFSM>(), [obj, patchGroup.Key, scene, scene.name]);
+                        setPatch.RemovePatch(obj.GetComponents<PlayMakerFSM>(), new(obj, scene, setPatch.SavedObjects));
                 }
             }
 
@@ -537,12 +533,10 @@ public abstract class ScenePatchCollections_Base<PatchType, PatchSetType, Object
     where PatchType : ObjectPatch_Base<PatchTarget, ObjectType>, IScenePatch
     where PatchSetType : ObjectPatchSet_Base<PatchType, ObjectType, PatchTarget>, IScenePatchSet
 {
-    private readonly Dictionary<string, Dictionary<string, int>> patchedObjects = [];
-
     /// <summary>
     /// Dictionary containing the names of <see cref="GameObject" />s within scenes to patch and how many patches are to be applied to them
     /// </summary>
-    public new Dictionary<string, Dictionary<string, int>> PatchedObjects => patchedObjects;
+    public new Dictionary<string, Dictionary<string, int>> PatchedObjects { get; } = [];
 
     /// <summary>The collection of patches that this contains</summary>
     public new Dictionary<string, Dictionary<string, HashSet<PatchType>>> Patches { get; } = [];
@@ -615,9 +609,9 @@ public abstract class ScenePatchCollections_Base<PatchType, PatchSetType, Object
 
         if (smolPatch is PatchType patch)
         {
-            if(sceneName is "")
+            if (sceneName is "")
             {
-                if(patch.SceneArray.Length > 0)
+                if (patch.SceneArray.Length > 0)
                 {
                     foreach (string scene in patch.SceneArray)
                         patchTotal += RegisterPatchInCollection(objectName, smolPatch, scene);
@@ -679,7 +673,7 @@ public abstract class ScenePatchCollections_Base<PatchType, PatchSetType, Object
                 else
                     CuteRandoCore.DebugLog($"Register Scene patch called with blank scene and empty scene array; Name: {objectName}, Type: {smolPatch.GetType()}", DebugLogOptions.Error, true);
             }
-            else if(objectName is "")
+            else if (objectName is "")
             {
                 if (patchSet.NameArray.Length > 0)
                 {
@@ -787,12 +781,18 @@ public abstract class ScenePatchCollections_Base<PatchType, PatchSetType, Object
                 if (Patches[sceneName][objectName].Remove(patch))
                 {
                     if (PatchedObjects[sceneName][objectName] == 1)
+                    {
                         PatchedObjects[sceneName].Remove(objectName);
+                        Patches[sceneName].Remove(objectName);
+                    }
                     else
                         PatchedObjects[sceneName][objectName]--;
                 }
                 if (PatchedObjects[sceneName].Count == 0)
+                {
                     PatchedObjects.Remove(sceneName);
+                    Patches.Remove(sceneName);
+                }
                 unpatchTotal++;
             }
         }
