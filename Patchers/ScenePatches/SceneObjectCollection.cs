@@ -276,6 +276,12 @@ public class SceneObjectPatch(string sceneName, string objectName, Action<GameOb
 
     public override void ApplyPatch(GameObject patchTarget, PatchStuff param)
     {
+        if (param.Obj == null)
+            param = new(patchTarget, patchTarget.scene, SavedObjects);
+
+        if (param.SavedObjects == null)
+            param.SavedObjects = SavedObjects;
+
         Patch(patchTarget, param);
     }
 
@@ -291,6 +297,12 @@ public class SceneObjectPatch(string sceneName, string objectName, Action<GameOb
     {
         if (Unpatch == null)
             return;
+
+        if (param.Obj == null)
+            param = new(patchTarget, patchTarget.scene, SavedObjects);
+
+        if (param.SavedObjects == null)
+            param.SavedObjects = SavedObjects;
 
         Unpatch(patchTarget, param);
     }

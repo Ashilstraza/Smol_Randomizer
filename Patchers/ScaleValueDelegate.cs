@@ -14,7 +14,7 @@ using static Smol_Randomizer.Randomizers.ScaleValueSetting;
 
 namespace Smol_Randomizer.Randomizers;
 
-internal partial class Enemy_Size_Rando
+public class ScaleValueDelegate
 {
     /// <summary>Creates a delegate patch that scales an <see cref="FsmStateAction" /> by the size of the object</summary>
     /// <param name="setting">A set of settings for adjusting the <see cref="FsmStateAction" /></param>
@@ -25,7 +25,7 @@ internal partial class Enemy_Size_Rando
     /// <exception cref="NotImplementedException">
     /// Thrown if the <see cref="ScaleValueSetting.OperatorType" /> has not been implemented yet
     /// </exception>
-    public static Action<FsmStateAction, PatchStuff> ScaleValueDelegate(ScaleValueSetting setting)
+    public static Action<FsmStateAction, PatchStuff> CreateDelegate(ScaleValueSetting setting)
     {
         switch (setting.OperatorType)
         {

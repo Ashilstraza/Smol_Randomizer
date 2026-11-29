@@ -8,9 +8,9 @@ using UnityEngine;
 
 namespace Smol_Randomizer.Randomizers;
 
-internal partial class Enemy_Size_Rando
+public class ConstrainPatchDelegate
 {
-    public static Action<GameObject, PatchStuff> ConstrainPatchDelegate(ConstrainDirections directionValues, string[] roomFilter)
+    public static Action<GameObject, PatchStuff> CreateDelegate(ConstrainDirections directionValues, string[] roomFilter)
     {
         return delegate (GameObject patchTarget, PatchStuff param)
         {

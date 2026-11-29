@@ -371,7 +371,7 @@ internal class External_Patches
             switch (PatchTarget)
             {
                 case "ShiftPosToBase":
-                    return Enemy_Size_Rando.ShiftToBaseDelegate(
+                    return ShiftToBaseDelegate.CreateDelegate(
                         StartOfState, // atStart
                         FloatOptions.ElementAtOrDefault(0), // rotateAdjust
                         new Vector2(FloatOptions.ElementAtOrDefault(1), FloatOptions.ElementAtOrDefault(2)), // backupSize

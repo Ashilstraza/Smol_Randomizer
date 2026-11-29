@@ -133,7 +133,7 @@ internal class Hero_Damage_Rando : Rando_Base
     /// <summary>Randomizes the nail's damage depending on the consistancy setting</summary>
     /// <param name="nailDamage">Reference to the initial nail damage value</param>
     /// <exception cref="NotImplementedException">Thrown if there is an unimplemented consistancy type.</exception>
-    private void NailDamage(ref int nailDamage)
+    private void NailDamage(ref int nailDamage) // TODO: Archi sometimes breaks and blocks?
     {
         switch (ConsistancySetting)
         {

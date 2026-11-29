@@ -148,7 +148,7 @@ internal class Enemy_Health_Rando : Rando_Base
         int tempHp;
         string name = CuteRandoCore.CullName(thing.name);
 
-        if (name is "Song Pilgrim Target")
+        if (name is "Song Pilgrim Target") // TODO: Maybe turn into hashset for others?
             return; // Garmond & Zaza fight intro
 
         switch (RandomizerConsistency)
@@ -260,7 +260,7 @@ internal class Enemy_Health_Rando : Rando_Base
     private ConfigEntry<FloatRange> enemyHealthPercentRange;
 
     /// <summary>Default choice for enemy health randomizer</summary>
-    public static readonly FloatRange defaultEnemyHealthPercentRange = new(0.25f, 3.0f);
+    public static readonly FloatRange defaultEnemyHealthPercentRange = new(0.25f, 2.0f);
 
     /// <summary>Randomize the health of boss enemies</summary>
     public FloatRange BossHealthPercentRange

@@ -11,9 +11,9 @@ using UnityEngine;
 
 namespace Smol_Randomizer.Randomizers;
 
-internal partial class Enemy_Size_Rando
+public class ShiftVarDelegate
 {
-    public static Action<FsmState, PatchStuff> ShiftVarDelegate(ShiftVarSettings[] shiftVarSettings)
+    public static Action<FsmState, PatchStuff> CreateDelegate(ShiftVarSettings[] shiftVarSettings)
     {
         return delegate (FsmState state, PatchStuff param)
         {

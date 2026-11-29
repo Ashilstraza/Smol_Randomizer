@@ -407,11 +407,13 @@ public record PatchStuff
     {
         get
         {
-            if (scene == null)
+            if (scene == null && Obj != null)
             {
                 scene = Obj.scene;
                 SceneName = Obj.scene.name;
             }
+            else
+                throw new NullReferenceException("Scene and GameObject are both null, something went very wrong!");
 
             return scene.Value;
         }

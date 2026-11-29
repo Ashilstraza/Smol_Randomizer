@@ -273,7 +273,7 @@ internal class Enemy_Damage_Rando : Rando_Base
     private ConfigEntry<IntRange> damageRange;
 
     /// <summary>Default range for the damage</summary>
-    public static readonly IntRange defaultDamageRange = new(0, 3);
+    public static readonly IntRange defaultDamageRange = new(1, 2);
 
     /// <summary>Locks minimum damage for an enemy to 1</summary>
     public bool EnemyDamageMinimum

@@ -12,9 +12,9 @@ using static Smol_Randomizer.Randomizers.ShiftNSetting;
 
 namespace Smol_Randomizer.Randomizers;
 
-internal partial class Enemy_Size_Rando
+public class ShiftNDelegate
 {
-    public static Action<FsmStateAction, PatchStuff> ShiftNDelegate(ShiftNSetting setting)
+    public static Action<FsmStateAction, PatchStuff> CreateDelegate(ShiftNSetting setting)
     {
         switch (setting.ShiftNType)
         {

@@ -303,6 +303,9 @@ public class FSMPatch(string objectName, Action<PlayMakerFSM, PatchStuff> patch,
             return;
         }
 
+        if (param.Obj == null)
+            param = new(fsm.gameObject, fsm.gameObject.scene, SavedObjects);
+
         if (param.SavedObjects == null)
             param.SavedObjects = SavedObjects;
 
@@ -319,6 +322,10 @@ public class FSMPatch(string objectName, Action<PlayMakerFSM, PatchStuff> patch,
             CuteRandoCore.DebugLog($"Unpatch on {(Name is "" ? param.ObjName : Name)} for FSM was called with a null FSM, patch won't be removed.", DebugLogOptions.Error, true);
             return;
         }
+
+        if (param.Obj == null)
+            param = new(fsm.gameObject, fsm.gameObject.scene, SavedObjects);
+
         if (param.SavedObjects == null)
             param.SavedObjects = SavedObjects;
 

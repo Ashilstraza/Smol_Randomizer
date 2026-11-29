@@ -661,6 +661,7 @@ public class CuteRandoCore : BaseUnityPlugin, IModMenuInterface, IModMenuCustomM
     #endregion Randomizer_Functions
 
     #region Helper_Functions
+    // TODO: Archi messing with randomizations?
 
     /// <summary>Helper method for grabbing private variables</summary>
     /// <param name="type"> The private field's class.</param>
@@ -785,7 +786,6 @@ public class CuteRandoCore : BaseUnityPlugin, IModMenuInterface, IModMenuCustomM
         "Giant Centipede", // Bell Eater
         "Conductor Boss", // Unraveled
         "First Weaver",
-        "Lost Lace Boss",
     ];
 
     /// <summary>
@@ -821,7 +821,7 @@ public class CuteRandoCore : BaseUnityPlugin, IModMenuInterface, IModMenuCustomM
     /// <summary>Culls a <see langword="string" /> name to remove any trailing (X)</summary>
     /// <param name="name">The name to cull</param>
     /// <returns>The culled name</returns>
-    public static string CullName(string name)
+    public static string CullName(string name) // TODO: Cull Simple Enemy Rando info
     {
         int cullIndex = name.IndexOf('(');
         if (cullIndex > 0)

@@ -183,6 +183,7 @@ internal class Hero_Size_Rando : Rando_Base
 
         SceneFSMPatches.RegisterPatchCollection(sceneFSMPatches);
         ObjectFSMPatches.RegisterPatchCollection(objectFSMPatches);
+        SceneObjectCollection.RegisterPatchCollection(sceneObjectPatches);
     }
 
     protected override void Unregister(bool force = false)
@@ -198,6 +199,7 @@ internal class Hero_Size_Rando : Rando_Base
 
         SceneFSMPatches.UnregisterPatchCollection(sceneFSMPatches);
         ObjectFSMPatches.UnregisterPatchCollection(objectFSMPatches);
+        SceneObjectCollection.UnregisterPatchCollection(sceneObjectPatches);
     }
 
     protected override void OnLoaded()
@@ -252,6 +254,15 @@ internal class Hero_Size_Rando : Rando_Base
         CuteRandoCore.harmony.Patch(AccessTools.Method(
             typeof(SetScale), "DoSetScale"),
             postfix: new HarmonyMethod(randoType, nameof(SetScale_DoSetScale_Postfix)));
+        CuteRandoCore.harmony.Patch(AccessTools.Method(
+            typeof(SpawnRunEffects), nameof(SpawnRunEffects.OnEnter)),
+            prefix: new HarmonyMethod(randoType, nameof(SpawnRunEffects_OnEnter_Prefix)));
+        CuteRandoCore.harmony.Patch(AccessTools.Method(
+            typeof(SpawnRunEffects), nameof(SpawnRunEffects.OnEnter)),
+            postfix: new HarmonyMethod(randoType, nameof(SpawnRunEffects_OnEnter_Postfix)));
+        CuteRandoCore.harmony.Patch(AccessTools.Method(
+            typeof(RunEffects), "Update"),
+            prefix: new HarmonyMethod(randoType, nameof(RunEffects_Update_Prefix)));
 
         // Water Surfaces
         CuteRandoCore.harmony.Patch(AccessTools.Method(
@@ -324,6 +335,26 @@ internal class Hero_Size_Rando : Rando_Base
 
     #region Basic Scale Patches
 
+    private static bool SpawnRunEffects_OnEnter_Prefix()
+    {
+        Instance.heroTransform.localScale = Instance.heroTransform.localScale.x >= 0f ? Vector3.one : Vector3.one with { x = -1f };
+        return true;
+    }
+
+    private static void SpawnRunEffects_OnEnter_Postfix(SpawnRunEffects __instance)
+    {
+        Instance.heroTransform.localScale = (Instance.heroTransform.localScale.x < 0f) ? Instance.heroScaleFlipped : Instance.heroScale;
+        GameObject runEffects = __instance.StoreObject.Value;
+
+        if (runEffects == null)
+            return;
+
+        runEffects.transform.localScale = runEffects.transform.localScale.x >= 0f ? Vector3.one : Vector3.one with { x = -1f };
+    }
+
+    private static void RunEffects_Update_Prefix(RunEffects __instance)
+        => __instance.transform.localScale = __instance.transform.localScale.x >= 0f ? Vector3.one : Vector3.one with { x = -1f };
+
     /// <summary>Changes setting the direction of hornet from a hard coded value to a scaled value</summary>
     /// <param name="instructions">List of IL instructions</param>
     /// <param name="ilGenerator"> The <see cref="ILGenerator" /></param>
@@ -331,6 +362,7 @@ internal class Hero_Size_Rando : Rando_Base
     private static IEnumerable<CodeInstruction> NPCControlBase_MovePlayer_Transpiler(IEnumerable<CodeInstruction> instructions, ILGenerator ilGenerator)
     {
         var getScaleX = AccessTools.Method(typeof(Extensions), "GetScaleX");
+        var abs = AccessTools.Method(typeof(SmolExtensions), "Abs");
         var setScaleX = AccessTools.Method(typeof(Extensions), "SetScaleX");
         var getLocalScale = AccessTools.Method(typeof(Transform), "get_localScale");
 
@@ -348,6 +380,7 @@ internal class Hero_Size_Rando : Rando_Base
                 yield return instructionList[i - 7]; // .heroController
                 yield return instructionList[i - 6]; // .get_transform()
                 yield return new(OpCodes.Callvirt, getScaleX); // .getScaleX()
+                yield return new(OpCodes.Call, abs); // .Abs()
                 yield return new(OpCodes.Mul); // multiply x by dir from earlier in stack
             }
 
@@ -987,6 +1020,18 @@ internal class Hero_Size_Rando : Rando_Base
 
     #region Scene and Object Patches
 
+    private static readonly List<ISceneObjectPatch> sceneObjectPatches = new()
+    {
+        new SceneObjectPatch("Song_27", "Pipe_Vent_Hatch", delegate(GameObject gameObject, PatchStuff param)
+            {
+                Transform detector = gameObject.transform.Find("Hero Detector Scene Enter");
+
+                if (detector == null) return;
+
+                detector.position = new Vector3(56.7085f, 18.4582f, 0f);
+            })
+    };
+
     private readonly Dictionary<FsmStateAction, object> patchedSceneActions = [];
 
     /// <summary>List containing the various <see cref="Scene" /> Fsm patches</summary>
@@ -1084,7 +1129,30 @@ internal class Hero_Size_Rando : Rando_Base
 
                 state.Actions = newArray;
             },
-            fsmName: "Cutscene Control")
+            fsmName: "Cutscene Control"),
+        new SceneStatePatch("Belltown",
+            "Webbed Hero",
+            "Init",
+            delegate(FsmState state, PatchStuff param)
+            {
+                GameObject obj = param.Obj;
+                SetScale scale = new SetScale
+                {
+                    gameObject = new FsmOwnerDefault
+                    {
+                        GameObject = obj,
+                        OwnerOption = OwnerDefaultOption.SpecifyGameObject
+                    },
+                    vector = Instance.heroScale,
+                    x = new(){ UseVariable = true },
+                    y = new(){ UseVariable = true },
+                    z = new(){ UseVariable = true },
+                };
+
+                FsmStateAction[] bassAckwards = [scale];
+                state.Actions = bassAckwards.AddRangeToArray(state.Actions);
+            },
+            fsmName:"Web Control")
     };
 
     private static void UpdateScenePatches()
@@ -1159,7 +1227,7 @@ internal class Hero_Size_Rando : Rando_Base
 
                 Instance.sceneBenches.Add(benchCol.gameObject);
 
-                Helper.IsRayHittingNoTriggers(benchCol.bounds.max, Vector2.down, 10f, LAYERMASK, out var closestHit);
+                Helper.IsRayHittingNoTriggers(benchCol.bounds.max + (Vector3)Vector2.one, Vector2.down, 10f, LAYERMASK, out var closestHit);
 
                 var savedObjects = param.SavedObjects;
 
@@ -1263,7 +1331,7 @@ internal class Hero_Size_Rando : Rando_Base
 
             BoxCollider2D benchCol = Instance.sceneBenches[i].GetComponent<BoxCollider2D>();
 
-            Helper.IsRayHittingNoTriggers(benchCol.bounds.max, Vector2.down, 10f, LAYERMASK, out var closestHit);
+            Helper.IsRayHittingNoTriggers(benchCol.bounds.max + (Vector3)Vector2.one, Vector2.down, 10f, LAYERMASK, out var closestHit);
 
             benchCol.offset = benchCol.offset with { y = Instance.heroCollider.bounds.extents.y - ((benchCol.bounds.max.y - closestHit.centroid.y) - benchCol.offset.y) };
         }
@@ -1692,14 +1760,10 @@ internal class Hero_Size_Rando : Rando_Base
     }
 
     private void PatchHarpoonFSM()
-    {
-        harpoonFSMPatch.ApplyPatches(HeroController.instance.harpoonDashFSM, new(HeroController.instance.gameObject));
-    }
+        => harpoonFSMPatch.ApplyPatches(HeroController.instance.harpoonDashFSM, new(HeroController.instance.gameObject));
 
     private void UnpatchHarpoonFSM()
-    {
-        harpoonFSMPatch.RemovePatches(HeroController.instance.harpoonDashFSM, new(HeroController.instance.gameObject));
-    }
+        => harpoonFSMPatch.RemovePatches(HeroController.instance.harpoonDashFSM, new(HeroController.instance.gameObject));
 
     private static readonly FSMPatch floatFSMPatch = new("",
         delegate (PlayMakerFSM fsm, PatchStuff param)
@@ -1738,14 +1802,10 @@ internal class Hero_Size_Rando : Rando_Base
         fsmName: "Umbrella Float");
 
     private void PatchFloatFSM()
-    {
-        floatFSMPatch.ApplyPatch(HeroController.instance.umbrellaFSM, new(HeroController.instance.gameObject));
-    }
+        => floatFSMPatch.ApplyPatch(HeroController.instance.umbrellaFSM, new(HeroController.instance.gameObject));
 
     private void UnpatchFloatFSM()
-    {
-        floatFSMPatch.RemovePatch(HeroController.instance.umbrellaFSM, new(HeroController.instance.gameObject));
-    }
+        => floatFSMPatch.RemovePatch(HeroController.instance.umbrellaFSM, new(HeroController.instance.gameObject));
 
     #endregion Movement Patches
 
@@ -1847,6 +1907,7 @@ internal class Hero_Size_Rando : Rando_Base
         UnpatchFloatFSM();
 
         heroScale = Vector3.one * multiplier;
+        heroScale.z = 1f;
         heroScaleFlipped = heroScale with { x = heroScale.x * -1 };
         FsmVariables sprintFSMVariables = HeroController.instance.sprintFSM.FsmVariables;
 
@@ -1858,6 +1919,8 @@ internal class Hero_Size_Rando : Rando_Base
         sprintFSMVariables.FindFsmFloat("Sprint Speed Quicker").Value = baseQuickerSpeed / multiplier;
 
         mantleVaultTranslate.y = baseMantleVaultYOffset.Value * multiplier;
+
+        // TODO: sometimes becomes rocket girl?
 
         HeroController.instance.SPEED_TO_ENTER_SCENE_HOR = (baseSpeedToEnterHor * Instance.heroScale.x) + (7f - (7 * Instance.heroScale.x));
         HeroController.instance.SPEED_TO_ENTER_SCENE_UP = (baseSpeedToEnterUp * Instance.heroScale.y) + (1.25f - (1.25f * Instance.heroScale.y));

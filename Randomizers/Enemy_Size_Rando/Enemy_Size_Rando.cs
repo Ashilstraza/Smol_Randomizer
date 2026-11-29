@@ -49,7 +49,7 @@ internal partial class Enemy_Size_Rando : Rando_Base
     private readonly Dictionary<string, Dictionary<string, float>> sceneEnemySizes = [];
 
     /// <summary>Set of enemies that we have touched in this <see cref="Scene" /></summary>
-    private readonly Dictionary<HealthManager, Vector3> currentEnemyHealthManagers = [];
+    internal readonly Dictionary<HealthManager, Vector3> currentEnemyHealthManagers = [];
 
     public readonly HashSet<string> excludedEnemies = [ "Splinter Queen Spike", // Looks bad in boss arena
                                                         "Swamp Barnacle", // TODO Figure it out

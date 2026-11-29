@@ -290,7 +290,7 @@ public class ShiftPosToBase : FsmStateAction
             {
                 pos = closestHit.centroid + rayMove - calculatedOriginalOffset * scale.Abs();
                 if (pos.z != transform.position.z)
-                    CuteRandoCore.DebugLog("Z does not match (hitTerrain)", DebugLogOptions.Warning);
+                    CuteRandoCore.DebugLog($"Z does not match (hitTerrain) Difference:{pos.z - transform.position.z}", DebugLogOptions.Warning);
                 transform.position = pos;
                 return;
             }
@@ -311,7 +311,7 @@ public class ShiftPosToBase : FsmStateAction
         Primitives.Square(pos + (Vector3)(rotatedOffset * new Vector2(xReverse ? -1 : 1, yReverse ? -1 : 1)), rotatedSize, SmolRandomizerMenuBuilder.EPurple, duration: debugDuration);
 #endif
         if (pos.z != transform.position.z)
-            CuteRandoCore.DebugLog("Z does not match (ShiftN)", DebugLogOptions.Warning);
+            CuteRandoCore.DebugLog($"Z does not match (ShiftN) Difference:{pos.z - transform.position.z}", DebugLogOptions.Warning);
         transform.position = pos;
 
         Vector2 ScaleAndRotate(Vector2 original, Vector2 scale, float cos, float sin)

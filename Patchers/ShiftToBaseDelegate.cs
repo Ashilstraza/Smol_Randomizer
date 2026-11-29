@@ -11,7 +11,7 @@ using UnityEngine;
 
 namespace Smol_Randomizer.Randomizers;
 
-internal partial class Enemy_Size_Rando
+public class ShiftToBaseDelegate
 {
     /// <summary>Creates a <see langword="delegate" /> for shifting an enemy toward its base</summary>
     /// <param name="atStart">         
@@ -46,7 +46,7 @@ internal partial class Enemy_Size_Rando
     /// Optional: <see langword="true" /> if the method will be intentionally called multiple times
     /// </param>
     /// <returns>The <see langword="delegate" /> for creating a new <see cref="ShiftPosToBase" /><see cref="FsmStateAction" /></returns>
-    public static Action<FsmState, PatchStuff> ShiftToBaseDelegate(
+    public static Action<FsmState, PatchStuff> CreateDelegate(
         bool atStart = true,
         float rotateAdjust = 0,
         Vector2? backupSize = null,
@@ -97,7 +97,7 @@ internal partial class Enemy_Size_Rando
         GameObject enemy = param.Obj;
         HealthManager healthManager = enemy.GetComponent<HealthManager>();
         Vector3 originalScale = Vector3.one;
-        if (healthManager != null && !Instance.currentEnemyHealthManagers.TryGetValue(healthManager, out originalScale))
+        if (healthManager != null && !Enemy_Size_Rando.Instance.currentEnemyHealthManagers.TryGetValue(healthManager, out originalScale))
             originalScale = Vector3.one;
 
         return new ShiftPosToBase

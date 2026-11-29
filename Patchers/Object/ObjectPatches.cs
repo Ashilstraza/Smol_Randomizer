@@ -187,6 +187,9 @@ public class ObjectPatch(string objectName, Action<GameObject, PatchStuff> patch
 
     public override void ApplyPatch(GameObject patchTarget, PatchStuff param)
     {
+        if (param.Obj == null)
+            param = new(patchTarget, patchTarget.scene, SavedObjects);
+
         if (param.SavedObjects == null)
             param.SavedObjects = SavedObjects;
 
@@ -205,6 +208,9 @@ public class ObjectPatch(string objectName, Action<GameObject, PatchStuff> patch
     {
         if (Unpatch == null)
             return;
+
+        if (param.Obj == null)
+            param = new(patchTarget, patchTarget.scene, SavedObjects);
 
         if (param.SavedObjects == null)
             param.SavedObjects = SavedObjects;
