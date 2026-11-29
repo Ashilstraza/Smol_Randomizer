@@ -171,7 +171,7 @@ internal partial class Enemy_Size_Rando
             "Init",
             delegate(FsmState state, PatchStuff param)
             {
-                if(param.Obj.scene.name is "Hang_04_boss") // One in the HHG falls through the floor at minimum size
+                if(param.SceneName is "Hang_04_boss") // One in the HHG falls through the floor at minimum size
                     ShiftToBaseDelegate.CreateDelegate(magicNumber: -0.02f)(state, param);
                 else
                     ShiftToBaseDelegate.CreateDelegate()(state, param);
@@ -182,7 +182,7 @@ internal partial class Enemy_Size_Rando
             ["Init", "Dormant"],
             delegate (FsmState state, PatchStuff param)
             {
-                if(param.Obj.scene.name is "Under_10")
+                if(param.SceneName is "Under_10")
                     ShiftToBaseDelegate.CreateDelegate(magicNumber: -0.012f)(state, param);
                 else
                     ShiftToBaseDelegate.CreateDelegate()(state, param);
@@ -193,7 +193,7 @@ internal partial class Enemy_Size_Rando
             ["Init", "Falling"],
             delegate (FsmState state, PatchStuff param)
             {
-                if(param.Obj.scene.name is "Under_10")
+                if(param.SceneName is "Under_10")
                     ShiftToBaseDelegate.CreateDelegate(magicNumber: -0.023f)(state, param);
                 else
                     ShiftToBaseDelegate.CreateDelegate()(state, param);
@@ -282,6 +282,8 @@ internal partial class Enemy_Size_Rando
                                 "Coral Goomba M", // Constrain set in FSM to height after init
                                 "Coral Goomba L", // Constrain set in FSM to height after init
                                 "Coral Goomba Large",
+                                // Memoriam
+                                "MossBone Crawler Fat",
                                 ],
             "Init",
             ShiftToBaseDelegate.CreateDelegate(),
@@ -459,7 +461,7 @@ internal partial class Enemy_Size_Rando
             {
                 GameObject projectile = param.Obj;
 
-                if(projectile.scene.name is not "Dock_09") return;
+                if(param.SceneName is not "Dock_09") return;
 
                 FloatMultiply mul = (FloatMultiply)action;
                 float additionalDistance = 0f;
@@ -979,9 +981,9 @@ internal partial class Enemy_Size_Rando
 
                     if(param.SceneName is "Coral_11")
                         coral_11 = true;
-                    else if(enemy.name.Equals("Coral Conch Driller Giant Solo") && param.SceneName.Equals("Coral_27"))
+                    else if(enemy.name is "Coral Conch Driller Giant Solo" && param.SceneName is "Coral_27")
                         coral_11 = false;
-                    else if(enemy.name.Equals("Driller A") && param.SceneName.Equals("Coral_27"))
+                    else if(enemy.name is "Driller A" && param.SceneName is "Coral_27")
                     {
                         ShiftVarDelegate.CreateDelegate([new("Charge Y", 0.016f, true)])(state, param);
                         return;
@@ -1006,7 +1008,7 @@ internal partial class Enemy_Size_Rando
                 {
                     GameObject enemy = param.Obj;
 
-                    if(!param.SceneName.Equals("Coral_11") && !(enemy.name.Equals("Coral Conch Driller Giant Solo") && param.SceneName.Equals("Coral_27"))) return;
+                    if(param.SceneName is not "Coral_11" && !(enemy.name is "Coral Conch Driller Giant Solo" && param.SceneName is "Coral_27")) return;
 
                     ScaleValueDelegate.CreateDelegate(new(ScaleValueSetting.TargetType.Translate, new(DelegateValueTarget.AxisDirections.x
                         | DelegateValueTarget.AxisDirections.y)))(action, param);
@@ -1024,7 +1026,7 @@ internal partial class Enemy_Size_Rando
                     SetVelocity2d setVeocity = (SetVelocity2d)action;
                     GameObject enemy = param.Obj;
 
-                    if(!param.SceneName.Equals("Coral_11")) return;
+                    if(param.SceneName is not "Coral_11") return;
 
                     if(setVeocity.y.Value > 0)
                         setVeocity.y.Value *= -1;
@@ -1204,7 +1206,7 @@ internal partial class Enemy_Size_Rando
             delegate(PlayMakerFSM fsm, PatchStuff param)
             {
                 GameObject enemy = param.Obj;
-                if(!param.CulledName.Equals("Jellyfish"))
+                if(param.CulledName is not "Jellyfish")
                     return;
                 if(enemy.transform.localScale.y != enemy.transform.lossyScale.y)
                 {
@@ -1590,7 +1592,7 @@ internal partial class Enemy_Size_Rando
                 {
                     var sfv = (SetFloatValue)action;
 
-                    if(sfv.floatVariable.Name.Equals("Max Distance"))
+                    if(sfv.floatVariable.Name is "Max Distance")
                         sfv.floatValue.Value *= Math.Abs(param.Obj.transform.GetScaleX());
                 }),
             new("",
@@ -1738,13 +1740,13 @@ internal partial class Enemy_Size_Rando
 
                 foreach(var finger in fingers)
                 {
-                    var fingerFsm = finger.GetComponents<PlayMakerFSM>().FirstOrDefault(fsm => fsm.FsmName.Equals("Control"));
-                    var swipeL = fingerFsm.FsmStates.FirstOrDefault(state => state.Name.Equals("Set Swipe L"));
-                    var swipeR = fingerFsm.FsmStates.FirstOrDefault(state => state.Name.Equals("Set Swipe R"));
+                    var fingerFsm = finger.GetComponents<PlayMakerFSM>().FirstOrDefault(fsm => fsm.FsmName is "Control");
+                    var swipeL = fingerFsm.FsmStates.FirstOrDefault(state => state.Name is "Set Swipe L");
+                    var swipeR = fingerFsm.FsmStates.FirstOrDefault(state => state.Name is "Set Swipe R");
 
                     foreach(var action in swipeL.Actions)
                     {
-                        if(action is SetFloatValue setFloat && setFloat.floatVariable.Name.Equals("Attack Y Scale"))
+                        if(action is SetFloatValue setFloat && setFloat.floatVariable.Name is "Attack Y Scale")
                         {
                             setFloat.floatValue.Value *= finger.transform.GetAbsLossyScaleY();
                         }
@@ -1752,7 +1754,7 @@ internal partial class Enemy_Size_Rando
 
                     foreach(var action in swipeR.Actions)
                     {
-                        if(action is SetFloatValue setFloat && setFloat.floatVariable.Name.Equals("Attack Y Scale"))
+                        if(action is SetFloatValue setFloat && setFloat.floatVariable.Name is "Attack Y Scale")
                         {
                             setFloat.floatValue.Value *= finger.transform.GetAbsLossyScaleY();
                         }
@@ -1781,9 +1783,9 @@ internal partial class Enemy_Size_Rando
                 float landDifference = newY - landY.Value;
 
                 landY.Value = newY;
-                if(landDifference < 0)
+                if(arenaPlat != null && landDifference < 0)
                     arenaPlat.Value += landDifference;
-                if(landDifference > 0)
+                if(teleOutFloor != null && landDifference > 0)
                     teleOutFloor.Value += landDifference;
             },
             fsmName: "Control"),
@@ -1893,7 +1895,7 @@ internal partial class Enemy_Size_Rando
                 {
                     string variableName;
 
-                    if(state.Name.Equals("C Primary") || state.Name.Equals("C Secondary"))
+                    if(state.Name is "C Primary" or "C Secondary")
                         variableName = "Return Pos";
                     else
                         variableName ="Tween Pos";
@@ -1913,7 +1915,7 @@ internal partial class Enemy_Size_Rando
                     int j = 0;
                     Type checkType;
 
-                    if(state.Name.Equals("Set To Start Pos"))
+                    if(state.Name is "Set To Start Pos")
                         checkType = typeof(SetPosition);
                     else
                         checkType = typeof(AnimatePositionTo);
@@ -2076,8 +2078,8 @@ internal partial class Enemy_Size_Rando
                 var enemy = param.Obj;
                 var enemyName = enemy.name;
                 var scene = param.SceneName;
-                if ((scene.Equals("Hang_08") && enemyName.Equals("Song Administrator (1)"))
-                || (scene.Equals("Hang_03") && enemyName.Equals("Song Administrator")))
+                if ((scene is "Hang_08" && enemyName is "Song Administrator (1)")
+                || (scene is "Hang_03" && enemyName is "Song Administrator"))
                     ShiftToBaseDelegate.CreateDelegate(magicNumber: -0.02f, skipRaycast: true)(state, param);
                 else
                     ShiftToBaseDelegate.CreateDelegate(rotateAdjust: 270f)(state, param);
@@ -2354,7 +2356,7 @@ internal partial class Enemy_Size_Rando
                 ShiftToBaseDelegate.CreateDelegate()),
             new("",
                 "Drop Wait",
-                ShiftToBaseDelegate.CreateDelegate(magicNumber: -0.01f))
+                ShiftToBaseDelegate.CreateDelegate(magicNumber: -0.01f, skipRaycast: true))
             ],
             fsmName:"Behaviour"),
 
@@ -2447,7 +2449,7 @@ internal partial class Enemy_Size_Rando
             },
             fsmName: "Control"),
 
-        new FSMPatch("Lost Lace Boss", delegate(PlayMakerFSM fsm, PatchStuff param)
+        new FSMPatch("Lost Lace Boss", delegate(PlayMakerFSM fsm, PatchStuff param) // TODO: Verify recovery
                 {
                     Transform intro = param.Obj.transform.parent.Find("Lost_Lace_appear_emerge");
                     intro.localScale = intro.localScale.MultiplyElements(param.Obj.transform.GetAbsScale());
@@ -2566,7 +2568,7 @@ internal partial class Enemy_Size_Rando
         new ObjectPatch("First Weaver",
             delegate(GameObject patchTarget, PatchStuff param)
         {
-            if(patchTarget.scene.name != "Slab_10b") return;
+            if(param.SceneName is not "Slab_10b") return;
 
             Transform npc = patchTarget.transform.parent.Find("Shrine First Weaver NPC");
 
@@ -2670,21 +2672,20 @@ internal partial class Enemy_Size_Rando
             new("",
                 delegate(GameObject patchTarget, PatchStuff param)
                 {
-                    var collider = patchTarget.GetComponent<BoxCollider2D>();
-
-                    if(collider == null) return;
-
-                    var height = collider.size.y;
                     var digEmerge = patchTarget.transform.Find("Pt DigEmerge");
 
-                    digEmerge.transform.localPosition = digEmerge.transform.localPosition with { y = height * patchTarget.transform.GetAbsScaleY() * -1 };
+                    if(digEmerge == null) return;
+
+                    var scaleY = patchTarget.transform.GetAbsScaleY();
+
+                    digEmerge.transform.localPosition = digEmerge.transform.localPosition with { y = digEmerge.transform.localPosition.y * scaleY };
                 })
         ]),
 
         new ObjectPatch(["Crowman Juror", "Crowman Dagger Juror", "Crowman Juror Tiny"], // Fix height constrain
             delegate(GameObject patchTarget, PatchStuff param)
             {
-                if(!patchTarget.scene.name.Equals("Room_CrowCourt_02")) return;
+                if(param.SceneName is "Room_CrowCourt_02") return;
 
                 var constrain = patchTarget.GetComponent<ConstrainPosition>();
 
@@ -2697,9 +2698,9 @@ internal partial class Enemy_Size_Rando
 
                 if(collider == null)
                 {
-                    if(name.Equals("Crowman Juror"))
+                    if(name is "Crowman Juror")
                         height = 2.7656f;
-                    else if(name.Equals("Crowman Dagger Juror"))
+                    else if(name is "Crowman Dagger Juror")
                         height = 2.1786f;
                     else
                         height = 1.0922f;
@@ -2731,7 +2732,7 @@ internal partial class Enemy_Size_Rando
         new ObjectPatch("Bone Crawler", // One has a bad constrain position, fixed by increasing range and setting Crawler's rayDownFrontPadding higher
             delegate(GameObject patchTarget, PatchStuff param)
             {
-                if(patchTarget.scene.name.Equals("Bone_10") && patchTarget.name.Equals("Bone Crawler (4)")){
+                if(param.SceneName is "Bone_10" && patchTarget.name is "Bone Crawler (4)"){
                     ConstrainPatchDelegate.CreateDelegate(new(){xMin = 25f, xMax = 45f }, ["Bone_10"])(patchTarget, param);
                     CuteRandoCore.TraverseCreator(patchTarget.GetComponent<Crawler>(), "rayDownFrontPadding").SetValue(3f);
                 }
@@ -2740,13 +2741,13 @@ internal partial class Enemy_Size_Rando
         new ObjectPatch("Swamp Goomba", // TC plz...
             delegate (GameObject patchTarget, PatchStuff param)
             {
-                if(patchTarget.scene.name.Equals("Shadow_04"))
+                if(param.SceneName is "Shadow_04")
                 {
-                    if(patchTarget.name.Equals("Swamp Goomba (1)")){
+                    if(patchTarget.name is "Swamp Goomba (1)"){
                         ConstrainPosition constrain = patchTarget.GetComponent<ConstrainPosition>();
                         constrain.constrainX = false;
                     }
-                    else if(patchTarget.name.Equals("Swamp Goomba"))
+                    else if(patchTarget.name is "Swamp Goomba")
                     {
                         KeepWorldPosition kwp = patchTarget.GetComponent<KeepWorldPosition>();
                         kwp.keepX = false;

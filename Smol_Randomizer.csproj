@@ -59,10 +59,13 @@
     <DebugType>none</DebugType>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Remove="oops compare\**" />
     <Compile Remove="oops\**" />
     <Compile Remove="References\**" />
+    <EmbeddedResource Remove="oops compare\**" />
     <EmbeddedResource Remove="oops\**" />
     <EmbeddedResource Remove="References\**" />
+    <None Remove="oops compare\**" />
     <None Remove="oops\**" />
     <None Remove="References\**" />
   </ItemGroup>

@@ -31,6 +31,8 @@ using Smol_Randomizer.Patchers.FSM_Actions;
 using Smol_Randomizer.Patchers.ScenePatches;
 using Smol_Randomizer.Patchers;
 
+using System.Xml.Linq;
+
 namespace Smol_Randomizer.Randomizers;
 
 /// <summary>Randomizer for Enemy Sizes</summary>
@@ -56,7 +58,14 @@ internal partial class Enemy_Size_Rando : Rando_Base
                                                         "Centipede Trap", // No Point to scale
                                                         "Enemy", // No Point to scale
                                                         "Giant Centipede Butt",
-                                                        "Giant Centipede Coil"];
+                                                        "Giant Centipede Coil",
+                                                        "Music Box Bell 1",
+                                                        "Music Box Bell 2",
+                                                        "Music Box Bell 3",
+                                                        "Music Box Bell 4",
+                                                        "Music Box Bell 5",
+                                                        "Music Box Bell 6",
+                                                        "Music Box Bell 7"];
 
     #region Randomizer_Info
 
@@ -381,7 +390,7 @@ internal partial class Enemy_Size_Rando : Rando_Base
     private static bool SetScale_DoSetScale_Prefix(SetScale __instance, out Vector3 __state)
     {
         __state = Vector3.zero;
-        if (__instance.Owner != null)
+        if (__instance.Owner != null && __instance.Owner.name is not "Hero_Hornet(Clone)" and not "Hero_Hornet")
         {
             GameObject? obj = __instance.gameObject.OwnerOption == OwnerDefaultOption.UseOwner ? __instance.Owner : (__instance.gameObject.GameObject.Value ?? null);
             if (obj != null)
@@ -571,6 +580,7 @@ internal partial class Enemy_Size_Rando : Rando_Base
         new(){Name = "Throw HopB Range", ShiftY = true, ReverseY = true},
         new(){Name = "Throw HopF Range", ShiftY = true, ReverseY = true},
         new(){Name = "ReBattle Range", IgnoreY = true},
+        new(){Name = "Cut Down Check", MagicNumber = -0.044f},
     };
 
     /// <summary>
@@ -598,7 +608,8 @@ internal partial class Enemy_Size_Rando : Rando_Base
         "pollen_flare_attack_boss", // Nyleth
         "Suck Zone", // Groal
         "Suck Effect", // Groal
-        "sand_burst_effect_out"
+        "sand_burst_effect_out",
+        "Cut Down Check"
         //"Tendril",
         ];
 

@@ -603,7 +603,7 @@ internal class Hero_Size_Rando : Rando_Base
 
         if (lastCheck)
             return;
-        y = farHitPoint.y;
+        y = farHitPoint.y + 0.2f;
         __result = true;
     }
 
@@ -1269,11 +1269,11 @@ internal class Hero_Size_Rando : Rando_Base
                     return;
                 }
 
-                Instance.patchedObjectFsmVariables.Add(adjustVector, adjustVector.Value);
+                Instance.patchedObjectFsmVariables.Add(adjustVector, new Vector3(adjustVector.Value.x, adjustVector.Value.y, adjustVector.Value.z));
 
                 var savedObjects = param.SavedObjects;
                 if(savedObjects.Count == 0)
-                    savedObjects.Add(adjustVector.Value);
+                    savedObjects.Add(adjustVector.Value.y);
 
                 adjustVector.Value = adjustVector.Value with {y = ShiftPosToBase.ShiftN(adjustVector.Value.y, Instance.heroScale.y.Abs(), 0.005f) };
             },
@@ -1281,11 +1281,11 @@ internal class Hero_Size_Rando : Rando_Base
             {
                 var adjustVector = fsm.FsmVariables.FindFsmVector3("Adjust Vector");
 
-                Vector3? oldValue = (param.SavedObjects).ElementAtOrDefault(0) as Vector3?;
+                float? oldValue = (param.SavedObjects).ElementAtOrDefault(0) as float?;
 
                 if(oldValue == null) return;
 
-                adjustVector.Value = oldValue.Value;
+                adjustVector.Value = adjustVector.Value with { y = oldValue.Value };
             },
             fsmName: "Bench Control")
     };
@@ -1698,7 +1698,12 @@ internal class Hero_Size_Rando : Rando_Base
 
     /// <summary>Removes the Sprint <see cref="PlayMakerFSM" /> patches that adjust Hornet's hitbox when dashing</summary>
     private void UnpatchSprintFSM()
-        => sprintFSMPatchSet.RemovePatches(HeroController.instance.sprintFSM, new(HeroController.instance.gameObject));
+    {
+        if (sprintFSMPatchSet == null || HeroController.instance?.sprintFSM == null)
+            return;
+
+        sprintFSMPatchSet.RemovePatches(HeroController.instance.sprintFSM, new(HeroController.instance.gameObject));
+    }
 
     /// <summary>Patch to listen for if we are air dashing and adjust Hornet's <see cref="BoxCollider2D" /> accordingly</summary>
     private static bool HeroController_HeroDash_Prefix()
@@ -1902,6 +1907,11 @@ internal class Hero_Size_Rando : Rando_Base
     {
         if (heroTransform == null)
             return;
+
+        if (heroTransform.localScale.z != 1f)
+        {
+            CuteRandoCore.DebugLog("Hornet's Z not 1", DebugLogOptions.Error);
+        }
 
         UnpatchHarpoonFSM();
         UnpatchFloatFSM();

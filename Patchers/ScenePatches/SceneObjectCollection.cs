@@ -33,7 +33,7 @@ public class SceneObjectCollection : ScenePatchCollections_Base<SceneObjectPatch
 
     public override bool ApplyPatches(Scene scene, HashSet<GameObject> objects)
     {
-        SceneScaleChecker(objects);
+        SceneChecker(objects);
 
         if (Patches.TryGetValue(scene.name, out Dictionary<string, HashSet<SceneObjectPatch>> patches))
         {
@@ -58,27 +58,35 @@ public class SceneObjectCollection : ScenePatchCollections_Base<SceneObjectPatch
         return false;
     }
 
-    private void SceneScaleChecker(HashSet<GameObject> objects)
+    private void SceneChecker(HashSet<GameObject> objects)
     {
         foreach (var obj in objects)
         {
             var scale = obj.transform.GetAbsLossyScale();
-            if (scale.x > 1000f || scale.y > 1000f)
+            if (scale.x > 1000f || scale.y > 1000f || scale.x < 0.0001f || scale.y < 0.0001f)
                 CuteRandoCore.DebugLog($"Large object! {obj.name} in {obj.scene.name} with a scale of {scale}", DebugLogOptions.Warning);
+            if (obj.GetComponent<ConstrainPosition>() != null)
+				CuteRandoCore.DebugLog($"{obj.name} has a constrain position in {obj.scene}, was this handled?", DebugLogOptions.Warning);
+			if (obj.GetComponent<KeepWorldPosition>() != null)
+                CuteRandoCore.DebugLog($"{obj.name} has a keep world position in {obj.scene}, was this handled?", DebugLogOptions.Warning);
             if (obj.transform.childCount > 0)
-                SceneScaleChecker(obj.transform.GetChildren());
+                SceneChecker(obj.transform.GetChildren());
         }
     }
 
-    private void SceneScaleChecker(Transform[] objects)
+    private void SceneChecker(Transform[] objects)
     {
         foreach (var obj in objects)
         {
             var scale = obj.GetAbsLossyScale();
-            if (scale.x > 1000f || scale.y > 1000f)
+            if (scale.x > 1000f || scale.y > 1000f || scale.x < 0.0001f || scale.y < 0.0001f)
                 CuteRandoCore.DebugLog($"Large object! {obj.name} in {obj.gameObject.scene.name} with a scale of {scale}", DebugLogOptions.Warning);
+            if (obj.GetComponent<ConstrainPosition>() != null)
+                CuteRandoCore.DebugLog($"{obj.name} has a constrain position in {obj.gameObject.scene}, was this handled?", DebugLogOptions.Warning);
+            if (obj.GetComponent<KeepWorldPosition>() != null)
+                CuteRandoCore.DebugLog($"{obj.name} has a keep world position in {obj.gameObject.scene}, was this handled?", DebugLogOptions.Warning);
             if (obj.transform.childCount > 0)
-                SceneScaleChecker(obj.transform.GetChildren());
+                SceneChecker(obj.transform.GetChildren());
         }
     }
 
