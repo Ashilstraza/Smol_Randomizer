@@ -51,27 +51,11 @@ internal class Hero_Size_Rando : Rando_Base
 
     #region Various base values to save
 
-    // FSM Values
-    /// <summary>Base dash speed</summary>
-    private float baseDashSpeed;
-
-    /// <summary>Base sprint speed (after she has completed her dash)</summary>
-    private float baseSprintSpeed;
-
-    /// <summary>Starting sprint speed, should be same as dash speed?</summary>
-    private float baseSprintStartSpeed;
-
-    /// <summary>Sprint speed when high on flea brew?</summary>
-    private float baseQuickSpeed; // Flea brew?
-
-    /// <summary>Sprint speed while wearing anklets?</summary>
-    private float baseQuickerSpeed; // Anklets?
-
     /// <summary>Velocity when entering an up transition</summary>
-    private float baseSpeedToEnterUp;
+    private const float SPEED_TO_ENTER_SCENE_UP = 9.4f; // 9.4
 
     /// <summary>Velocity when entereing a horizontal transition</summary>
-    private float baseSpeedToEnterHor;
+    private const float SPEED_TO_ENTER_SCENE_HOR = 8f; // 8
 
     // Colliders
     /// <summary>Default <see cref="BoxCollider2D" /> size</summary>
@@ -213,6 +197,7 @@ internal class Hero_Size_Rando : Rando_Base
         ResetAllLists();
         ReturnToDefault();
         UnpatchSprintFSM();
+        UnpatchGetScaleFSM();
         grabVariables = true;
     }
 
@@ -976,7 +961,7 @@ internal class Hero_Size_Rando : Rando_Base
 
         float offset = __instance.GetComponent<BoxCollider2D>().offset.y;
         Instance.waterRegions.Add(__instance, offset);
-        UpdateWaterSurface(__instance, Instance.heroScale.x, offset);
+        UpdateWaterSurface(__instance, Instance.heroScale.y, offset);
     }
 
     /// <summary>Update all the <see cref="SurfaceWaterRegion" /> s in the current <see cref="Scene" /></summary>
@@ -1020,6 +1005,7 @@ internal class Hero_Size_Rando : Rando_Base
 
     #region Scene and Object Patches
 
+    // TODO: Remasker being dumb, may be just on hot reload?
     private static readonly List<ISceneObjectPatch> sceneObjectPatches = new()
     {
         new SceneObjectPatch("Song_27", "Pipe_Vent_Hatch", delegate(GameObject gameObject, PatchStuff param)
@@ -1189,7 +1175,7 @@ internal class Hero_Size_Rando : Rando_Base
     /// </summary>
     private static readonly List<IFSMPatch> objectFSMPatches = new()
     {
-        new StatePatch("RestBench",
+        new StatePatch("RestBench", // Groal bench has a platform that is on default layer but collider is at ok position
             "Start",
             delegate(FsmState state, PatchStuff param)
             {
@@ -1227,14 +1213,23 @@ internal class Hero_Size_Rando : Rando_Base
 
                 Instance.sceneBenches.Add(benchCol.gameObject);
 
-                Helper.IsRayHittingNoTriggers(benchCol.bounds.max + (Vector3)Vector2.one, Vector2.down, 10f, LAYERMASK, out var closestHit);
+                Vector3 rayOrigin = new(benchCol.bounds.center.x, benchCol.bounds.max.y + 1f, benchCol.bounds.max.z);
+
+                Helper.IsRayHittingNoTriggers(rayOrigin, Vector2.down, 10f, LAYERMASK, out var closestHit);
+#if TESTING
+                Primitives.Circle(rayOrigin, 0.06f, color: Color.cyan, duration: 10f); // Raycast origin
+                Primitives.Arrow(rayOrigin, rayOrigin with {y = rayOrigin.y - 10f}, 0.5f, closestHit.collider != null ? Color.green : Color.red, duration: 3f); // Raycast
+                if(closestHit.collider != null)
+                    Primitives.Circle(closestHit.collider.transform.position, 0.06f, color: Color.green, duration: 10f); // Raycast origin
+#endif
 
                 var savedObjects = param.SavedObjects;
 
                 if(savedObjects.Count == 0)
                     savedObjects.Add(benchCol.offset.y);
 
-                benchCol.offset = benchCol.offset with { y = Instance.heroCollider.bounds.extents.y - ((benchCol.bounds.max.y - closestHit.centroid.y) - benchCol.offset.y) };
+                if(closestHit.collider != null)
+                    benchCol.offset = benchCol.offset with { y = Instance.heroCollider.bounds.extents.y - ((benchCol.bounds.max.y - closestHit.centroid.y) - benchCol.offset.y) };
             },
             delegate(FsmState state, PatchStuff param)
             {
@@ -1573,6 +1568,41 @@ internal class Hero_Size_Rando : Rando_Base
             })
         ]);
 
+    private static readonly FSMPatch getScaleReplacement = new("",
+        delegate (PlayMakerFSM fsm, PatchStuff param)
+        {
+            var xScale = fsm.FsmVariables.FindFsmFloat("X Scale");
+            var facingDirection = fsm.FsmVariables.FindFsmFloat("Facing Direction");
+
+            for (int j = 0; j < fsm.FsmStates.Length; j++)
+                for (int i = 0; i < fsm.FsmStates[j].Actions.Length; i++)
+                    if (fsm.FsmStates[j].Actions[i] is GetScale getScale && getScale.xScale.Name is "X Scale" or "Facing Direction")
+                    {
+                        fsm.FsmStates[j].Actions[i] = new GetFacingDirection2D()
+                        {
+                            gameObject = new(),
+                            facingDirection = getScale.xScale.Name is "X Scale" ? xScale : facingDirection
+                        };
+                    }
+        },
+        delegate (PlayMakerFSM fsm, PatchStuff param)
+        {
+            var xScale = fsm.FsmVariables.FindFsmFloat("X Scale");
+            var facingDirection = fsm.FsmVariables.FindFsmFloat("Facing Direction");
+
+            for (int j = 0; j < fsm.FsmStates.Length; j++)
+                for (int i = 0; i < fsm.FsmStates[j].Actions.Length; i++)
+                    if (fsm.FsmStates[j].Actions[i] is GetFacingDirection2D getFacingDirection2D && getFacingDirection2D.facingDirection?.Name is "X Scale" or "Facing Direction")
+                        fsm.FsmStates[j].Actions[i] = new GetScale()
+                        {
+                            gameObject = new(),
+                            xScale = getFacingDirection2D.facingDirection?.Name is "X Scale" ? xScale : facingDirection,
+                            yScale = new(),
+                            zScale = new(),
+                            vector = new()
+                        };
+        });
+
     private static readonly StateActionPatchSet harpoonFSMPatch = new("",
         [new("",
             ["Air Needle R", "Air Needle L", "Kick Up?"],
@@ -1669,6 +1699,18 @@ internal class Hero_Size_Rando : Rando_Base
                 test.float2.Value = oldValue.Value;
             })
         ]);
+
+    private void PatchGetScaleFSM()
+    {
+        if (getScaleReplacement != null && HeroController.instance?.sprintFSM != null)
+            getScaleReplacement.Patch(HeroController.instance.sprintFSM, new(HeroController.instance.gameObject));
+    }
+
+    private void UnpatchGetScaleFSM()
+    {
+        if (getScaleReplacement?.Unpatch != null && HeroController.instance?.sprintFSM != null)
+            getScaleReplacement.Unpatch(HeroController.instance.sprintFSM, new(HeroController.instance.gameObject));
+    }
 
     /// <summary>Patches the Sprint <see cref="PlayMakerFSM" /> to adjust Hornet's hitbox when dashing</summary>
     private void PatchSprintFSM()
@@ -1819,7 +1861,13 @@ internal class Hero_Size_Rando : Rando_Base
     private void OnSceneLoad(Scene scene, LoadSceneMode _)
     {
         currentScene = scene;
-        waterRegions.Clear();
+
+        foreach (var region in waterRegions.Keys.ToArray())
+        {
+            if (region == null)
+                waterRegions.Remove(region!);
+        }
+
         SetSize();
     }
 
@@ -1921,19 +1969,12 @@ internal class Hero_Size_Rando : Rando_Base
         heroScaleFlipped = heroScale with { x = heroScale.x * -1 };
         FsmVariables sprintFSMVariables = HeroController.instance.sprintFSM.FsmVariables;
 
-        // Divide so that when scaled, Hornet runs the same speed as her normal size
-        sprintFSMVariables.FindFsmFloat("Dash Speed").Value = baseDashSpeed / multiplier;
-        sprintFSMVariables.FindFsmFloat("Sprint Speed Regular").Value = baseSprintSpeed / multiplier;
-        sprintFSMVariables.FindFsmFloat("Sprint Start Speed").Value = baseSprintStartSpeed / multiplier;
-        sprintFSMVariables.FindFsmFloat("Sprint Speed Quick").Value = baseQuickSpeed / multiplier;
-        sprintFSMVariables.FindFsmFloat("Sprint Speed Quicker").Value = baseQuickerSpeed / multiplier;
-
         mantleVaultTranslate.y = baseMantleVaultYOffset.Value * multiplier;
 
-        // TODO: sometimes becomes rocket girl?
-
-        HeroController.instance.SPEED_TO_ENTER_SCENE_HOR = (baseSpeedToEnterHor * Instance.heroScale.x) + (7f - (7 * Instance.heroScale.x));
-        HeroController.instance.SPEED_TO_ENTER_SCENE_UP = (baseSpeedToEnterUp * Instance.heroScale.y) + (1.25f - (1.25f * Instance.heroScale.y));
+        // TODO: sometimes becomes rocket girl? Extra amount hopefully compensates for differences, need to figure out a
+        // better way.
+        HeroController.instance.SPEED_TO_ENTER_SCENE_HOR = (SPEED_TO_ENTER_SCENE_HOR * Instance.heroScale.x) + (7f - (7 * Instance.heroScale.x));
+        HeroController.instance.SPEED_TO_ENTER_SCENE_UP = (SPEED_TO_ENTER_SCENE_UP * Instance.heroScale.y) + (1.25f - (1.25f * Instance.heroScale.y));
 
         heroTransform.localScale = heroTransform.GetScaleX() > 0f ? heroScale : heroScaleFlipped;
 
@@ -1966,17 +2007,15 @@ internal class Hero_Size_Rando : Rando_Base
             {
                 FsmVariables sprintFSMVariables = HeroController.instance.sprintFSM.FsmVariables;
 
-                baseDashSpeed = sprintFSMVariables.FindFsmFloat("Dash Speed").Value;
-                baseSprintSpeed = sprintFSMVariables.FindFsmFloat("Sprint Speed Regular").Value;
-                baseSprintStartSpeed = sprintFSMVariables.FindFsmFloat("Sprint Start Speed").Value;
-                baseQuickSpeed = sprintFSMVariables.FindFsmFloat("Sprint Speed Quick").Value;
-                baseQuickerSpeed = sprintFSMVariables.FindFsmFloat("Sprint Speed Quicker").Value;
+                PatchGetScaleFSM();
 
                 defaultColliderSize = new(heroCollider.size.x, heroCollider.size.y);
                 defaultColliderOffset = new(heroCollider.offset.x, heroCollider.offset.y);
 
-                baseSpeedToEnterHor = HeroController.instance.SPEED_TO_ENTER_SCENE_HOR;
-                baseSpeedToEnterUp = HeroController.instance.SPEED_TO_ENTER_SCENE_UP;
+                if (HeroController.instance.SPEED_TO_ENTER_SCENE_HOR != SPEED_TO_ENTER_SCENE_HOR)
+                    CuteRandoCore.DebugLog("SPEED_TO_ENTER_SCENE_HOR is not default value anymore!", DebugLogOptions.Error);
+                if (HeroController.instance.SPEED_TO_ENTER_SCENE_UP != SPEED_TO_ENTER_SCENE_UP)
+                    CuteRandoCore.DebugLog("SPEED_TO_ENTER_SCENE_UP is not default value anymore!", DebugLogOptions.Error);
 
                 vignette = (HeroController.instance.vignette.gameObject.GetComponent<PlayMakerFSM>());
 
@@ -2029,14 +2068,9 @@ internal class Hero_Size_Rando : Rando_Base
         FsmVariables sprintFSMVariables = HeroController.instance.sprintFSM.FsmVariables;
 
         heroTransform.localScale = heroTransform.GetScaleX() > 0f ? Vector3.one : new(-1f, 1f, 1f);
-        sprintFSMVariables.FindFsmFloat("Dash Speed").Value = baseDashSpeed;
-        sprintFSMVariables.FindFsmFloat("Sprint Speed Regular").Value = baseSprintSpeed;
-        sprintFSMVariables.FindFsmFloat("Sprint Start Speed").Value = baseSprintStartSpeed;
-        sprintFSMVariables.FindFsmFloat("Sprint Speed Quick").Value = baseQuickSpeed;
-        sprintFSMVariables.FindFsmFloat("Sprint Speed Quicker").Value = baseQuickerSpeed;
 
-        HeroController.instance.SPEED_TO_ENTER_SCENE_HOR = baseSpeedToEnterHor;
-        HeroController.instance.SPEED_TO_ENTER_SCENE_UP = baseSpeedToEnterUp;
+        HeroController.instance.SPEED_TO_ENTER_SCENE_HOR = SPEED_TO_ENTER_SCENE_HOR;
+        HeroController.instance.SPEED_TO_ENTER_SCENE_UP = SPEED_TO_ENTER_SCENE_UP;
 
         mantleVaultTranslate.y = baseMantleVaultYOffset;
 

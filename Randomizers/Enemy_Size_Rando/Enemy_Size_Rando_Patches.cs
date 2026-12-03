@@ -51,7 +51,9 @@ internal partial class Enemy_Size_Rando
         new StatePatch([   // Attack - Init
                                 "Pilgrim 05",
                                 "Pilgrim Stomper Song",
-                                "Song Pilgrim 03"],
+                                "Song Pilgrim 03",
+                                "Song Pilgrim 01 wake",
+                                "Song Pilgrim 03 wake"],
             "Init",
             ShiftToBaseDelegate.CreateDelegate(),
             fsmName: "Attack"),
@@ -224,7 +226,6 @@ internal partial class Enemy_Size_Rando
                                 "Farmer Scissors",
                                 "Farmer Centipede",
                                 "Farmer Catcher",
-                                "Mite",
                                 "Crowman",
                                 "Crowman Dagger",
                                 "Crowman Dagger Juror",
@@ -253,7 +254,7 @@ internal partial class Enemy_Size_Rando
                                 // Many Places
                                 "Mite Heavy",
                                 "Rosary Thief",
-                                "Understore Mite Giant",
+                                "Understore Mite Giant"
                             ],
             "Init",
             ShiftToBaseDelegate.CreateDelegate(),
@@ -289,6 +290,18 @@ internal partial class Enemy_Size_Rando
             ShiftToBaseDelegate.CreateDelegate(),
             fsmName:  "Behaviour"),
 
+        new StatePatch([ // Control - Init - SkipRaycast
+                                // Bilewater
+                                "Swamp Goomba",
+                                // Many Places
+                                "Mite",
+                                "Rhino",
+
+                                ],
+            "Init",
+            ShiftToBaseDelegate.CreateDelegate(skipRaycast: true),
+            fsmName: "Control"),
+
         new StatePatch("Bone Thumper", // Thumper in Arborium is under DoNotDestroyOnLoad?! Can't put ShiftToBase under Init because of that nonsense.
             "Sleep",
             ShiftToBaseDelegate.CreateDelegate(),
@@ -303,7 +316,7 @@ internal partial class Enemy_Size_Rando
 
         new StatePatch("Blade Spider",
             "Init",
-            ShiftToBaseDelegate.CreateDelegate(magicNumber: -0.014f),
+            ShiftToBaseDelegate.CreateDelegate(magicNumber: -0.014f, skipRaycast: true),
             fsmName: "Behaviour"),
 
         new StatePatch("Blade Spider Hang",
@@ -527,13 +540,12 @@ internal partial class Enemy_Size_Rando
             fsmName: "Control"),
 #endregion Hunters March & Far Fields
 
-#region Greymoor
+#region Greymoor & Wisp Thicket
         new StateActionPatchSet("Farmer Scissors", // Fixes distance check
             [new("",
-                "Do Step",
+                ["Do Step", "Evade", "Snap 1", "Snap 2", "Snap 3", "Rapid Dash"],
                 typeof(RayCast2dV2),
-                ScaleValueDelegate.CreateDelegate(new(ScaleValueSetting.TargetType.RayCast2dV2, new(DelegateValueTarget.AxisDirections.y)){
-                            ScaleWithObject = false})),
+                ScaleValueDelegate.CreateDelegate(new(ScaleValueSetting.TargetType.RayCast2dV2, new(DelegateValueTarget.AxisDirections.y)))),
             new("",
                 "Cut Through U",
                 typeof(RayCast2dV2),
@@ -555,11 +567,30 @@ internal partial class Enemy_Size_Rando
 
                     if (rc2dv2.distance.Value == 1f) return;
 
-                    float height = param.Obj.GetComponent<BoxCollider2D>()?.size.y ?? 2.5837f;
+                    BoxCollider2D collider = param.Obj.GetComponent<BoxCollider2D>();
 
-                    rc2dv2.fromPosition.Value = rc2dv2.fromPosition.Value with { y = height - (height * param.Obj.transform.GetAbsScaleY()) };
+                    float height = collider?.size.y ?? 2.5837f;
+                    float offset = collider?.offset.y ?? -0.7453f;
+                    float scale = param.Obj.transform.GetAbsScaleY();
+
+                    rc2dv2.fromPosition.Value = rc2dv2.fromPosition.Value with { y = height + offset - ((height + offset) * scale) };
                 },
-                fsmName: "Cut Check")
+                fsmName: "Cut Check"),
+             new("",
+                "Check Down",
+                typeof(RayCast2dV2),
+                delegate(FsmStateAction action, PatchStuff param)
+                {
+                    RayCast2dV2 rc2dv2 = (RayCast2dV2)action;
+                    BoxCollider2D collider = param.Obj.GetComponent<BoxCollider2D>();
+
+                    float height = collider?.size.y ?? 2.5837f;
+                    float offset = collider?.offset.y ?? -0.7453f;
+                    float scale = param.Obj.transform.GetAbsScaleY();
+
+                    rc2dv2.fromPosition.Value = rc2dv2.fromPosition.Value with { y = height + offset - ((height + offset) * scale) };
+                },
+                fsmName: "Cut Check"),
             ],
             fsmName: "Control"),
 
@@ -597,7 +628,7 @@ internal partial class Enemy_Size_Rando
             },
             fsmName: "Control"),
 
-        new StateActionPatch(["Crowman", "Crowman Juror"], // Fixes scale issues
+        new StateActionPatch(["Crowman", "Crowman Juror"], // Fixes scale issues TODO: Juror issues with ground idle and drop looping
             "Start Rest",
             typeof(RandomFloatEither),
             ScaleValueDelegate.CreateDelegate(new(ScaleValueSetting.TargetType.RandomFloatEither, new(DelegateValueTarget.AxisDirections.x, "both"))),
@@ -686,9 +717,6 @@ internal partial class Enemy_Size_Rando
             ],
             fsmName: "Attack Enemies"),
 
-#endregion Greymoor
-
-#region Wisp Thicket
         new StatePatch("Farmer Wisp",
             "State",
             ShiftToBaseDelegate.CreateDelegate(),
@@ -700,7 +728,7 @@ internal partial class Enemy_Size_Rando
             ScaleValueDelegate.CreateDelegate(new(ScaleValueSetting.TargetType.Vector2AddXY, new(DelegateValueTarget.AxisDirections.y))),
             fsmName: "Control"),
 
-#endregion Wisp Thicket
+#endregion Greymoor & Wisp Thicket
 
 #region Bellways
 
@@ -811,7 +839,7 @@ internal partial class Enemy_Size_Rando
 
 #region Shellwood
 
-        new StatePatch("Shellwood Goomba Flyer", // TODO: spawned ones may clip into platforms?
+        new StatePatch("Shellwood Goomba Flyer",
             "Init",
             ShiftToBaseDelegate.CreateDelegate(rotateAdjust: 180f),
             fsmName: "Control"),
@@ -826,6 +854,34 @@ internal partial class Enemy_Size_Rando
                 else
                     ShiftToBaseDelegate.CreateDelegate()(action, param);
             },
+            fsmName: "Control"),
+
+        new StatePatchSet("Shellwood Gnat",
+            [new("",
+                "Start Fling Out",
+                delegate(FsmState state, PatchStuff param)
+                {
+                    SetIsKinematic2d setKin = new()
+                    {
+                        gameObject = new(),
+                        isKinematic = true
+                    };
+
+                    state.Actions = state.Actions.AddToArray(setKin);
+                }),
+            new("",
+                "Fling Out End",
+                delegate(FsmState state, PatchStuff param)
+                {
+                    SetIsKinematic2d setKin = new()
+                    {
+                        gameObject = new(),
+                        isKinematic = false
+                    };
+
+                    state.Actions = state.Actions.AddToArray(setKin);
+                })
+            ],
             fsmName: "Control"),
 
         new StatePatchSet("Bloom Puncher",
@@ -947,11 +1003,11 @@ internal partial class Enemy_Size_Rando
             ShiftVarDelegate.CreateDelegate([new("Ground Y", -0.042f, true)]),
             fsmName: "Control"),
 
-        new StateActionPatchSet("Corpse Last Judge",
+        new StateActionPatchSet("Corpse Last Judge", // TODO death animation issues? Needs more research
             [new("",
                 "Fall",
                 typeof(CheckYPosition),
-                ShiftNDelegate.CreateDelegate(new(ShiftNSetting.TargetType.SetPosition, new(DelegateValueTarget.AxisDirections.y, "compareTo")){
+                ShiftNDelegate.CreateDelegate(new(ShiftNSetting.TargetType.CheckYPosition, new(DelegateValueTarget.AxisDirections.y, "compareTo")){
                     MagicNumber = -0.042f})),
             new("",
                 "Land",
@@ -1233,13 +1289,13 @@ internal partial class Enemy_Size_Rando
 
         new StatePatch("Coral Warrior Grey",
             "Init",
-            ShiftToBaseDelegate.CreateDelegate(backupSize: new(1.4688f, 2.4375f)),
+            ShiftToBaseDelegate.CreateDelegate(backupSize: new(1.42f, 3.839f), magicNumber: -0.0245f, skipRaycast: true),
             fsmName: "Control"),
 
 #endregion Sands of Karak & Coral Tower
 
 #region Sinner's Road & Mist
-        new StatePatch("Dustroach FG", // TODO: Investigate mod conflict that moves them into playfield
+        new StatePatch("Dustroach FG",
             "Init",
             delegate(FsmState state, PatchStuff param)
             {
@@ -1298,10 +1354,7 @@ internal partial class Enemy_Size_Rando
                 {
                     var scale = new SetScale()
                     {
-                        gameObject = new()
-                        {
-                            GameObject = param.Obj
-                        },
+                        gameObject = new(),
                         x = 1f/param.Obj.transform.GetAbsScaleX(),
                         y = new(){UseVariable = true},
                         z = new(){UseVariable = true},
@@ -1326,10 +1379,7 @@ internal partial class Enemy_Size_Rando
                 {
                     var scale = new SetScale()
                     {
-                        gameObject = new()
-                        {
-                            GameObject = param.Obj
-                        },
+                        gameObject = new(),
                         x = param.Obj.transform.GetAbsScaleX(),
                         y = new(){UseVariable = true},
                         z = new(){UseVariable = true},
@@ -1353,7 +1403,7 @@ internal partial class Enemy_Size_Rando
             ],
             fsmName: "Control"),
 
-        new StateActionPatchSet("Phantom", // TODO: Check for floor clipping
+        new StateActionPatchSet("Phantom",
             [new("",
                 "G Throw",
                 typeof(FloatCompare),
@@ -1371,24 +1421,37 @@ internal partial class Enemy_Size_Rando
                 typeof(FloatCompare),
                 delegate(FsmStateAction action, PatchStuff param)
                 {
-                    GameObject enemy = param.Obj;
+                    GameObject phantom = param.Obj;
                     FloatCompare fc = (FloatCompare)action;
 
                     if(fc.float2.Value == 73.5f)
-                        fc.float2.Value = 73.5f - 0.011f * (1-enemy.transform.GetAbsScaleX()) * 100;
+                        fc.float2.Value = 73.5f - 0.011f * (1-phantom.transform.GetAbsScaleX()) * 100;
                     else if(fc.float2.Value == 95.5f)
-                        fc.float2.Value = 95.5f + 0.011f * (1-enemy.transform.GetAbsScaleX()) * 100;
+                        fc.float2.Value = 95.5f + 0.011f * (1-phantom.transform.GetAbsScaleX()) * 100;
                 }),
             new("",
                 "G Thunk",
                 typeof(FloatClamp),
                 delegate(FsmStateAction action, PatchStuff param)
                 {
-                    GameObject enemy = param.Obj;
+                    GameObject phantom = param.Obj;
                     FloatClamp fc = (FloatClamp)action;
 
-                    fc.minValue.Value = 73.5f - 0.011f * (1-enemy.transform.GetAbsScaleX()) * 100;
-                    fc.maxValue.Value = 95.5f + 0.011f * (1-enemy.transform.GetAbsScaleX()) * 100;
+                    fc.minValue.Value = 73.5f - 0.011f * (1-phantom.transform.GetAbsScaleX()) * 100;
+                    fc.maxValue.Value = 95.5f + 0.011f * (1-phantom.transform.GetAbsScaleX()) * 100;
+                }),
+            new("",
+                ["A Throw", "A Pull Wait"],
+                typeof(FloatCompare),
+                delegate(FsmStateAction action, PatchStuff param)
+                {
+                    GameObject phantom = param.Obj;
+                    FloatCompare fc = (FloatCompare)action;
+
+                    if(fc.float2.Value == 102.58f)
+                    {
+                        fc.float2.Value = 102.58f + 0.011f * (1-phantom.transform.GetAbsScaleX()) * 100;
+                    }
                 })
             ],
             fsmName: "Control"),
@@ -1396,11 +1459,6 @@ internal partial class Enemy_Size_Rando
 #endregion Sinner's Road & Mist
 
 #region Bilewater & Putrified Ducts
-        // TODO: Groal oddities
-        new StatePatch("Swamp Goomba",
-            "Init",
-            ShiftToBaseDelegate.CreateDelegate(skipRaycast: true),
-            fsmName: "Control"),
 
         new StatePatch(["Swamp Mosquito", "Swamp Mosquito Skinny"],
             "Wall Cling",
@@ -1448,7 +1506,8 @@ internal partial class Enemy_Size_Rando
                 fsm.FsmVariables.FindFsmFloat("Tele Max X").Value = teleMax.position.x;
                 fsm.FsmVariables.FindFsmFloat("X Pos Min").Value = boundsMin.position.x;
                 fsm.FsmVariables.FindFsmFloat("X Pos Max").Value = boundsMax.position.x;
-            }),
+            },
+            fsmName: "Control"),
 
         /*new StateActionPatch("Tendril",
             "State 2",
@@ -1841,10 +1900,7 @@ internal partial class Enemy_Size_Rando
                     {
                         newActionArray[j++] = new ShiftVar()
                         {
-                            gameObject = new()
-                            {
-                                GameObject = param.Obj
-                            },
+                            gameObject = new(),
                             variableName = "Target Pos",
                             angleName = "Angle"
                         };
@@ -1857,7 +1913,7 @@ internal partial class Enemy_Size_Rando
 
         new StatePatch("Song Automaton Goomba",
             "Init",
-            ShiftToBaseDelegate.CreateDelegate(magicNumber: -0.02f),
+            ShiftToBaseDelegate.CreateDelegate(magicNumber: -0.02f, skipRaycast: true),
             fsmName: "Control"),
 
         new StateActionPatch("Song Automaton Goomba",
@@ -1870,15 +1926,13 @@ internal partial class Enemy_Size_Rando
         new StateActionPatch(["Song Automaton 01", "Song Automaton 02", "Song Automaton Goomba"],
             ["Do Step S", "Do Step F", "Stepped"],
             typeof(RayCast2dV2),
-            ScaleValueDelegate.CreateDelegate(new(ScaleValueSetting.TargetType.RayCast2dV2, new(DelegateValueTarget.AxisDirections.y)){
-                        ScaleWithObject = false}),
+            ScaleValueDelegate.CreateDelegate(new(ScaleValueSetting.TargetType.RayCast2dV2, new(DelegateValueTarget.AxisDirections.y))),
             fsmName: "Walk"),
 
         new StateActionPatch("Song Automaton Shield",
             ["Do Step S", "Do Step F", "Stepped"],
             typeof(RayCast2dV2),
-            ScaleValueDelegate.CreateDelegate(new(ScaleValueSetting.TargetType.RayCast2dV2, new(DelegateValueTarget.AxisDirections.y)){
-                        ScaleWithObject = false}),
+            ScaleValueDelegate.CreateDelegate(new(ScaleValueSetting.TargetType.RayCast2dV2, new(DelegateValueTarget.AxisDirections.y))),
             fsmName: "Automaton Walk"),
 
         new StatePatchSet(["Dancer A", "Dancer B"],
@@ -1902,10 +1956,7 @@ internal partial class Enemy_Size_Rando
 
                     ShiftVar shift = new()
                     {
-                        gameObject = new()
-                        {
-                            GameObject = param.Obj
-                        },
+                        gameObject = new(),
                         variableName = variableName,
                         magicNumber = -0.03189f,
                         shiftValues = [false, true, false]
@@ -1944,10 +1995,7 @@ internal partial class Enemy_Size_Rando
 
                     FsmStateAction shift = new ShiftPosToBase
                     {
-                        gameObject = new()
-                        {
-                            GameObject = enemy
-                        },
+                        gameObject = new(),
                         backupSize = backupSize,
                         magicNumber = -0.03189f,
                         originalScale = originalScale,
@@ -2126,6 +2174,12 @@ internal partial class Enemy_Size_Rando
             },
             fsmName: "Control"),
 
+        new StateActionPatch("Song Scholar Acolyte",
+            ["Wait For Ground", "Wall", "Flutter", "Leap Air", "Flutter Down", "Dive"],
+            typeof(RayCast2dV2),
+            ScaleValueDelegate.CreateDelegate(new(ScaleValueSetting.TargetType.RayCast2dV2, new(DelegateValueTarget.AxisDirections.x))),
+            fsmName: "Control"),
+
         new StatePatch("Song Scholar Acolyte",
             "State",
             delegate(FsmState state, PatchStuff param)
@@ -2142,10 +2196,7 @@ internal partial class Enemy_Size_Rando
 
                 ShiftPosToBaseSwitch? shift = new ShiftPosToBaseSwitch
                 {
-                    gameObject = new()
-                    {
-                        GameObject = enemy
-                    },
+                    gameObject = new(),
                     switchString = clip,
                     originalScale = originalScale,
                     options = new()
@@ -2190,10 +2241,7 @@ internal partial class Enemy_Size_Rando
                 float magicNumber = -0.03f;
                 ShiftVar shiftFloorY = new()
                 {
-                    gameObject = new()
-                    {
-                        GameObject = param.Obj
-                    },
+                    gameObject = new(),
                     variableName = "Floor Y",
                     magicNumber = magicNumber,
                     callOnce = true
@@ -2260,10 +2308,7 @@ internal partial class Enemy_Size_Rando
                 {
                     SetVelocity2d setVelocity = new()
                     {
-                        gameObject = new()
-                        {
-                            GameObject = param.Obj
-                        },
+                        gameObject = new(),
                         x = 0,
                         y = 0,
                         vector = Vector2.zero,
@@ -2278,10 +2323,7 @@ internal partial class Enemy_Size_Rando
                 {
                     ShiftVar shift = new()
                     {
-                        gameObject = new()
-                        {
-                            GameObject = param.Obj
-                        },
+                        gameObject = new(),
                         variableName = "Safe Y"
                     };
 
@@ -2377,7 +2419,7 @@ internal partial class Enemy_Size_Rando
 #region Abyss
         new StatePatch("Abyss Crawler",
             "Check",
-            ShiftToBaseDelegate.CreateDelegate(),
+            ShiftToBaseDelegate.CreateDelegate(skipRaycast: true),
             fsmName: "Fall"),
 
         new FSMPatch("Gloomfly Cocoon S",
@@ -2449,7 +2491,7 @@ internal partial class Enemy_Size_Rando
             },
             fsmName: "Control"),
 
-        new FSMPatch("Lost Lace Boss", delegate(PlayMakerFSM fsm, PatchStuff param) // TODO: Verify recovery
+        new FSMPatch("Lost Lace Boss", delegate(PlayMakerFSM fsm, PatchStuff param)
                 {
                     Transform intro = param.Obj.transform.parent.Find("Lost_Lace_appear_emerge");
                     intro.localScale = intro.localScale.MultiplyElements(param.Obj.transform.GetAbsScale());
@@ -2565,51 +2607,40 @@ internal partial class Enemy_Size_Rando
     /// <summary>Dictionary containing various enemy non-FSM patches</summary>
     private static readonly List<IObjectPatch> enemyObjectPatches =
     [
-        new ObjectPatch("First Weaver",
-            delegate(GameObject patchTarget, PatchStuff param)
-        {
-            if(param.SceneName is not "Slab_10b") return;
 
-            Transform npc = patchTarget.transform.parent.Find("Shrine First Weaver NPC");
+#region Many Places
+#endregion Many Places
 
-            npc.transform.localScale = patchTarget.transform.localScale;
+#region Weavenests
+#endregion Weavenests
 
-            npc.transform.SetPositionY(ShiftPosToBase.ShiftN(npc.transform.GetPositionY(), patchTarget.transform.GetAbsScaleY(), -0.0125f));
-        }),
+#region Moss Grotto & Mosshome
+#endregion Moss Grotto & Mosshome
 
-        new ObjectPatch("Garmond Fighter",
+#region Bone Bottom & Marrow
+        new ObjectPatch("Bone Crawler", // One has a bad constrain position, fixed by increasing range and setting Crawler's rayDownFrontPadding higher
             delegate(GameObject patchTarget, PatchStuff param)
             {
-                var introCol = patchTarget.transform.Find("Citadel Library NPC")?.gameObject.GetComponent<BoxCollider2D>();
-                var defeatedCol = patchTarget.transform.Find("Defeated NPC")?.gameObject.GetComponent<BoxCollider2D>();
-
-                if(introCol == null || defeatedCol == null) return;
-
-                introCol.size *=  Vector2.one / patchTarget.transform.GetAbsScale();
-                defeatedCol.size *=  Vector2.one / patchTarget.transform.GetAbsScale();
-
-                var body = patchTarget.GetComponent<Rigidbody2D>();
-
-                if(body == null) return;
-
-                body.collisionDetectionMode = CollisionDetectionMode2D.Continuous; // fix falling through ground?
+                if(param.SceneName is "Bone_10" && patchTarget.name is "Bone Crawler (4)"){
+                    ConstrainPatchDelegate.CreateDelegate(new(){xMin = 25f, xMax = 45f }, ["Bone_10"])(patchTarget, param);
+                    CuteRandoCore.TraverseCreator(patchTarget.GetComponent<Crawler>(), "rayDownFrontPadding").SetValue(3f);
+                }
             }),
 
-        new ObjectPatch("Lost Lace Boss", ConstrainPatchDelegate.CreateDelegate(new ConstrainDirections
-                {
-                    yMin = -0.0139f, yMinShiftToBase = true,
-                    xMax = 0.004f, xMaxShiftToBase = true,
-                    xMin = -0.004f, xMinShiftToBase = true
-                }, ["Abyss_Cocoon"])),
+#endregion Bone Bottom & Marrow
 
-        new ObjectPatch("Mapper Spar NPC",
-            ConstrainPatchDelegate.CreateDelegate(new(){yMin = 3f},["Greymoor_08_mapper"])),
+#region Wormways
+#endregion Wormways
 
-        new ObjectPatch("Bone Hunter",
-            ConstrainPatchDelegate.CreateDelegate(new(){yMin = 18.385f}, ["Memory_Ant_Queen"])),
-
+#region Deep Docks
         new ObjectPatch("Lace Boss1",
             ConstrainPatchDelegate.CreateDelegate(new(){yMin = 6.38f}, ["Bone_East_12"])),
+
+#endregion Deep Docks
+
+#region Hunters March & Far Fields
+        new ObjectPatch("Bone Hunter",
+            ConstrainPatchDelegate.CreateDelegate(new(){yMin = 18.385f}, ["Memory_Ant_Queen"])),
 
         new ObjectPatch("Bone Flyer Giant", // fix arena bounds
             ConstrainPatchDelegate.CreateDelegate(new(){xMin = 39f, xMax=66f}, ["Ant_19"])),
@@ -2622,50 +2653,17 @@ internal partial class Enemy_Size_Rando
                     yMin = -0.02987f, yMinShiftToBase = true
                 }, ["Memory_Ant_Queen"])),
 
-        new ObjectPatchSet("Seth",
-            [new("",ConstrainPatchDelegate.CreateDelegate(new(){yMin = -0.0115f, yMinShiftToBase = true}, ["Shellwood_22"])),
-            new("",
-                delegate(GameObject seth, PatchStuff param)
-                {
-                    BoxCollider2D aboveRange = seth.transform.Find("Above Range").GetComponent<BoxCollider2D>();
-                    BoxCollider2D sethCollider = seth.GetComponent<BoxCollider2D>();
-                    float sethHeight = sethCollider.size.y * seth.transform.GetAbsScaleY();
-                    if(seth.transform.GetAbsScaleY() < 1f)
-                    {
-                        aboveRange.size = aboveRange.size with {y = aboveRange.size.y + (sethCollider.size.y - sethHeight) / 4 };
-                        aboveRange.offset = aboveRange.offset with {y = aboveRange.offset.y - (sethCollider.size.y - sethHeight) / 4 };
-                    }
-                })
-            ]),
+         new ObjectPatch("Fields Flock Flyer", // Drop Flock Flyers to ground
+            delegate(GameObject patchTarget, PatchStuff param)
+            {
+                ShiftPosToBase.Shift(patchTarget, Vector2.one, skipRaycast: true);
+            }),
 
-        new ObjectPatchSet("Phantom",
-            [
-            new("",ConstrainPatchDelegate.CreateDelegate(new(){yMin = 103f },["Organ_01"])),
-            new("",
-                delegate(GameObject patchTarget, PatchStuff param)
-                {
-                    // Dragoon Damager Height
-                    var dragoonDamager = patchTarget.transform.Find("Dragoon Down/Dragoon Down Damager");
-                    var dragoonDamagerCollider = dragoonDamager?.GetComponent<BoxCollider2D>();
+#endregion Hunters March & Far Fields
 
-                    if(dragoonDamagerCollider != null)
-                    {
-                        var yScale = patchTarget.transform.GetAbsScaleY();
-
-                        dragoonDamager.SetScaleY(1/yScale);
-                        AdjustChildPosition(dragoonDamager.GetPositionY(), dragoonDamagerCollider.offset.y, yScale);
-                    }
-
-                    // BG Phantom
-                    Transform organPhantom = patchTarget.transform.parent.Find("Organ Phantom");
-
-                    organPhantom.localScale = patchTarget.transform.GetAbsScale();
-                    organPhantom.position = organPhantom.position with { y = ShiftPosToBase.ShiftN(organPhantom.position.y, Math.Abs(organPhantom.GetScaleY()), -0.0082f) };
-                })
-            ]),
-
-        new ObjectPatch("Last Judge",
-            ConstrainPatchDelegate.CreateDelegate(new(){yMin = -0.042f, yMinShiftToBase = true}, ["Coral_Judge_Arena"])),
+#region Greymoor & Wisp Thicket
+        new ObjectPatch("Mapper Spar NPC",
+            ConstrainPatchDelegate.CreateDelegate(new(){yMin = 3f},["Greymoor_08_mapper"])),
 
         new ObjectPatchSet("Farmer Centipede", // Fix emerge point
             [new("",ConstrainPatchDelegate.CreateDelegate(new(){yMin = 10.5f}, ["Greymoor_04"])),
@@ -2681,6 +2679,9 @@ internal partial class Enemy_Size_Rando
                     digEmerge.transform.localPosition = digEmerge.transform.localPosition with { y = digEmerge.transform.localPosition.y * scaleY };
                 })
         ]),
+
+        new ObjectPatch("Farmer Scissors",
+            ConstrainPatchDelegate.CreateDelegate(new(){yMin = 31.5f, yMax = 47f}, ["Greymoor_20c"])),
 
         new ObjectPatch(["Crowman Juror", "Crowman Dagger Juror", "Crowman Juror Tiny"], // Fix height constrain
             delegate(GameObject patchTarget, PatchStuff param)
@@ -2711,6 +2712,28 @@ internal partial class Enemy_Size_Rando
                 constrain.yMin = 20f + (height * patchTarget.transform.GetAbsScaleY()) / 2;
             }),
 
+#endregion Greymoor & Wisp Thicket
+
+#region Bellways
+#endregion Bellways
+
+#region Shellwood
+        new ObjectPatchSet("Seth",
+            [new("",ConstrainPatchDelegate.CreateDelegate(new(){yMin = -0.0115f, yMinShiftToBase = true}, ["Shellwood_22"])),
+            new("",
+                delegate(GameObject seth, PatchStuff param)
+                {
+                    BoxCollider2D aboveRange = seth.transform.Find("Above Range").GetComponent<BoxCollider2D>();
+                    BoxCollider2D sethCollider = seth.GetComponent<BoxCollider2D>();
+                    float sethHeight = sethCollider.size.y * seth.transform.GetAbsScaleY();
+                    if(seth.transform.GetAbsScaleY() < 1f)
+                    {
+                        aboveRange.size = aboveRange.size with {y = aboveRange.size.y + (sethCollider.size.y - sethHeight) / 4 };
+                        aboveRange.offset = aboveRange.offset with {y = aboveRange.offset.y - (sethCollider.size.y - sethHeight) / 4 };
+                    }
+                })
+            ]),
+
         new ObjectPatch("Pond Skater", // Fix skate height
             delegate(GameObject patchTarget, PatchStuff param)
             {
@@ -2729,14 +2752,49 @@ internal partial class Enemy_Size_Rando
                 };
             }),
 
-        new ObjectPatch("Bone Crawler", // One has a bad constrain position, fixed by increasing range and setting Crawler's rayDownFrontPadding higher
-            delegate(GameObject patchTarget, PatchStuff param)
-            {
-                if(param.SceneName is "Bone_10" && patchTarget.name is "Bone Crawler (4)"){
-                    ConstrainPatchDelegate.CreateDelegate(new(){xMin = 25f, xMax = 45f }, ["Bone_10"])(patchTarget, param);
-                    CuteRandoCore.TraverseCreator(patchTarget.GetComponent<Crawler>(), "rayDownFrontPadding").SetValue(3f);
-                }
-            }),
+#endregion Shellwood
+
+#region Blasted Steps
+        new ObjectPatch("Last Judge",
+            ConstrainPatchDelegate.CreateDelegate(new(){yMin = -0.042f, yMinShiftToBase = true}, ["Coral_Judge_Arena"])),
+
+#endregion Blasted Steps
+
+#region Sands of Karak & Coral Tower
+#endregion Sands of Karak & Coral Tower
+
+#region Sinner's Road & Mist
+        new ObjectPatchSet("Phantom",
+            [
+            new("",ConstrainPatchDelegate.CreateDelegate(new(){yMin = 103f },["Organ_01"])),
+            new("",
+                delegate(GameObject patchTarget, PatchStuff param)
+                {
+                    // Dragoon Damager Height
+                    var dragoonDamager = patchTarget.transform.Find("Dragoon Down/Dragoon Down Damager");
+                    var dragoonDamagerCollider = dragoonDamager?.GetComponent<BoxCollider2D>();
+
+                    if(dragoonDamagerCollider != null)
+                    {
+                        var yScale = patchTarget.transform.GetAbsScaleY();
+
+                        dragoonDamager.SetScaleY(1/yScale);
+                        AdjustChildPosition(dragoonDamager.GetPositionY(), dragoonDamagerCollider.offset.y, yScale);
+                    }
+
+                    // BG Phantom
+                    Transform organPhantom = patchTarget.transform.parent.Find("Organ Phantom");
+
+                    organPhantom.localScale = patchTarget.transform.GetAbsScale();
+                    organPhantom.position = organPhantom.position with { y = ShiftPosToBase.ShiftN(organPhantom.position.y, Math.Abs(organPhantom.GetScaleY()), -0.0082f) };
+                })
+            ]),
+
+#endregion Sinner's Road & Mist
+
+#region Bilewater & Putrified Ducts
+        new ObjectPatch("Swamp Shaman",
+            ConstrainPatchDelegate.CreateDelegate(new(){yMin = -0.0195f, yMinShiftToBase = true}, ["Shadow_18"])),
 
         new ObjectPatch("Swamp Goomba", // TC plz...
             delegate (GameObject patchTarget, PatchStuff param)
@@ -2755,25 +2813,6 @@ internal partial class Enemy_Size_Rando
                 }
             }),
 
-        new ObjectPatch("Fields Flock Flyer", // Drop Flock Flyers to ground
-            delegate(GameObject patchTarget, PatchStuff param)
-            {
-                ShiftPosToBase.Shift(patchTarget, Vector2.one, skipRaycast: true);
-            }),
-
-        new ObjectPatch("Hornet Dragonfly", // Fix them from dunking themselves
-            delegate(GameObject patchTarget, PatchStuff param)
-            {
-                var waterRegions = patchTarget.scene.GetRootGameObjects().Where(go => go.name.StartsWith("Surface Water Region")).ToArray();
-                var spikeRegions = patchTarget.scene.GetRootGameObjects().Where(go => go.name.StartsWith("Spike Collider")).ToArray();
-                var nodes = patchTarget.transform.Find("Nodes");
-                var patchTargetBox = patchTarget.GetComponent<BoxCollider2D>();
-
-                if(nodes == null || patchTargetBox == null) return;
-
-                NearNudge.CheckRegions(nodes.GetChildren(), [patchTargetBox], spikeRegions.AddRangeToArray(waterRegions), new Vector2(0f, 1.5f));
-            }),
-
         new ObjectPatch("Swamp Drifter", // Drifter to Dragonfly: Same lmao
             delegate(GameObject patchTarget, PatchStuff param)
             {
@@ -2787,6 +2826,89 @@ internal partial class Enemy_Size_Rando
 
                 NearNudge.CheckRegions([rangeTop, rangeBot], patchTargetBoxes, spikeRegions.AddRangeToArray(waterRegions), new Vector2(0f, 1.5f));
             }),
+
+#endregion Bilewater & Putrified Ducts
+
+#region Slab
+        new ObjectPatch("First Weaver",
+            delegate(GameObject patchTarget, PatchStuff param)
+        {
+            if(param.SceneName is not "Slab_10b") return;
+
+            Transform npc = patchTarget.transform.parent.Find("Shrine First Weaver NPC");
+
+            npc.transform.localScale = patchTarget.transform.localScale;
+
+            npc.transform.SetPositionY(ShiftPosToBase.ShiftN(npc.transform.GetPositionY(), patchTarget.transform.GetAbsScaleY(), -0.0125f));
+        }),
+
+#endregion Slab
+
+#region Mt Fay
+#endregion Mt Fay
+
+#region Citadel
+
+#region Cradle
+#endregion Cradle
+
+#region High Halls
+#endregion High Halls
+
+#region Cogwork Core
+#endregion Cogwork Core
+
+#region Library
+        new ObjectPatch("Garmond Fighter",
+            delegate(GameObject patchTarget, PatchStuff param)
+            {
+                var introCol = patchTarget.transform.Find("Citadel Library NPC")?.gameObject.GetComponent<BoxCollider2D>();
+                var defeatedCol = patchTarget.transform.Find("Defeated NPC")?.gameObject.GetComponent<BoxCollider2D>();
+
+                if(introCol == null || defeatedCol == null) return;
+
+                introCol.size *=  Vector2.one / patchTarget.transform.GetAbsScale();
+                defeatedCol.size *=  Vector2.one / patchTarget.transform.GetAbsScale();
+
+                var body = patchTarget.GetComponent<Rigidbody2D>();
+
+                if(body == null) return;
+
+                body.collisionDetectionMode = CollisionDetectionMode2D.Continuous; // fix falling through ground?
+            }),
+
+#endregion Library
+
+#endregion Citadel
+
+#region Underworks
+#endregion Underworks
+
+#region Abyss
+        new ObjectPatch("Lost Lace Boss", ConstrainPatchDelegate.CreateDelegate(new ConstrainDirections
+                {
+                    yMin = -0.0139f, yMinShiftToBase = true,
+                    xMax = 0.004f, xMaxShiftToBase = true,
+                    xMin = -0.004f, xMinShiftToBase = true
+                }, ["Abyss_Cocoon"])),
+
+#endregion Abyss
+
+#region Verdania
+        new ObjectPatch("Hornet Dragonfly", // Fix them from dunking themselves
+            delegate(GameObject patchTarget, PatchStuff param)
+            {
+                var waterRegions = patchTarget.scene.GetRootGameObjects().Where(go => go.name.StartsWith("Surface Water Region")).ToArray();
+                var spikeRegions = patchTarget.scene.GetRootGameObjects().Where(go => go.name.StartsWith("Spike Collider")).ToArray();
+                var nodes = patchTarget.transform.Find("Nodes");
+                var patchTargetBox = patchTarget.GetComponent<BoxCollider2D>();
+
+                if(nodes == null || patchTargetBox == null) return;
+
+                NearNudge.CheckRegions(nodes.GetChildren(), [patchTargetBox], spikeRegions.AddRangeToArray(waterRegions), new Vector2(0f, 1.5f));
+            }),
+#endregion Verdania
+
     ];
 
     private static readonly List<ISceneObjectPatch> sceneObjectPatches =

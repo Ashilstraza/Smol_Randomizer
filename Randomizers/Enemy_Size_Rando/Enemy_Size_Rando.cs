@@ -580,7 +580,8 @@ internal partial class Enemy_Size_Rando : Rando_Base
         new(){Name = "Throw HopB Range", ShiftY = true, ReverseY = true},
         new(){Name = "Throw HopF Range", ShiftY = true, ReverseY = true},
         new(){Name = "ReBattle Range", IgnoreY = true},
-        new(){Name = "Cut Down Check", MagicNumber = -0.044f},
+        new(){Name = "Ray Point", ParentName = "Song Automaton Goomba", IgnoreY = false, IgnoreX = true },
+        new(){Name = "Ray Point G", ParentName = "Song Automaton Goomba", IgnoreY = false, IgnoreX = true },
     };
 
     /// <summary>
@@ -609,7 +610,7 @@ internal partial class Enemy_Size_Rando : Rando_Base
         "Suck Zone", // Groal
         "Suck Effect", // Groal
         "sand_burst_effect_out",
-        "Cut Down Check"
+        "Cut Down Check",
         //"Tendril",
         ];
 
@@ -638,16 +639,7 @@ internal partial class Enemy_Size_Rando : Rando_Base
 
             CuteRandoCore.DebugLog($"Patching {child.name} for {parent.name} in scene {parent.scene.name}", DebugLogOptions.Info);
 
-            bool reverseX = false;
-            bool reverseY = false;
-            bool alternateNullColliderScale = false;
             bool ignoreX = false;
-            bool shiftX = false;
-            bool shiftY = false;
-            float magicNumber = 0f;
-            bool noScale = false;
-            bool onlyXScale = false;
-            bool onlyYScale = false;
 
             if (child.name.Equals("Tendril"))
             {
@@ -667,17 +659,8 @@ internal partial class Enemy_Size_Rando : Rando_Base
                                                         });
             if (adjustOptions != null)
             {
-                reverseX = adjustOptions.ReverseX;
-                reverseY = adjustOptions.ReverseY;
-                alternateNullColliderScale = adjustOptions.AlternateNullColliderScale;
                 ignoreX = adjustOptions.IgnoreX;
                 ignoreY = adjustOptions.IgnoreY;
-                shiftX = adjustOptions.ShiftX;
-                shiftY = adjustOptions.ShiftY;
-                magicNumber = adjustOptions.MagicNumber;
-                noScale = adjustOptions.NoScale;
-                onlyXScale = adjustOptions.OnlyScaleX;
-                onlyYScale = adjustOptions.OnlyScaleY;
 
                 float rotation = parent.transform.rotation.eulerAngles.z;
                 if ((rotation > 45 && rotation < 135) || (rotation > 225 && rotation < 315))
@@ -689,6 +672,8 @@ internal partial class Enemy_Size_Rando : Rando_Base
                     }
                 }
             }
+            else
+                adjustOptions = new();
 
             Vector2 parentScale = parent.transform.localScale;
             float parentRotation = Mathf.Deg2Rad * parent.transform.rotation.eulerAngles.z;
@@ -702,23 +687,23 @@ internal partial class Enemy_Size_Rando : Rando_Base
             if (resizing)
                 child.localScale = child.localScale.DivideElements(child.GetAbsScale());
 
-            if (!noScale)
-                child.localScale = new(onlyYScale ?
+            if (!adjustOptions.NoScale)
+                child.localScale = new(adjustOptions.OnlyScaleY ?
                                             child.localScale.x
                                             : (child.lossyScale.x.Abs() * (negX ? -1 : 1)) / (parentScale.x * parentScale.x),
-                                        onlyXScale ?
+                                        adjustOptions.OnlyScaleX ?
                                             child.localScale.y
                                             : (child.lossyScale.y.Abs() * (negY ? -1 : 1)) / (parentScale.y * parentScale.y));
 
             if (childCollider == null)
             {
-                if (magicNumber != 0f)
+                if (adjustOptions.MagicNumber != 0f)
                 {
-                    float newX = !ignoreX ? ShiftPosToBase.ShiftN(child.localPosition.x, parentScale.x.Abs(), magicNumber, Mathf.Sin(parentRotation)) : child.localPosition.x;
-                    float newY = !ignoreY ? ShiftPosToBase.ShiftN(child.localPosition.y, parentScale.y.Abs(), magicNumber, Mathf.Cos(parentRotation)) : child.localPosition.y;
+                    float newX = !ignoreX ? ShiftPosToBase.ShiftN(child.localPosition.x, parentScale.x.Abs(), adjustOptions.MagicNumber, Mathf.Sin(parentRotation)) : child.localPosition.x;
+                    float newY = !ignoreY ? ShiftPosToBase.ShiftN(child.localPosition.y, parentScale.y.Abs(), adjustOptions.MagicNumber, Mathf.Cos(parentRotation)) : child.localPosition.y;
                     child.localPosition = new(newX, newY);
                 }
-                else if (!alternateNullColliderScale)
+                else if (!adjustOptions.AlternateNullColliderScale)
                 {
                     var newPos = (child.position - parent.transform.position).MultiplyElements(child.GetAbsScale()) + parent.transform.position;
                     child.position = new Vector2(ignoreX ? child.position.x : newPos.x, ignoreY ? child.position.y : newPos.y);
@@ -734,10 +719,10 @@ internal partial class Enemy_Size_Rando : Rando_Base
                 return;
             }
 
-            if (shiftX || shiftY)
+            if (adjustOptions.ShiftX || adjustOptions.ShiftY)
             {
-                float newX = shiftX ? ShiftChildPosition(childLocalPosition.x, child.GetScaleX().Abs(), childCollider.bounds.extents.x / 2, childCollider.offset.x, Mathf.Sin(parentRotation), reverseX) : childLocalPosition.x;
-                float newY = shiftY ? ShiftChildPosition(childLocalPosition.y, child.GetScaleY().Abs(), childCollider.bounds.extents.y / 2, childCollider.offset.y, Mathf.Cos(parentRotation), reverseY) : childLocalPosition.y;
+                float newX = adjustOptions.ShiftX ? ShiftChildPosition(childLocalPosition.x, child.GetScaleX().Abs(), childCollider.bounds.extents.x / 2, childCollider.offset.x, Mathf.Sin(parentRotation), adjustOptions.ReverseX) : childLocalPosition.x;
+                float newY = adjustOptions.ShiftY ? ShiftChildPosition(childLocalPosition.y, child.GetScaleY().Abs(), childCollider.bounds.extents.y / 2, childCollider.offset.y, Mathf.Cos(parentRotation), adjustOptions.ReverseY) : childLocalPosition.y;
                 child.localPosition = new(newX, newY);
                 return;
             }
@@ -765,8 +750,9 @@ internal partial class Enemy_Size_Rando : Rando_Base
         var botCollider = tendril.transform.Find("Tendril Collider Bottom");
         if (botCollider == null)
             return;
+#if TESTING
         DebugDrawing.Primitives.Circle(botCollider.position, 0.1f, color: Color.blue, duration: 10f);
-
+#endif
         var absParentScale = parent.transform.GetAbsScaleY();
         var newScale = absParentScale / (absParentScale * absParentScale);
         var collider = tendril.GetComponent<BoxCollider2D>();
@@ -779,7 +765,9 @@ internal partial class Enemy_Size_Rando : Rando_Base
         collider.size = size * absParentScale;
         attackDetectorFSM.FsmVariables.GetFsmVector2("Box Size").Value = collider.size;
         attackDetectorFSM.FsmVariables.GetFsmVector2("Box Offset").Value = collider.offset;
+#if TESTING
         DebugDrawing.Primitives.Circle(botCollider.position, 0.1f, color: Color.red, duration: 10f);
+#endif
     }
 
     /// <summary>Calculates a new position for a child element, scaling around its origin</summary>
@@ -1008,7 +996,7 @@ internal partial class Enemy_Size_Rando : Rando_Base
     private ConfigEntry<FloatRange> enemySizePercentRange;
 
     /// <summary>Default choice for enemy size randomizer</summary>
-    public static readonly FloatRange defaultEnemySizePercentRange = new(0.35f, 1.6f);
+    public static readonly FloatRange defaultEnemySizePercentRange = new(0.45f, 1.6f);
 
     /// <summary>Randomize the size of boss enemies</summary>
     public FloatRange BossSizePercentRange
@@ -1021,7 +1009,7 @@ internal partial class Enemy_Size_Rando : Rando_Base
     private ConfigEntry<FloatRange> bossSizePercentRange;
 
     /// <summary>Default choice for boss size randomizer</summary>
-    public static readonly FloatRange defaultBossSizePercentRange = new(0.85f, 1.25f);
+    public static readonly FloatRange defaultBossSizePercentRange = new(0.75f, 1.35f);
 
     /// <summary>Acceptable value range for the enemy sizes</summary>
     public static AcceptableRangeforFloatRange acceptableEnemySizeRange = new(0.25f, 2f);

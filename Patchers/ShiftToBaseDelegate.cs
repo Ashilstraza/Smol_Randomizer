@@ -94,18 +94,14 @@ public class ShiftToBaseDelegate
         bool overrideAdjusted = false,
         Vector3? forceStartPos = null)
     {
-        GameObject enemy = param.Obj;
-        HealthManager healthManager = enemy.GetComponent<HealthManager>();
+        HealthManager healthManager = param.Obj.GetComponent<HealthManager>();
         Vector3 originalScale = Vector3.one;
         if (healthManager != null && !Enemy_Size_Rando.Instance.currentEnemyHealthManagers.TryGetValue(healthManager, out originalScale))
             originalScale = Vector3.one;
 
         return new ShiftPosToBase
         {
-            gameObject = new()
-            {
-                GameObject = enemy
-            },
+            gameObject = new(),
             rotateAdjust = rotateAdjust,
             backupSize = backupSize ?? Vector2.zero,
             reverseX = reverseX,

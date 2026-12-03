@@ -46,6 +46,16 @@ public static class Settings
 
     /// <summary>Default choice for raycasting</summary>
     public static readonly bool defaultUseRaycastBasing = true;
+
+    public static int DebugLevel
+    {
+        get => debugLevel.Value;
+        internal set => debugLevel.Value = value;
+    }
+
+    private static ConfigEntry<int> debugLevel;
+
+    public static readonly int defaultDebugLevel = 2;
 #endif
 
     /// <summary>Enables the randomization of the various things</summary>
@@ -122,6 +132,13 @@ public static class Settings
             defaultValue: defaultUseRaycastBasing,
             configDescription: new ConfigDescription(
                 description: "Use Raycasting when rebasing enemies."));
+        debugLevel = config.Bind(
+            section: "Testing",
+            key: "Debug Log Level",
+            defaultValue: defaultDebugLevel,
+            configDescription: new ConfigDescription(
+                description: "Debug Log Level",
+                acceptableValues: new AcceptableRangeforIntRange(0, 4)));
 #endif
         enableRandomizer.SettingChanged += CuteRandoCore.UpdateSettings;
         enabledRandomizerColors.SettingChanged += SettingMenu.OnEnabledRandomizerColorChanged;

@@ -17,14 +17,13 @@ public class ShiftVarDelegate
     {
         return delegate (FsmState state, PatchStuff param)
         {
-            GameObject enemy = param.Obj;
             FsmStateAction[] newActions = new FsmStateAction[shiftVarSettings.Length];
 
             for (int i = 0; i < shiftVarSettings.Length; i++)
             {
                 newActions[i] = new ShiftVar()
                 {
-                    gameObject = new() { GameObject = enemy },
+                    gameObject = new(),
                     variableName = shiftVarSettings[i].VariableName,
                     magicNumber = shiftVarSettings[i].MagicNumber,
                     callOnce = shiftVarSettings[i].CallOnce,

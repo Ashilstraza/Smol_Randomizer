@@ -164,11 +164,14 @@ internal class Enemy_Currency_Rando : Rando_Base
 
         if (RosaryRandomizerType != RandomizeByRangeTypes.Disabled)
         {
-            RandomizeGeo(enemy, out RandomizedGeoSet geoSet);
+            RandomizeGeo(enemy, out RandomizedGeoSet? geoSet);
 
-            CuteRandoCore.TraverseCreator(enemy, "smallGeoDrops").SetValue(geoSet.SmallGeo);
-            CuteRandoCore.TraverseCreator(enemy, "mediumGeoDrops").SetValue(geoSet.MediumGeo);
-            CuteRandoCore.TraverseCreator(enemy, "largeGeoDrops").SetValue(geoSet.LargeGeo);
+            if (geoSet != null)
+            {
+                CuteRandoCore.TraverseCreator(enemy, "smallGeoDrops").SetValue(geoSet.SmallGeo);
+                CuteRandoCore.TraverseCreator(enemy, "mediumGeoDrops").SetValue(geoSet.MediumGeo);
+                CuteRandoCore.TraverseCreator(enemy, "largeGeoDrops").SetValue(geoSet.LargeGeo);
+            }
         }
 
         if (ShardRandomizerType != RandomizeByRangeTypes.Disabled)
@@ -185,6 +188,9 @@ internal class Enemy_Currency_Rando : Rando_Base
         Traverse shellShardDropTraverse = CuteRandoCore.TraverseCreator(enemy, "shellShardDrops");
         int initialShellShardDrops = (int)shellShardDropTraverse.GetValue();
 
+        if (initialShellShardDrops == 0 && !ForceDrops)
+            return;
+
         int shards;
         string name = CuteRandoCore.CullName(enemy.name);
 
@@ -197,9 +203,7 @@ internal class Enemy_Currency_Rando : Rando_Base
                     enemyShards[name] = shards;
                 }
 
-                shellShardDropTraverse.SetValue(shards);
-
-                return;
+                break;
 
             case RandomizerConsistencyA.Scene:
 
@@ -217,17 +221,17 @@ internal class Enemy_Currency_Rando : Rando_Base
                     }
                 }
 
-                shellShardDropTraverse.SetValue(shards);
-
-                return;
+                break;
 
             case RandomizerConsistencyA.None:
-                shellShardDropTraverse.SetValue(GetRandoTypeShards(initialShellShardDrops));
-                return;
+                shards = GetRandoTypeShards(initialShellShardDrops);
+                break;
 
             default:
                 throw new NotImplementedException();
         }
+
+        shellShardDropTraverse.SetValue(shards);
 
         // Helper to randomize shards
         int GetRandoTypeShards(int shellShardDrops, int seed = int.MinValue)
@@ -248,16 +252,22 @@ internal class Enemy_Currency_Rando : Rando_Base
     /// <summary>Randomizes rosaries based on consistancy settings, followed by randomizer type</summary>
     /// <inheritdoc cref="RandomizeShards" />
     /// <param name="geoSet">The geoSet of the enemy we are randomizing</param>
-    private void RandomizeGeo(HealthManager enemy, out RandomizedGeoSet geoSet)
+    private void RandomizeGeo(HealthManager enemy, out RandomizedGeoSet? geoSet)
     {
+        if (!HasGeoDrops() && !ForceDrops)
+        {
+            geoSet = null;
+            return;
+        }
+
         string name = CuteRandoCore.CullName(enemy.name);
 
         switch (RandomizerConsistency)
         {
             case RandomizerConsistencyA.EnemyType:
-                if (!enemyGeoSets.TryGetValue(name, out geoSet))
+                if (!enemyGeoSets.TryGetValue(name, out geoSet) || geoSet.DefaultValues)
                 {
-                    geoSet = GetRandoTypeGeo(enemy, CuteRandoCore.RNGSeed(name));
+                    geoSet = GetRandoTypeGeo(CuteRandoCore.RNGSeed(name));
                     enemyGeoSets[name] = geoSet;
                 }
 
@@ -268,14 +278,14 @@ internal class Enemy_Currency_Rando : Rando_Base
 
                 if (!sceneGeoSets.TryGetValue(operatingScene, out Dictionary<string, RandomizedGeoSet> geoSets))
                 {
-                    geoSet = GetRandoTypeGeo(enemy, CuteRandoCore.RNGSeed(name + operatingScene));
+                    geoSet = GetRandoTypeGeo(CuteRandoCore.RNGSeed(name + operatingScene));
                     sceneGeoSets[operatingScene] = new() { { name, geoSet } };
                 }
                 else
                 {
-                    if (!geoSets.TryGetValue(name, out geoSet))
+                    if (!geoSets.TryGetValue(name, out geoSet) || geoSet.DefaultValues)
                     {
-                        geoSet = GetRandoTypeGeo(enemy, CuteRandoCore.RNGSeed(name + operatingScene));
+                        geoSet = GetRandoTypeGeo(CuteRandoCore.RNGSeed(name + operatingScene));
                         geoSets[name] = geoSet;
                     }
                 }
@@ -283,16 +293,19 @@ internal class Enemy_Currency_Rando : Rando_Base
                 break;
 
             case RandomizerConsistencyA.None:
-                geoSet = GetRandoTypeGeo(enemy);
+                geoSet = GetRandoTypeGeo();
                 break;
 
             default:
                 throw new NotImplementedException();
         }
 
-        RandomizedGeoSet GetRandoTypeGeo(HealthManager thing, int seed = int.MinValue)
+        RandomizedGeoSet GetRandoTypeGeo(int seed = int.MinValue)
         {
-            RandomizedGeoSet geoSet = new(thing);
+            RandomizedGeoSet geoSet = new(enemy);
+
+            if (!geoSet.HasGeoDrops() && !ForceDrops)
+                return geoSet;
 
             if (RosaryRandomizerType == RandomizeByRangeTypes.Percent)
                 geoSet.MultiplyGeo(CuteRandoCore.RandomFloat(RosaryPercentDropRange.AsTuple(), seed));
@@ -300,6 +313,16 @@ internal class Enemy_Currency_Rando : Rando_Base
                 geoSet.SetGeoQuantity(CuteRandoCore.RandomInt(RosaryValueDropRange.AsTuple(), seed));
 
             return geoSet;
+        }
+
+        bool HasGeoDrops()
+        {
+            if ((int)CuteRandoCore.TraverseCreator(enemy, "smallGeoDrops").GetValue() != 0 ||
+            (int)CuteRandoCore.TraverseCreator(enemy, "mediumGeoDrops").GetValue() != 0 ||
+            (int)CuteRandoCore.TraverseCreator(enemy, "largeGeoDrops").GetValue() != 0)
+                return true;
+            else
+                return false;
         }
     }
 
@@ -326,6 +349,14 @@ internal class Enemy_Currency_Rando : Rando_Base
 
     /// <summary>Default setting for how consistant the currency drops should be</summary>
     public const RandomizerConsistencyA defaultRandomizerConsistency = RandomizerConsistencyA.None;
+
+    public bool ForceDrops
+    {
+        get => forceDrops.Value;
+        internal set => forceDrops.Value = value;
+    }
+    private ConfigEntry<bool> forceDrops;
+    public const bool defaultForceDrops = false;
 
     /// <summary>Randomize quantity of rosaries dropped</summary>
     public RandomizeByRangeTypes RosaryRandomizerType
@@ -423,8 +454,19 @@ internal class Enemy_Currency_Rando : Rando_Base
                 description: "Setting for if the drops should be consistent per enemy or room.",
                 tags: new ConfigurationManagerAttributes
                 {
+                    Order = 7
+                }));
+        forceDrops = config.Bind(
+            section: RandomizerName,
+            key: "Force Drops",
+            defaultValue: defaultForceDrops,
+            configDescription: new ConfigDescription(
+                description: "Forces enemies who would normally not drop currency to do so.",
+                tags: new ConfigurationManagerAttributes
+                {
                     Order = 6
                 }));
+
         rosaryRandomizerType = config.Bind(
             section: RandomizerName,
             key: "Rosary Quantity",
@@ -596,6 +638,16 @@ internal record RandomizedGeoSet
     /// <summary>Large geo to drop</summary>
     public int LargeGeo { get; private set; }
 
+    /// <summary>
+    /// <see langword="true" /> if the geo is still the default value and not adjusted, <see langword="false" /> false
+    /// if it is not
+    /// </summary>
+    /// <remarks>
+    /// The geo quantity may still be the same as default, even if it is <see langword="false" />. This just means it
+    /// was adjusted to be the same value.
+    /// </remarks>
+    public bool DefaultValues { get; private set; } = true;
+
     [JsonConstructor]
     public RandomizedGeoSet(int SmallGeo = 0, int MediumGeo = 0, int LargeGeo = 0)
     {
@@ -613,6 +665,14 @@ internal record RandomizedGeoSet
     {
     }
 
+    public bool HasGeoDrops()
+    {
+        if (SmallGeo == 0 && MediumGeo == 0 && LargeGeo == 0)
+            return false;
+        else
+            return true;
+    }
+
     /// <summary>Multiplies the held geo amounts by a given <see langword="float" /></summary>
     /// <param name="multiplier">Amount to multiply by</param>
     public void MultiplyGeo(float multiplier)
@@ -620,6 +680,7 @@ internal record RandomizedGeoSet
         SmallGeo = (int)Math.Round(SmallGeo * multiplier);
         MediumGeo = (int)Math.Round(MediumGeo * multiplier);
         LargeGeo = (int)Math.Round(LargeGeo * multiplier);
+        DefaultValues = false;
     }
 
     /// <summary>
@@ -631,5 +692,6 @@ internal record RandomizedGeoSet
         LargeGeo = quantity / Enemy_Currency_Rando.largeGeoValue;
         MediumGeo = quantity % Enemy_Currency_Rando.largeGeoValue / Enemy_Currency_Rando.mediumGeoValue;
         SmallGeo = quantity % Enemy_Currency_Rando.largeGeoValue % Enemy_Currency_Rando.mediumGeoValue / Enemy_Currency_Rando.smallGeoValue;
+        DefaultValues = false;
     }
 }

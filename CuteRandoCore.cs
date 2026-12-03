@@ -661,7 +661,7 @@ public class CuteRandoCore : BaseUnityPlugin, IModMenuInterface, IModMenuCustomM
     #endregion Randomizer_Functions
 
     #region Helper_Functions
-    // TODO: Archi messing with randomizations?
+    // TODO: Archi messing with randomizations? Add hook to get Archi seed and use that
 
     /// <summary>Helper method for grabbing private variables</summary>
     /// <param name="type"> The private field's class.</param>
@@ -818,14 +818,22 @@ public class CuteRandoCore : BaseUnityPlugin, IModMenuInterface, IModMenuCustomM
         return false;
     }
 
-    /// <summary>Culls a <see langword="string" /> name to remove any trailing (X)</summary>
+    /// <summary>
+    /// Culls a <see langword="string" /> name to remove any trailing (X)
+    /// <para>
+    /// Additionally, it removes "[Enemy Rando]" from the begining of a name, allowing for Simple Enemy Rando enemies to
+    /// be seen proper
+    /// </para>
+    /// </summary>
     /// <param name="name">The name to cull</param>
     /// <returns>The culled name</returns>
-    public static string CullName(string name) // TODO: Cull Simple Enemy Rando info
+    public static string CullName(string name)
     {
         int cullIndex = name.IndexOf('(');
         if (cullIndex > 0)
             name = name[..cullIndex].TrimEnd();
+        if (name.Contains("[Enemy Rando] "))
+            name = name.Replace("[Enemy Rando] ", "");
 
         return name;
     }
@@ -839,6 +847,8 @@ public class CuteRandoCore : BaseUnityPlugin, IModMenuInterface, IModMenuCustomM
     [System.Diagnostics.Conditional("DEBUG")]
     internal static void DebugLog(string message, DebugLogOptions level, bool debugBreak = false)
     {
+        if ((int)level < Settings.Settings.DebugLevel)
+            return;
         switch (level)
         {
             case DebugLogOptions.Info:

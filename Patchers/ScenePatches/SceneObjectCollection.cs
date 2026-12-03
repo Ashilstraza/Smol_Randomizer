@@ -63,12 +63,23 @@ public class SceneObjectCollection : ScenePatchCollections_Base<SceneObjectPatch
         foreach (var obj in objects)
         {
             var scale = obj.transform.GetAbsLossyScale();
-            if (scale.x > 1000f || scale.y > 1000f || scale.x < 0.0001f || scale.y < 0.0001f)
-                CuteRandoCore.DebugLog($"Large object! {obj.name} in {obj.scene.name} with a scale of {scale}", DebugLogOptions.Warning);
-            if (obj.GetComponent<ConstrainPosition>() != null)
-				CuteRandoCore.DebugLog($"{obj.name} has a constrain position in {obj.scene}, was this handled?", DebugLogOptions.Warning);
-			if (obj.GetComponent<KeepWorldPosition>() != null)
-                CuteRandoCore.DebugLog($"{obj.name} has a keep world position in {obj.scene}, was this handled?", DebugLogOptions.Warning);
+            if ((scale.x > 10000f || scale.y > 10000f || scale.x < 0.00001f || scale.y < 0.00001f) && !(scale.x == 0f || scale.y == 0f))
+                if (obj.GetComponent<ParticleSystem>() == null) // Probably not a particle renderer (Hi, Green Grass A)
+                    CuteRandoCore.DebugLog($"Malscaled object! {obj.name} in {obj.scene.name} with a scale of {scale}", DebugLogOptions.Warning);
+            if (obj.GetComponent<ConstrainPosition>() is ConstrainPosition constrain && constrain != null)
+            {
+                if(constrain.constrainX || constrain.constrainY)
+                    CuteRandoCore.DebugLog($"{obj.name} has a constrain position in {obj.scene.name}, was this handled?", DebugLogOptions.Warning);
+                else
+                    CuteRandoCore.DebugLog($"{obj.name} has a non-functional constrain position in {obj.scene.name}", DebugLogOptions.Info);
+            }
+			if (obj.GetComponent<KeepWorldPosition>() is KeepWorldPosition keepPos && keepPos != null)
+            {
+                if(keepPos.keepScaleX || keepPos.keepScaleY || keepPos.keepX || keepPos.keepY)
+                    CuteRandoCore.DebugLog($"{obj.name} has a keep world position in {obj.scene.name}, was this handled?", DebugLogOptions.Warning);
+                else
+                    CuteRandoCore.DebugLog($"{obj.name} has a non-functional keep world position in {obj.scene.name}", DebugLogOptions.Info);
+            }
             if (obj.transform.childCount > 0)
                 SceneChecker(obj.transform.GetChildren());
         }
@@ -79,12 +90,23 @@ public class SceneObjectCollection : ScenePatchCollections_Base<SceneObjectPatch
         foreach (var obj in objects)
         {
             var scale = obj.GetAbsLossyScale();
-            if (scale.x > 1000f || scale.y > 1000f || scale.x < 0.0001f || scale.y < 0.0001f)
-                CuteRandoCore.DebugLog($"Large object! {obj.name} in {obj.gameObject.scene.name} with a scale of {scale}", DebugLogOptions.Warning);
-            if (obj.GetComponent<ConstrainPosition>() != null)
-                CuteRandoCore.DebugLog($"{obj.name} has a constrain position in {obj.gameObject.scene}, was this handled?", DebugLogOptions.Warning);
-            if (obj.GetComponent<KeepWorldPosition>() != null)
-                CuteRandoCore.DebugLog($"{obj.name} has a keep world position in {obj.gameObject.scene}, was this handled?", DebugLogOptions.Warning);
+            if ((scale.x > 10000f || scale.y > 10000f || scale.x < 0.00001f || scale.y < 0.00001f) && !(scale.x == 0f || scale.y == 0f))
+                if(obj.GetComponent<ParticleSystem>() == null) // Probably not a particle renderer (Hi, Green Grass A)
+                    CuteRandoCore.DebugLog($"Malscaled object! {obj.name} in {obj.gameObject.scene.name} with a scale of {scale}", DebugLogOptions.Warning);
+            if (obj.GetComponent<ConstrainPosition>() is ConstrainPosition constrain && constrain != null)
+            {
+                if (constrain.constrainX || constrain.constrainY)
+                    CuteRandoCore.DebugLog($"{obj.name} has a constrain position in {obj.gameObject.scene.name}, was this handled?", DebugLogOptions.Warning);
+                else
+                    CuteRandoCore.DebugLog($"{obj.name} has a non-functional constrain position in {obj.gameObject.scene.name}", DebugLogOptions.Info);
+            }
+            if (obj.GetComponent<KeepWorldPosition>() is KeepWorldPosition keepPos && keepPos != null)
+            {
+                if (keepPos.keepScaleX || keepPos.keepScaleY || keepPos.keepX || keepPos.keepY)
+                    CuteRandoCore.DebugLog($"{obj.name} has a keep world position in {obj.gameObject.scene.name}, was this handled?", DebugLogOptions.Warning);
+                else
+                    CuteRandoCore.DebugLog($"{obj.name} has a non-functional keep world position in {obj.gameObject.scene.name}", DebugLogOptions.Info);
+            }
             if (obj.transform.childCount > 0)
                 SceneChecker(obj.transform.GetChildren());
         }

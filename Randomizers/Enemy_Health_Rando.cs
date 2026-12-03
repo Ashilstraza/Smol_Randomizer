@@ -34,8 +34,13 @@ internal class Enemy_Health_Rando : Rando_Base
     /// <summary>Dictionary of the <see cref="Scene" /> health numbers in current game instance</summary>
     private readonly Dictionary<string, Dictionary<string, int>> sceneHealthNumbers = [];
 
-    /// <summary>Set of enemy HealthManagers that we have touched in this <see cref="Scene" /></summary>
+    /// <summary>Set of enemy <see cref="HealthManager" /> s that we have touched in this <see cref="Scene" /></summary>
     private readonly HashSet<HealthManager> currentEnemyHealthManagers = [];
+
+    /// <summary>Set of enemy <see cref="HealthManager" /> s to ignore for one reason or another</summary>
+    private HashSet<string> ignoredHealthManagers = [
+                                                        "Song Pilgrim Target" // Garmond battle intro
+                                                    ];
 
     #region Randomizer_Info
 
@@ -148,8 +153,8 @@ internal class Enemy_Health_Rando : Rando_Base
         int tempHp;
         string name = CuteRandoCore.CullName(thing.name);
 
-        if (name is "Song Pilgrim Target") // TODO: Maybe turn into hashset for others?
-            return; // Garmond & Zaza fight intro
+        if (ignoredHealthManagers.Contains(name))
+            return;
 
         switch (RandomizerConsistency)
         {
