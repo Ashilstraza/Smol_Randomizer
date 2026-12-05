@@ -2,7 +2,7 @@
 using HutongGames.PlayMaker.Actions;
 
 using Smol_Randomizer.Patchers;
-using Smol_Randomizer.Patchers.FSM_Actions;
+using Smol_Randomizer.Patchers.Fsm_Actions;
 
 using System;
 
@@ -12,14 +12,24 @@ using static Smol_Randomizer.Randomizers.ShiftNSetting;
 
 namespace Smol_Randomizer.Randomizers;
 
+/// <summary>
+/// Creates a <see langword="delegate" /> for patching an <see cref="FsmStateAction" /> to shift parameters within
+/// </summary>
 public class ShiftNDelegate
 {
-    public static Action<FsmStateAction, PatchStuff> CreateDelegate(ShiftNSetting setting)
+    /// <summary>Creates a <see langword="delegate" /> patch that shifts an <see cref="FsmStateAction" /></summary>
+    /// <param name="setting">A set of settings for adjusting the <see cref="FsmStateAction" /></param>
+    /// <returns>A patch that adjusts the <see cref="FsmStateAction" /></returns>
+    /// <exception cref="ArgumentException">Thrown if a setting within the <see cref="ShiftNSetting" /> is invalid</exception>
+    /// <exception cref="NotImplementedException">
+    /// Thrown if the <see cref="ShiftNSetting.OperatorType" /> has not been implemented yet
+    /// </exception>
+    public static Action<FsmStateAction, PatchParam> CreateDelegate(ShiftNSetting setting)
     {
         switch (setting.ShiftNType)
         {
             case ShiftNSetting.TargetType.SetPosition:
-                return delegate (FsmStateAction action, PatchStuff param)
+                return delegate (FsmStateAction action, PatchParam param)
                 {
                     if (!setting.MatchesScene(param))
                         return;
@@ -46,7 +56,7 @@ public class ShiftNDelegate
                     }
                 };
             case ShiftNSetting.TargetType.SetPosition2D:
-                return delegate (FsmStateAction action, PatchStuff param)
+                return delegate (FsmStateAction action, PatchParam param)
                 {
                     if (!setting.MatchesScene(param))
                         return;
@@ -63,7 +73,7 @@ public class ShiftNDelegate
                         act.Y = ShiftPosToBase.ShiftN(act.Y.Value, setting.GetAxisFloat(param), setting.MagicNumber);
                 };
             case ShiftNSetting.TargetType.SetPosition2d: // Not a typo
-                return delegate (FsmStateAction action, PatchStuff param)
+                return delegate (FsmStateAction action, PatchParam param)
                 {
                     if (!setting.MatchesScene(param))
                         return;
@@ -80,7 +90,7 @@ public class ShiftNDelegate
                         act.y = ShiftPosToBase.ShiftN(act.y.Value, setting.GetAxisFloat(param), setting.MagicNumber);
                 };
             case ShiftNSetting.TargetType.RandomFloat:
-                return delegate (FsmStateAction action, PatchStuff param)
+                return delegate (FsmStateAction action, PatchParam param)
                 {
                     if (!setting.MatchesScene(param))
                         return;
@@ -110,7 +120,7 @@ public class ShiftNDelegate
                     }
                 };
             case ShiftNSetting.TargetType.CheckYPosition:
-                return delegate (FsmStateAction action, PatchStuff param)
+                return delegate (FsmStateAction action, PatchParam param)
                 {
                     if (!setting.MatchesScene(param))
                         return;
@@ -139,7 +149,7 @@ public class ShiftNDelegate
                     }
                 };
             case ShiftNSetting.TargetType.AnimatePositionTo:
-                return delegate (FsmStateAction action, PatchStuff param)
+                return delegate (FsmStateAction action, PatchParam param)
                 {
                     if (!setting.MatchesScene(param))
                         return;
@@ -169,7 +179,7 @@ public class ShiftNDelegate
                     act.toValue.Value = new(x, y, z);
                 };
             case ShiftNSetting.TargetType.AnimatePositionBy:
-                return delegate (FsmStateAction action, PatchStuff param)
+                return delegate (FsmStateAction action, PatchParam param)
                 {
                     if (!setting.MatchesScene(param))
                         return;
@@ -204,15 +214,25 @@ public class ShiftNDelegate
     }
 }
 
+/// <summary>Record containing the settings for shifting a field within an <see cref="FsmStateAction" /></summary>
+/// <param name="ShiftNType">Enum containing the <see cref="Type" /> of <see cref="FsmStateAction" /> to be patched</param>
+/// ///
+/// <inheritdoc cref="BaseDelegateCreator" />
+/// <param name="Target">    </param>
 public record ShiftNSetting(TargetType ShiftNType, DelegateValueTarget? Target = null) : BaseDelegateCreator(Target)
 {
+    /// <summary><see cref="Vector2" /> containing the size of the <see cref="GameObject" /> to shift</summary>
     public Vector2 BackupColliderSize;
+    /// <summary><see cref="Vector2" /> containing the offsets of the <see cref="GameObject" /> to shift</summary>
     public Vector2 BackupColliderOffset;
+    /// <summary><see langword="float" /> value used to shift the object instead of calculating it, is multiplied by
+    /// their scale percentage to shift by that value
     public float MagicNumber;
 
-    public override float GetAxisFloat(PatchStuff param, DelegateValueTarget.AxisDirections axis = 0)
+    public override float GetAxisFloat(PatchParam param, DelegateValueTarget.AxisDirections axis = 0)
         => Target.GetAxisResult(param.Obj.transform, axis);
 
+    /// <summary>The various types of actions that can be adjusted</summary>
     public enum TargetType
     {
         SetPosition,

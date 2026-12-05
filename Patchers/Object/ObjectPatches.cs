@@ -166,18 +166,18 @@ public class ObjectPatchSet : ObjectPatchSet_Base<ObjectPatch, GameObject, GameO
 /// <param name="objectName">Name of the object to patch</param>
 /// <param name="patch">     The patch for the object</param>
 /// <param name="unpatch">   Optional unpatcher for undoing the changes</param>
-public class ObjectPatch(string objectName, Action<GameObject, PatchStuff> patch, Action<GameObject, PatchStuff>? unpatch = null)
+public class ObjectPatch(string objectName, Action<GameObject, PatchParam> patch, Action<GameObject, PatchParam>? unpatch = null)
         : ObjectPatch_Base<GameObject, GameObject>(objectName, patch, unpatch), IObjectPatch
 {
     /// <inheritdoc cref="ObjectPatch" />
     /// <param name="objectNames"><see cref="Array" /> of names for enemies to patch</param>
-    public ObjectPatch(string[] objectNames, Action<GameObject, PatchStuff> patch, Action<GameObject, PatchStuff>? unpatch = null)
+    public ObjectPatch(string[] objectNames, Action<GameObject, PatchParam> patch, Action<GameObject, PatchParam>? unpatch = null)
         : this("", patch, unpatch)
     {
         NameArray = objectNames;
     }
 
-    public override void ApplyPatch(GameObject[] patchTargets, PatchStuff param)
+    public override void ApplyPatch(GameObject[] patchTargets, PatchParam param)
     {
         foreach (var target in patchTargets)
         {
@@ -185,7 +185,7 @@ public class ObjectPatch(string objectName, Action<GameObject, PatchStuff> patch
         }
     }
 
-    public override void ApplyPatch(GameObject patchTarget, PatchStuff param)
+    public override void ApplyPatch(GameObject patchTarget, PatchParam param)
     {
         if (param.Obj == null)
             param = new(patchTarget, patchTarget.scene, SavedObjects);
@@ -196,7 +196,7 @@ public class ObjectPatch(string objectName, Action<GameObject, PatchStuff> patch
         Patch(patchTarget, param);
     }
 
-    public override void RemovePatch(GameObject[] patchTargets, PatchStuff param)
+    public override void RemovePatch(GameObject[] patchTargets, PatchParam param)
     {
         foreach (var target in patchTargets)
         {
@@ -204,7 +204,7 @@ public class ObjectPatch(string objectName, Action<GameObject, PatchStuff> patch
         }
     }
 
-    public override void RemovePatch(GameObject patchTarget, PatchStuff param)
+    public override void RemovePatch(GameObject patchTarget, PatchParam param)
     {
         if (Unpatch == null)
             return;
@@ -221,8 +221,8 @@ public class ObjectPatch(string objectName, Action<GameObject, PatchStuff> patch
     public override object Clone()
     {
         if (NameArray.Length > 0)
-            return new ObjectPatch(NameArray, (Action<GameObject, PatchStuff>)Patch.Clone(), (Action<GameObject, PatchStuff>?)Unpatch?.Clone());
-        return new ObjectPatch(Name, (Action<GameObject, PatchStuff>)Patch.Clone(), (Action<GameObject, PatchStuff>?)Unpatch?.Clone());
+            return new ObjectPatch(NameArray, (Action<GameObject, PatchParam>)Patch.Clone(), (Action<GameObject, PatchParam>?)Unpatch?.Clone());
+        return new ObjectPatch(Name, (Action<GameObject, PatchParam>)Patch.Clone(), (Action<GameObject, PatchParam>?)Unpatch?.Clone());
     }
 }
 

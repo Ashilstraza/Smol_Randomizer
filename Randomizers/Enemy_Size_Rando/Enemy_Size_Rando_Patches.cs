@@ -4,7 +4,7 @@ using HutongGames.PlayMaker;
 using HutongGames.PlayMaker.Actions;
 
 using Smol_Randomizer.Patchers;
-using Smol_Randomizer.Patchers.FSM_Actions;
+using Smol_Randomizer.Patchers.Fsm_Actions;
 using Smol_Randomizer.Patchers.Object;
 using Smol_Randomizer.Patchers.ScenePatches;
 
@@ -21,7 +21,7 @@ namespace Smol_Randomizer.Randomizers;
 internal partial class Enemy_Size_Rando
 {
     /// <summary>List containing various <see cref="PlayMakerFSM" /> patches.</summary>
-    private static readonly List<IFSMPatch> enemyFSMPatches = new()
+    private static readonly List<IFsmPatch> enemyFSMPatches = new()
     {
 #region Many Places
 
@@ -75,7 +75,7 @@ internal partial class Enemy_Size_Rando
                     ShiftToBaseDelegate.CreateDelegate()),
                 new StatePatch("", // Fix for squish and scale
                     ["Roll Bounce","Attack Bounce"],
-                    delegate (FsmState state, PatchStuff param)
+                    delegate (FsmState state, PatchParam param)
                     {
                         FsmFloat yScale = state.Fsm.Variables.FloatVariables.FirstOrDefault(var => var.Name is "Y Scale");
                         FsmFloat ySquash = state.Fsm.Variables.FloatVariables.FirstOrDefault(var => var.Name is "Y Squash");
@@ -134,7 +134,7 @@ internal partial class Enemy_Size_Rando
                     fsmName: "Attack"),
                 new StatePatch("", // Fix for squish and scale
                     ["Reset Scale", "Roll Rev", "Bounce Up"],
-                    delegate (FsmState state, PatchStuff param)
+                    delegate (FsmState state, PatchParam param)
                     {
                         SetScale setScale = (SetScale)state.Actions.Where(action => action.GetType().Equals(typeof(SetScale))).First();
                         setScale.y = state.Fsm.Variables.FloatVariables.FirstOrDefault(var => var.Name is "Y Scale") ?? param.Obj.transform.GetAbsScaleX();
@@ -171,7 +171,7 @@ internal partial class Enemy_Size_Rando
 
         new StatePatch("Song Pilgrim 01",
             "Init",
-            delegate(FsmState state, PatchStuff param)
+            delegate(FsmState state, PatchParam param)
             {
                 if(param.SceneName is "Hang_04_boss") // One in the HHG falls through the floor at minimum size
                     ShiftToBaseDelegate.CreateDelegate(magicNumber: -0.02f)(state, param);
@@ -182,7 +182,7 @@ internal partial class Enemy_Size_Rando
 
         new StatePatch("Pilgrim 03 Understore",
             ["Init", "Dormant"],
-            delegate (FsmState state, PatchStuff param)
+            delegate (FsmState state, PatchParam param)
             {
                 if(param.SceneName is "Under_10")
                     ShiftToBaseDelegate.CreateDelegate(magicNumber: -0.012f)(state, param);
@@ -193,7 +193,7 @@ internal partial class Enemy_Size_Rando
 
         new StatePatch("Pilgrim Staff Understore",
             ["Init", "Falling"],
-            delegate (FsmState state, PatchStuff param)
+            delegate (FsmState state, PatchParam param)
             {
                 if(param.SceneName is "Under_10")
                     ShiftToBaseDelegate.CreateDelegate(magicNumber: -0.023f)(state, param);
@@ -280,8 +280,8 @@ internal partial class Enemy_Size_Rando
                                 // Underworks
                                 "Understore Small",
                                 // Coral Tower
-                                "Coral Goomba M", // Constrain set in FSM to height after init
-                                "Coral Goomba L", // Constrain set in FSM to height after init
+                                "Coral Goomba M", // Constrain set in Fsm to height after init
+                                "Coral Goomba L", // Constrain set in Fsm to height after init
                                 "Coral Goomba Large",
                                 // Memoriam
                                 "MossBone Crawler Fat",
@@ -364,7 +364,7 @@ internal partial class Enemy_Size_Rando
         new StateActionPatch("Mossbone Mother",
             "Swoop",
             typeof(FloatOperator),
-            delegate(FsmStateAction action, PatchStuff param)
+            delegate(FsmStateAction action, PatchParam param)
             {
                 if(((FloatOperator)action).float1.Name is "Swoop X Speed")
                     ScaleValueDelegate.CreateDelegate(new(ScaleValueSetting.TargetType.FloatOperator, new(DelegateValueTarget.AxisDirections.x, "float1")){
@@ -380,8 +380,8 @@ internal partial class Enemy_Size_Rando
                                 new("Submerge Y", 0.16f, true)]),
             fsmName: "Control"),
 
-        new FSMPatch("Bone Beast Corpse", // Does not have a HealthManager, patch it via fsm patcher
-            delegate(PlayMakerFSM fsm, PatchStuff param)
+        new FsmPatch("Bone Beast Corpse", // Does not have a HealthManager, patch it via fsm patcher
+            delegate(PlayMakerFSM fsm, PatchParam param)
             {
                 ConstrainPatchDelegate.CreateDelegate(new(){yMin = -0.03f, yMinShiftToBase = true }, ["Bone_05_boss"])(param.Obj, param);
             },
@@ -425,7 +425,7 @@ internal partial class Enemy_Size_Rando
                 fsmName: "Behaviour"),
             new("Dock Worker",
                 "Start Dig",
-                delegate(FsmState action, PatchStuff param)
+                delegate(FsmState action, PatchParam param)
                 {
                     GameObject enemy = param.Obj;
                     string enemyName = param.ObjName;
@@ -445,7 +445,7 @@ internal partial class Enemy_Size_Rando
 
         new StatePatch("Tar Slug Huge", // Most have placement issues requiring a stack of ifs
             "Init",
-            delegate(FsmState action, PatchStuff param)
+            delegate(FsmState action, PatchParam param)
             {
                 GameObject enemy = param.Obj;
                 string enemyName = param.ObjName;
@@ -470,7 +470,7 @@ internal partial class Enemy_Size_Rando
         new StateActionPatch("Projectile", // Signis' Staff Throw
             "Launch",
             typeof(FloatMultiply),
-            delegate(FsmStateAction action, PatchStuff param)
+            delegate(FsmStateAction action, PatchParam param)
             {
                 GameObject projectile = param.Obj;
 
@@ -549,7 +549,7 @@ internal partial class Enemy_Size_Rando
             new("",
                 "Cut Through U",
                 typeof(RayCast2dV2),
-                delegate(FsmStateAction action, PatchStuff param)
+                delegate(FsmStateAction action, PatchParam param)
                 {
                     RayCast2dV2 rc2dv2 = (RayCast2dV2)action;
                     GameObject enemy = param.Obj;
@@ -561,7 +561,7 @@ internal partial class Enemy_Size_Rando
             new("",
                 "Check Up",
                 typeof(RayCast2dV2),
-                delegate(FsmStateAction action, PatchStuff param)
+                delegate(FsmStateAction action, PatchParam param)
                 {
                     RayCast2dV2 rc2dv2 = (RayCast2dV2)action;
 
@@ -579,7 +579,7 @@ internal partial class Enemy_Size_Rando
              new("",
                 "Check Down",
                 typeof(RayCast2dV2),
-                delegate(FsmStateAction action, PatchStuff param)
+                delegate(FsmStateAction action, PatchParam param)
                 {
                     RayCast2dV2 rc2dv2 = (RayCast2dV2)action;
                     BoxCollider2D collider = param.Obj.GetComponent<BoxCollider2D>();
@@ -608,7 +608,7 @@ internal partial class Enemy_Size_Rando
 
         new StatePatch("FlyAway Crow",
             "Init",
-            delegate(FsmState state, PatchStuff param)
+            delegate(FsmState state, PatchParam param)
             {
                 GameObject crow = param.Obj;
 
@@ -621,8 +621,8 @@ internal partial class Enemy_Size_Rando
             },
             fsmName: "Control"),
 
-        new FSMPatch(["Crowman Juror Crowd Idle", "Crowman Juror Crowd Rest"],
-            delegate (PlayMakerFSM fsm, PatchStuff param)
+        new FsmPatch(["Crowman Juror Crowd Idle", "Crowman Juror Crowd Rest"],
+            delegate (PlayMakerFSM fsm, PatchParam param)
             {
                 Instance.RandomizeSize(false, param.Obj.transform);
             },
@@ -650,7 +650,7 @@ internal partial class Enemy_Size_Rando
             [new("",
                 "Active",
                 typeof(FloatOperator),
-                delegate(FsmStateAction action, PatchStuff param)
+                delegate(FsmStateAction action, PatchParam param)
                 {
                     FloatOperator fo = (FloatOperator)action;
 
@@ -670,7 +670,7 @@ internal partial class Enemy_Size_Rando
             new("",
                 "Slash Dive",
                 typeof(FloatOperator),
-                delegate(FsmStateAction action, PatchStuff param)
+                delegate(FsmStateAction action, PatchParam param)
                 {
                     FloatOperator fo = (FloatOperator)action;
 
@@ -706,7 +706,7 @@ internal partial class Enemy_Size_Rando
             new("",
                 ["Stun Start", "Stun Fall", "Stun Land"],
                 typeof(Translate),
-                delegate(FsmStateAction action, PatchStuff param)
+                delegate(FsmStateAction action, PatchParam param)
                 {
                     Translate translate = (Translate)action;
                     GameObject shakra = param.Obj;
@@ -735,7 +735,7 @@ internal partial class Enemy_Size_Rando
         new StateActionPatch("Bell Goomba",
             ["Set To Ground","Set To Wall L", "Set To Wall R", "Set To Roof"],
             typeof(Translate),
-            delegate(FsmStateAction action, PatchStuff param)
+            delegate(FsmStateAction action, PatchParam param)
             {
                 GameObject gameObject = param.Obj;
                 float halfSize = gameObject.GetComponent<BoxCollider2D>().size.y * gameObject.transform.GetAbsScaleY();
@@ -757,7 +757,7 @@ internal partial class Enemy_Size_Rando
         new StateActionPatch("Bell Goomba", // Fixes them getting stuck and vibrating?
             "Surface Dig",
             typeof(CheckXPosition),
-            delegate(FsmStateAction action, PatchStuff param)
+            delegate(FsmStateAction action, PatchParam param)
             {
                 ((CheckXPosition)action).everyFrame = false;
             },
@@ -789,7 +789,7 @@ internal partial class Enemy_Size_Rando
 
         new StatePatch("Centipede Control",
             "Init",
-            delegate(FsmState state, PatchStuff param)
+            delegate(FsmState state, PatchParam param)
             {
                 Transform bossScene = param.Obj.transform.parent;
                 GameObject head = bossScene.Find("Giant Centipede Head").gameObject;
@@ -846,7 +846,7 @@ internal partial class Enemy_Size_Rando
 
         new StatePatch("Shellwood Goomba",
             "Init",
-            delegate(FsmState action, PatchStuff param)
+            delegate(FsmState action, PatchParam param)
             {
                 GameObject enemy = param.Obj;
                 if (param.SceneName is "Shellwood_01" && param.ObjName is "Shellwood Goomba (2)")
@@ -859,7 +859,7 @@ internal partial class Enemy_Size_Rando
         new StatePatchSet("Shellwood Gnat",
             [new("",
                 "Start Fling Out",
-                delegate(FsmState state, PatchStuff param)
+                delegate(FsmState state, PatchParam param)
                 {
                     SetIsKinematic2d setKin = new()
                     {
@@ -871,7 +871,7 @@ internal partial class Enemy_Size_Rando
                 }),
             new("",
                 "Fling Out End",
-                delegate(FsmState state, PatchStuff param)
+                delegate(FsmState state, PatchParam param)
                 {
                     SetIsKinematic2d setKin = new()
                     {
@@ -887,7 +887,7 @@ internal partial class Enemy_Size_Rando
         new StatePatchSet("Bloom Puncher",
             [new("",
                 "Init",
-                delegate(FsmState action, PatchStuff param)
+                delegate(FsmState action, PatchParam param)
                 {
                     GameObject enemy = param.Obj;
                     if (param.SceneName is "Shellwood_10" && param.ObjName is "Bloom Puncher")
@@ -899,7 +899,7 @@ internal partial class Enemy_Size_Rando
                 }),
             new("",
                 "Spawn Head",
-                delegate(FsmState state, PatchStuff param)
+                delegate(FsmState state, PatchParam param)
                 {
                     SetScale setScale = new()
                     {
@@ -948,7 +948,7 @@ internal partial class Enemy_Size_Rando
 
         new StatePatch("Splinter Queen",
             "Init",
-            delegate(FsmState state, PatchStuff param)
+            delegate(FsmState state, PatchParam param)
             {
                 ShiftToBaseDelegate.CreateDelegate(magicNumber: 0.01f)(state, param);
                 ShiftVarDelegate.CreateDelegate([new("Ground Y", 0.0055f, true)])(state, param);
@@ -957,7 +957,7 @@ internal partial class Enemy_Size_Rando
 
         new StatePatch("Seth",
             "Init",
-            delegate(FsmState state, PatchStuff param)
+            delegate(FsmState state, PatchParam param)
             {
                 ShiftToBaseDelegate.CreateDelegate(magicNumber: -0.008024f, skipRaycast: true)(state, param);
                 ShiftVarDelegate.CreateDelegate([new("Ground Y", -0.02331f, true)])(state, param);
@@ -971,8 +971,8 @@ internal partial class Enemy_Size_Rando
                     MagicNumber = -0.008024f}),
             fsmName: "Control"),
 
-        new FSMPatch("Flower Queen Boss",
-            delegate(PlayMakerFSM fsm, PatchStuff param)
+        new FsmPatch("Flower Queen Boss",
+            delegate(PlayMakerFSM fsm, PatchParam param)
             {
                 var xMax = fsm.FsmVariables.FindFsmFloat("X Max");
                 var xMin = fsm.FsmVariables.FindFsmFloat("X Min");
@@ -1030,7 +1030,7 @@ internal partial class Enemy_Size_Rando
 
         new StatePatch(["Driller A", "Driller B", "Coral Conch Driller Giant Solo"],
                 "Init",
-                delegate(FsmState state, PatchStuff param)
+                delegate(FsmState state, PatchParam param)
                 {
                     GameObject enemy = param.Obj;
                     bool coral_11;
@@ -1060,7 +1060,7 @@ internal partial class Enemy_Size_Rando
             [new("", // Confly 1 & 2
                 ["Pos U", "Pos D", "Pos L", "Pos R"],
                 typeof(Translate),
-                delegate(FsmStateAction action, PatchStuff param)
+                delegate(FsmStateAction action, PatchParam param)
                 {
                     GameObject enemy = param.Obj;
 
@@ -1077,7 +1077,7 @@ internal partial class Enemy_Size_Rando
             new("", // Vanilla bugfix for wrong velocity direction, Conchfly 1
                 "Emerge 2 D",
                 typeof(SetVelocity2d),
-                delegate(FsmStateAction action, PatchStuff param)
+                delegate(FsmStateAction action, PatchParam param)
                 {
                     SetVelocity2d setVeocity = (SetVelocity2d)action;
                     GameObject enemy = param.Obj;
@@ -1129,7 +1129,7 @@ internal partial class Enemy_Size_Rando
         new StateActionPatch("Coral Conch Driller Roar",
             ["Shoot U", "Shoot D"],
             typeof(RayCast2dV2),
-            delegate (FsmStateAction action, PatchStuff param)
+            delegate (FsmStateAction action, PatchParam param)
                 {
                     RayCast2dV2 ray = (RayCast2dV2)action;
                     GameObject enemy = param.Obj;
@@ -1138,8 +1138,8 @@ internal partial class Enemy_Size_Rando
                 },
             fsmName: "Control"),
 
-        new FSMPatch("Coral Conch Driller BG Intro",
-            delegate (PlayMakerFSM fsm, PatchStuff param)
+        new FsmPatch("Coral Conch Driller BG Intro",
+            delegate (PlayMakerFSM fsm, PatchParam param)
             {
                 Instance.RandomizeSize(false, param.Obj.transform);
             },
@@ -1178,7 +1178,7 @@ internal partial class Enemy_Size_Rando
             new("",
                 ["Under Aim D", "Under Aim L", "Under Aim R", "Shoot L", "Shoot R", "Shoot D"],
                 typeof(RayCast2dV2),
-                delegate (FsmStateAction action, PatchStuff param)
+                delegate (FsmStateAction action, PatchParam param)
                 {
                     RayCast2dV2 ray = (RayCast2dV2)action;
                     GameObject enemy = param.Obj;
@@ -1192,7 +1192,7 @@ internal partial class Enemy_Size_Rando
             [new("",
                 ["Stomp Spire", "Wall Spire"],
                 typeof(GetScale),
-                delegate(FsmStateAction action, PatchStuff param)
+                delegate(FsmStateAction action, PatchParam param)
                 {
                     var variables = action.Fsm.Variables;
                     FsmFloat yScale = variables.FindFsmFloat("Y Scale");
@@ -1213,7 +1213,7 @@ internal partial class Enemy_Size_Rando
             new("",
                 ["Stomp Spire", "Wall Spire"],
                 typeof(SetScale),
-                delegate(FsmStateAction action, PatchStuff param)
+                delegate(FsmStateAction action, PatchParam param)
                 {
                     var variables = action.Fsm.Variables;
                     FsmFloat yScale = variables.FindFsmFloat("Y Scale");
@@ -1234,8 +1234,8 @@ internal partial class Enemy_Size_Rando
             ],
             fsmName: "Control"),
 
-        new FSMPatch(["Stomp Spire L", "Stomp Spire R"],
-            delegate(PlayMakerFSM fsm, PatchStuff param)
+        new FsmPatch(["Stomp Spire L", "Stomp Spire R"],
+            delegate(PlayMakerFSM fsm, PatchParam param)
             {
                 GameObject obj = param.Obj;
                 Transform parent = obj.transform.parent;
@@ -1258,8 +1258,8 @@ internal partial class Enemy_Size_Rando
             ScaleValueDelegate.CreateDelegate(new(ScaleValueSetting.TargetType.FlingObjectsFromGlobalPool, new(DelegateValueTarget.AxisDirections.y, "position"))),
             fsmName: "Control"),
 
-        new FSMPatch("Coral Swimmer Small",
-            delegate(PlayMakerFSM fsm, PatchStuff param)
+        new FsmPatch("Coral Swimmer Small",
+            delegate(PlayMakerFSM fsm, PatchParam param)
             {
                 GameObject enemy = param.Obj;
                 if(param.CulledName is not "Jellyfish")
@@ -1272,8 +1272,8 @@ internal partial class Enemy_Size_Rando
             },
             fsmName: "Control"),
 
-        new FSMPatch("Coral Hunter", // Unused in tower
-            delegate(PlayMakerFSM fsm, PatchStuff param)
+        new FsmPatch("Coral Hunter", // Unused in tower
+            delegate(PlayMakerFSM fsm, PatchParam param)
             {
                 GameObject patchTarget = param.Obj;
                 var groundTele = patchTarget.transform.Find("Hunter Tele Ranges/Ground Tele Y");
@@ -1297,7 +1297,7 @@ internal partial class Enemy_Size_Rando
 #region Sinner's Road & Mist
         new StatePatch("Dustroach FG",
             "Init",
-            delegate(FsmState state, PatchStuff param)
+            delegate(FsmState state, PatchParam param)
             {
                 GameObject dustroach = param.Obj;
 
@@ -1325,7 +1325,7 @@ internal partial class Enemy_Size_Rando
 
         new StatePatch("Roachkeeper Chef Tiny",
             "Init",
-            delegate(FsmState state, PatchStuff param)
+            delegate(FsmState state, PatchParam param)
             {
                 GameObject enemy = param.Obj;
 
@@ -1350,7 +1350,7 @@ internal partial class Enemy_Size_Rando
         new StatePatchSet("Roachkeeper Chef",
             [new("",
                 "Slam In",
-                delegate(FsmState state, PatchStuff param)
+                delegate(FsmState state, PatchParam param)
                 {
                     var scale = new SetScale()
                     {
@@ -1375,7 +1375,7 @@ internal partial class Enemy_Size_Rando
                 }),
             new("",
                 "Spawn Blobs 2",
-                delegate(FsmState state, PatchStuff param)
+                delegate(FsmState state, PatchParam param)
                 {
                     var scale = new SetScale()
                     {
@@ -1407,7 +1407,7 @@ internal partial class Enemy_Size_Rando
             [new("",
                 "G Throw",
                 typeof(FloatCompare),
-                delegate(FsmStateAction action, PatchStuff param)
+                delegate(FsmStateAction action, PatchParam param)
                 {
                     FloatCompare fc = (FloatCompare)action;
 
@@ -1419,7 +1419,7 @@ internal partial class Enemy_Size_Rando
             new("",
                 "G Pull Wait",
                 typeof(FloatCompare),
-                delegate(FsmStateAction action, PatchStuff param)
+                delegate(FsmStateAction action, PatchParam param)
                 {
                     GameObject phantom = param.Obj;
                     FloatCompare fc = (FloatCompare)action;
@@ -1432,7 +1432,7 @@ internal partial class Enemy_Size_Rando
             new("",
                 "G Thunk",
                 typeof(FloatClamp),
-                delegate(FsmStateAction action, PatchStuff param)
+                delegate(FsmStateAction action, PatchParam param)
                 {
                     GameObject phantom = param.Obj;
                     FloatClamp fc = (FloatClamp)action;
@@ -1443,7 +1443,7 @@ internal partial class Enemy_Size_Rando
             new("",
                 ["A Throw", "A Pull Wait"],
                 typeof(FloatCompare),
-                delegate(FsmStateAction action, PatchStuff param)
+                delegate(FsmStateAction action, PatchParam param)
                 {
                     GameObject phantom = param.Obj;
                     FloatCompare fc = (FloatCompare)action;
@@ -1468,7 +1468,7 @@ internal partial class Enemy_Size_Rando
         new StateActionPatch("Swamp Muckman",
             ["Stick To Floor", "Stick to Wall R", "Stick to Wall L"],
             typeof(Translate),
-            delegate(FsmStateAction action, PatchStuff param)
+            delegate(FsmStateAction action, PatchParam param)
             {
                 GameObject gameObject = param.Obj;
                 float halfSize = gameObject.GetComponent<BoxCollider2D>().size.y * Math.Abs(gameObject.transform.GetScaleY());
@@ -1487,8 +1487,8 @@ internal partial class Enemy_Size_Rando
             },
             fsmName: "Control"),
 
-        new FSMPatch("Swamp Ductsucker",
-            delegate(PlayMakerFSM fsm, PatchStuff param)
+        new FsmPatch("Swamp Ductsucker",
+            delegate(PlayMakerFSM fsm, PatchParam param)
             {
                 GameObject gameObject = param.Obj;
 
@@ -1583,8 +1583,8 @@ internal partial class Enemy_Size_Rando
             ShiftToBaseDelegate.CreateDelegate(rotateAdjust: 33f, magicNumber: -0.022f),
             fsmName: "Bouncer Control"),
 
-        new FSMPatch("Corpse Slab Fly Broodmaster",
-            delegate(PlayMakerFSM fsm, PatchStuff param)
+        new FsmPatch("Corpse Slab Fly Broodmaster",
+            delegate(PlayMakerFSM fsm, PatchParam param)
             {
                 ConstrainPatchDelegate.CreateDelegate(new(){yMin = -0.0206f, yMinShiftToBase = true}, ["Slab_16b"])(param.Obj, param);
             },
@@ -1616,7 +1616,7 @@ internal partial class Enemy_Size_Rando
         new StateActionPatch("First Weaver",
             "Intro Wave",
             typeof(SetPosition),
-            delegate(FsmStateAction action, PatchStuff param)
+            delegate(FsmStateAction action, PatchParam param)
             {
                 SetPosition setPos = (SetPosition)action;
 
@@ -1629,7 +1629,7 @@ internal partial class Enemy_Size_Rando
 #region Mt Fay
         new StatePatch("Pinstress Boss",
             "Init",
-            delegate(FsmState state, PatchStuff param)
+            delegate(FsmState state, PatchParam param)
             {
                 ShiftToBaseDelegate.CreateDelegate(forceStartPos: param.Obj.transform.position)(state, param);
             },
@@ -1647,7 +1647,7 @@ internal partial class Enemy_Size_Rando
             [new("",
                 ["Set Cast", "Set Slash", "Set Jump Attack"],
                 typeof(SetFloatValue),
-                delegate(FsmStateAction action, PatchStuff param)
+                delegate(FsmStateAction action, PatchParam param)
                 {
                     var sfv = (SetFloatValue)action;
 
@@ -1671,7 +1671,7 @@ internal partial class Enemy_Size_Rando
 
         new StatePatch("Giant Flea Cage",
             "Init",
-            delegate(FsmState state, PatchStuff param)
+            delegate(FsmState state, PatchParam param)
             {
                 GameObject giantFlea = state.Fsm.Variables.FindFsmGameObject("Parent").Value.transform.Find("Giant Flea").gameObject;
                 HealthManager? healthManager = giantFlea?.GetComponent<HealthManager>();
@@ -1693,9 +1693,9 @@ internal partial class Enemy_Size_Rando
 
 #region GMS, Lace 2, and (some) Lost Lace
 
-        new FSMPatchSet("Silk Boss",
+        new FsmPatchSet("Silk Boss",
             [new("",
-                delegate(PlayMakerFSM fsm, PatchStuff param)
+                delegate(PlayMakerFSM fsm, PatchParam param)
                 {
                     FsmFloat dashY = new("Dash Y")
                     {
@@ -1711,7 +1711,7 @@ internal partial class Enemy_Size_Rando
                 },
                 fsmName: "Attack Control"),
             new("",
-                delegate(PlayMakerFSM fsm, PatchStuff param)
+                delegate(PlayMakerFSM fsm, PatchParam param)
                 {
                     GameObject gms = param.Obj;
 
@@ -1724,7 +1724,7 @@ internal partial class Enemy_Size_Rando
         new StatePatchSet("Silk Boss",
             [new("",
                 "Dash Attack Antic",
-                delegate(FsmState state, PatchStuff param)
+                delegate(FsmState state, PatchParam param)
                 {
                     var dashvar = state.Fsm.Variables.FindFsmFloat("Dash Y");
                     ShiftGMS shift = new(){
@@ -1737,7 +1737,7 @@ internal partial class Enemy_Size_Rando
                 }),
             new("",
                 "Dash Attack",
-                delegate(FsmState state, PatchStuff param)
+                delegate(FsmState state, PatchParam param)
                 {
                     ShiftGMS shift = new(){
                         GMS = param.Obj,
@@ -1755,7 +1755,7 @@ internal partial class Enemy_Size_Rando
             [new("",
                 "Dash Attack Antic",
                 typeof(AnimateYPositionTo),
-                delegate(FsmStateAction action, PatchStuff param)
+                delegate(FsmStateAction action, PatchParam param)
                 {
                     ((AnimateYPositionTo)action).ToValue = action.Fsm.Variables.FindFsmFloat("Dash Y");
                 },
@@ -1763,7 +1763,7 @@ internal partial class Enemy_Size_Rando
             new("",
                 "Dash Attack",
                 typeof(AnimateYPositionTo),
-                delegate(FsmStateAction action, PatchStuff param)
+                delegate(FsmStateAction action, PatchParam param)
                 {
                     ((AnimateYPositionTo)action).ToValue = action.Fsm.Variables.FindFsmFloat("Dash Y");
                 },
@@ -1771,7 +1771,7 @@ internal partial class Enemy_Size_Rando
             new("",
                 "Stagger Fall",
                 typeof(AccelerateToY),
-                delegate(FsmStateAction action, PatchStuff param)
+                delegate(FsmStateAction action, PatchParam param)
                 {
                     var accelerate = (AccelerateToY)action;
                     var gms = param.Obj;
@@ -1784,8 +1784,8 @@ internal partial class Enemy_Size_Rando
                 fsmName: "Phase Control")
             ]),
 
-        new FSMPatch(["Hand L", "Hand R"],
-            delegate(PlayMakerFSM fsm, PatchStuff param)
+        new FsmPatch(["Hand L", "Hand R"],
+            delegate(PlayMakerFSM fsm, PatchParam param)
             {
                 GameObject hand = param.Obj;
 
@@ -1822,8 +1822,8 @@ internal partial class Enemy_Size_Rando
             },
             fsmName: "Hand Control"),
 
-        new FSMPatch(["Lace Boss2 New", "Lost Lace Boss"],
-            delegate(PlayMakerFSM fsm, PatchStuff param)
+        new FsmPatch(["Lace Boss2 New", "Lost Lace Boss"],
+            delegate(PlayMakerFSM fsm, PatchParam param)
             {
                 var landY = fsm.FsmVariables.FindFsmFloat("Land Y");
                 var arenaPlat = fsm.FsmVariables.FindFsmFloat("Arena Plat Bot Y");
@@ -1851,7 +1851,7 @@ internal partial class Enemy_Size_Rando
 
         new StatePatch("Lace Boss2 New",
             "Init",
-            delegate(FsmState state, PatchStuff param)
+            delegate(FsmState state, PatchParam param)
             {
                 GameObject lace = param.Obj;
 
@@ -1866,7 +1866,7 @@ internal partial class Enemy_Size_Rando
             [new("",
                 "Tele In",
                 typeof(SetPosition2d),
-                delegate(FsmStateAction action, PatchStuff param){
+                delegate(FsmStateAction action, PatchParam param){
                     GameObject lace = param.Obj;
 
                     if(lace.transform.GetAbsScaleY() < 1)
@@ -1887,7 +1887,7 @@ internal partial class Enemy_Size_Rando
 #region Cogwork
         new StatePatch("Song Automaton Fly",
             "Land",
-            delegate(FsmState state, PatchStuff param)
+            delegate(FsmState state, PatchParam param)
             {
                 FsmStateAction[] actions = state.Actions;
                 FsmStateAction[] newActionArray = new FsmStateAction[actions.Length + 1];
@@ -1945,7 +1945,7 @@ internal partial class Enemy_Size_Rando
                 "Set To Start Pos",
                 "C Primary",
                 "C Secondary"],
-                delegate(FsmState state, PatchStuff param)
+                delegate(FsmState state, PatchParam param)
                 {
                     string variableName;
 
@@ -1984,7 +1984,7 @@ internal partial class Enemy_Size_Rando
                 ["Set Eye Beam",
                 "Stomp Slash 1",
                 "Bow"],
-                delegate(FsmState state, PatchStuff param)
+                delegate(FsmState state, PatchParam param)
                 {
                     GameObject enemy = param.Obj;
                     HealthManager healthManager = enemy.GetComponent<HealthManager>();
@@ -2046,7 +2046,7 @@ internal partial class Enemy_Size_Rando
             [new("",
                 "Charge",
                 typeof(AnimateFloat),
-                delegate(FsmStateAction action, PatchStuff param)
+                delegate(FsmStateAction action, PatchParam param)
                 {
                     GameObject enemy = param.Obj;
                     AnimateFloat animate = (AnimateFloat)action;
@@ -2075,7 +2075,7 @@ internal partial class Enemy_Size_Rando
             new("",
                 ["Slam L", "Slam R"],
                 typeof(SetPosition),
-                delegate(FsmStateAction action, PatchStuff param)
+                delegate(FsmStateAction action, PatchParam param)
                 {
                     SetPosition setPos = (SetPosition)action;
                     GameObject enemy = param.Obj;
@@ -2090,7 +2090,7 @@ internal partial class Enemy_Size_Rando
             new("",
                 "Wall Slam",
                 typeof(EaseFloat),
-                delegate(FsmStateAction action, PatchStuff param)
+                delegate(FsmStateAction action, PatchParam param)
                 {
                     EaseFloat ease = (EaseFloat)action;
                     GameObject enemy = param.Obj;
@@ -2105,7 +2105,7 @@ internal partial class Enemy_Size_Rando
             [new("",
                 "Chase",
                 typeof(DistanceFlyV2),
-                delegate(FsmStateAction action, PatchStuff param)
+                delegate(FsmStateAction action, PatchParam param)
                 {
                     ScaleValueDelegate.CreateDelegate(new(ScaleValueSetting.TargetType.DistanceFlyV2,
                         new(DelegateValueTarget.AxisDirections.y, "distance")))(action, param);
@@ -2121,7 +2121,7 @@ internal partial class Enemy_Size_Rando
 
         new StatePatch("Song Administrator",
             "Init",
-            delegate(FsmState state, PatchStuff param)
+            delegate(FsmState state, PatchParam param)
             {
                 var enemy = param.Obj;
                 var enemyName = enemy.name;
@@ -2145,7 +2145,7 @@ internal partial class Enemy_Size_Rando
 
         new StatePatch("Scholar",
             "Init",
-            delegate(FsmState state, PatchStuff param)
+            delegate(FsmState state, PatchParam param)
             {
                 var enemy = param.Obj;
                 var scene = param.SceneName;
@@ -2161,7 +2161,7 @@ internal partial class Enemy_Size_Rando
 
         new StatePatch("Hiding Song Acolyte",
             "Init",
-            delegate(FsmState action, PatchStuff param)
+            delegate(FsmState action, PatchParam param)
             {
                 GameObject acolyte = param.Obj;
 
@@ -2182,7 +2182,7 @@ internal partial class Enemy_Size_Rando
 
         new StatePatch("Song Scholar Acolyte",
             "State",
-            delegate(FsmState state, PatchStuff param)
+            delegate(FsmState state, PatchParam param)
             {
                 var clip = state.Fsm.Variables.FindFsmString("Clip");
 
@@ -2236,7 +2236,7 @@ internal partial class Enemy_Size_Rando
 
         new StatePatch(["Trobbio", "Tormented Trobbio"],
             "Init",
-            delegate(FsmState state, PatchStuff param)
+            delegate(FsmState state, PatchParam param)
             {
                 float magicNumber = -0.03f;
                 ShiftVar shiftFloorY = new()
@@ -2287,7 +2287,7 @@ internal partial class Enemy_Size_Rando
         new StateActionPatch(["Trobbio", "Tormented Trobbio"],
             ["Enter 1", "Flurry Shot", "Appear 1"],
             typeof(SetPositionToObject),
-            delegate(FsmStateAction action, PatchStuff param)
+            delegate(FsmStateAction action, PatchParam param)
             {
                 SetPositionToObject spto = (SetPositionToObject)action;
 
@@ -2304,7 +2304,7 @@ internal partial class Enemy_Size_Rando
                 ShiftToBaseDelegate.CreateDelegate()),
             new("",
                 "Stomp Land",
-                delegate(FsmState state, PatchStuff param)
+                delegate(FsmState state, PatchParam param)
                 {
                     SetVelocity2d setVelocity = new()
                     {
@@ -2319,7 +2319,7 @@ internal partial class Enemy_Size_Rando
                 }),
             new("",
                 ["Spike Fling 1"],
-                delegate(FsmState state, PatchStuff param)
+                delegate(FsmState state, PatchParam param)
                 {
                     ShiftVar shift = new()
                     {
@@ -2366,7 +2366,7 @@ internal partial class Enemy_Size_Rando
             [new("",
                 "Position",
                 typeof(FloatTestToBool),
-                delegate(FsmStateAction action, PatchStuff param)
+                delegate(FsmStateAction action, PatchParam param)
                 {
                     FloatTestToBool test = (FloatTestToBool)action;
 
@@ -2422,8 +2422,8 @@ internal partial class Enemy_Size_Rando
             ShiftToBaseDelegate.CreateDelegate(skipRaycast: true),
             fsmName: "Fall"),
 
-        new FSMPatch("Gloomfly Cocoon S",
-            delegate(PlayMakerFSM fsm, PatchStuff param)
+        new FsmPatch("Gloomfly Cocoon S",
+            delegate(PlayMakerFSM fsm, PatchParam param)
             {
                 var cocoon = param.Obj;
                 var gloomfly = fsm.FsmVariables.FindFsmGameObject("Gloomfly");
@@ -2439,8 +2439,8 @@ internal partial class Enemy_Size_Rando
             },
             fsmName: "Control"),
 
-        new FSMPatch("Gloomfly Cocoon L",
-            delegate(PlayMakerFSM fsm, PatchStuff param)
+        new FsmPatch("Gloomfly Cocoon L",
+            delegate(PlayMakerFSM fsm, PatchParam param)
             {
                 var cocoon = param.Obj;
                 var gloomfly1 = fsm.FsmVariables.FindFsmGameObject("Gloomfly 1");
@@ -2491,7 +2491,7 @@ internal partial class Enemy_Size_Rando
             },
             fsmName: "Control"),
 
-        new FSMPatch("Lost Lace Boss", delegate(PlayMakerFSM fsm, PatchStuff param)
+        new FsmPatch("Lost Lace Boss", delegate(PlayMakerFSM fsm, PatchParam param)
                 {
                     Transform intro = param.Obj.transform.parent.Find("Lost_Lace_appear_emerge");
                     intro.localScale = intro.localScale.MultiplyElements(param.Obj.transform.GetAbsScale());
@@ -2511,7 +2511,7 @@ internal partial class Enemy_Size_Rando
 
         new StatePatch("Grasshopper Slasher Crowd",
             "Init",
-            delegate(FsmState state, PatchStuff param)
+            delegate(FsmState state, PatchParam param)
             {
                 if(param.Obj.transform.parent.GetAbsScaleY() < 1)
                     ShiftToBaseDelegate.CreateDelegate(backupSize: new(1.0938f, 2.7656f), magicNumber: 0.07f, skipRaycast: true)(state, param);
@@ -2538,7 +2538,7 @@ internal partial class Enemy_Size_Rando
 
         new StatePatch("Grasshopper Slasher Intro",
             "Init",
-            delegate(FsmState state, PatchStuff param)
+            delegate(FsmState state, PatchParam param)
             {
                 GameObject enemy = param.Obj;
                 if(enemy.transform.GetAbsScaleY() < 1)
@@ -2571,7 +2571,7 @@ internal partial class Enemy_Size_Rando
             [new("",
                 "Tele In Fall",
                 typeof(CheckTargetDirection),
-                delegate(FsmStateAction action, PatchStuff param)
+                delegate(FsmStateAction action, PatchParam param)
                 {
                     CheckTargetDirection check = (CheckTargetDirection)action;
                     GameObject stag = param.Obj;
@@ -2581,7 +2581,7 @@ internal partial class Enemy_Size_Rando
             new("",
                 ["Land", "Tele In 1"],
                 typeof(SetPositionToObject2D),
-                delegate(FsmStateAction action, PatchStuff param)
+                delegate(FsmStateAction action, PatchParam param)
                 {
                     SetPositionToObject2D setPos = (SetPositionToObject2D)action;
                     GameObject stag = param.Obj;
@@ -2591,7 +2591,7 @@ internal partial class Enemy_Size_Rando
             new("",
                 ["Land", "Cast Antic", "Idle", "Cast", "Idle Dmg Response", "JumpAway Antic"], // TC Lilypad hacks patch
                 typeof(SetPositionToObject2DV2),
-                delegate(FsmStateAction action, PatchStuff param)
+                delegate(FsmStateAction action, PatchParam param)
                 {
                     SetPositionToObject2DV2 setPos = (SetPositionToObject2DV2)action;
                     GameObject stag = param.Obj;
@@ -2604,7 +2604,7 @@ internal partial class Enemy_Size_Rando
 #endregion Verdania
     };
 
-    /// <summary>Dictionary containing various enemy non-FSM patches</summary>
+    /// <summary>Dictionary containing various enemy non-Fsm patches</summary>
     private static readonly List<IObjectPatch> enemyObjectPatches =
     [
 
@@ -2619,7 +2619,7 @@ internal partial class Enemy_Size_Rando
 
 #region Bone Bottom & Marrow
         new ObjectPatch("Bone Crawler", // One has a bad constrain position, fixed by increasing range and setting Crawler's rayDownFrontPadding higher
-            delegate(GameObject patchTarget, PatchStuff param)
+            delegate(GameObject patchTarget, PatchParam param)
             {
                 if(param.SceneName is "Bone_10" && patchTarget.name is "Bone Crawler (4)"){
                     ConstrainPatchDelegate.CreateDelegate(new(){xMin = 25f, xMax = 45f }, ["Bone_10"])(patchTarget, param);
@@ -2654,7 +2654,7 @@ internal partial class Enemy_Size_Rando
                 }, ["Memory_Ant_Queen"])),
 
          new ObjectPatch("Fields Flock Flyer", // Drop Flock Flyers to ground
-            delegate(GameObject patchTarget, PatchStuff param)
+            delegate(GameObject patchTarget, PatchParam param)
             {
                 ShiftPosToBase.Shift(patchTarget, Vector2.one, skipRaycast: true);
             }),
@@ -2668,7 +2668,7 @@ internal partial class Enemy_Size_Rando
         new ObjectPatchSet("Farmer Centipede", // Fix emerge point
             [new("",ConstrainPatchDelegate.CreateDelegate(new(){yMin = 10.5f}, ["Greymoor_04"])),
             new("",
-                delegate(GameObject patchTarget, PatchStuff param)
+                delegate(GameObject patchTarget, PatchParam param)
                 {
                     var digEmerge = patchTarget.transform.Find("Pt DigEmerge");
 
@@ -2684,7 +2684,7 @@ internal partial class Enemy_Size_Rando
             ConstrainPatchDelegate.CreateDelegate(new(){yMin = 31.5f, yMax = 47f}, ["Greymoor_20c"])),
 
         new ObjectPatch(["Crowman Juror", "Crowman Dagger Juror", "Crowman Juror Tiny"], // Fix height constrain
-            delegate(GameObject patchTarget, PatchStuff param)
+            delegate(GameObject patchTarget, PatchParam param)
             {
                 if(param.SceneName is "Room_CrowCourt_02") return;
 
@@ -2721,7 +2721,7 @@ internal partial class Enemy_Size_Rando
         new ObjectPatchSet("Seth",
             [new("",ConstrainPatchDelegate.CreateDelegate(new(){yMin = -0.0115f, yMinShiftToBase = true}, ["Shellwood_22"])),
             new("",
-                delegate(GameObject seth, PatchStuff param)
+                delegate(GameObject seth, PatchParam param)
                 {
                     BoxCollider2D aboveRange = seth.transform.Find("Above Range").GetComponent<BoxCollider2D>();
                     BoxCollider2D sethCollider = seth.GetComponent<BoxCollider2D>();
@@ -2735,7 +2735,7 @@ internal partial class Enemy_Size_Rando
             ]),
 
         new ObjectPatch("Pond Skater", // Fix skate height
-            delegate(GameObject patchTarget, PatchStuff param)
+            delegate(GameObject patchTarget, PatchParam param)
             {
                 var collider = patchTarget.GetComponent<BoxCollider2D>();
 
@@ -2768,7 +2768,7 @@ internal partial class Enemy_Size_Rando
             [
             new("",ConstrainPatchDelegate.CreateDelegate(new(){yMin = 103f },["Organ_01"])),
             new("",
-                delegate(GameObject patchTarget, PatchStuff param)
+                delegate(GameObject patchTarget, PatchParam param)
                 {
                     // Dragoon Damager Height
                     var dragoonDamager = patchTarget.transform.Find("Dragoon Down/Dragoon Down Damager");
@@ -2797,7 +2797,7 @@ internal partial class Enemy_Size_Rando
             ConstrainPatchDelegate.CreateDelegate(new(){yMin = -0.0195f, yMinShiftToBase = true}, ["Shadow_18"])),
 
         new ObjectPatch("Swamp Goomba", // TC plz...
-            delegate (GameObject patchTarget, PatchStuff param)
+            delegate (GameObject patchTarget, PatchParam param)
             {
                 if(param.SceneName is "Shadow_04")
                 {
@@ -2814,7 +2814,7 @@ internal partial class Enemy_Size_Rando
             }),
 
         new ObjectPatch("Swamp Drifter", // Drifter to Dragonfly: Same lmao
-            delegate(GameObject patchTarget, PatchStuff param)
+            delegate(GameObject patchTarget, PatchParam param)
             {
                 var waterRegions = patchTarget.scene.GetRootGameObjects().Where(go => go.name.StartsWith("Surface Water Region")).ToArray();
                 var spikeRegions = patchTarget.scene.GetRootGameObjects().Where(go => go.name.StartsWith("Spike Collider")).ToArray();
@@ -2831,7 +2831,7 @@ internal partial class Enemy_Size_Rando
 
 #region Slab
         new ObjectPatch("First Weaver",
-            delegate(GameObject patchTarget, PatchStuff param)
+            delegate(GameObject patchTarget, PatchParam param)
         {
             if(param.SceneName is not "Slab_10b") return;
 
@@ -2860,7 +2860,7 @@ internal partial class Enemy_Size_Rando
 
 #region Library
         new ObjectPatch("Garmond Fighter",
-            delegate(GameObject patchTarget, PatchStuff param)
+            delegate(GameObject patchTarget, PatchParam param)
             {
                 var introCol = patchTarget.transform.Find("Citadel Library NPC")?.gameObject.GetComponent<BoxCollider2D>();
                 var defeatedCol = patchTarget.transform.Find("Defeated NPC")?.gameObject.GetComponent<BoxCollider2D>();
@@ -2896,7 +2896,7 @@ internal partial class Enemy_Size_Rando
 
 #region Verdania
         new ObjectPatch("Hornet Dragonfly", // Fix them from dunking themselves
-            delegate(GameObject patchTarget, PatchStuff param)
+            delegate(GameObject patchTarget, PatchParam param)
             {
                 var waterRegions = patchTarget.scene.GetRootGameObjects().Where(go => go.name.StartsWith("Surface Water Region")).ToArray();
                 var spikeRegions = patchTarget.scene.GetRootGameObjects().Where(go => go.name.StartsWith("Spike Collider")).ToArray();
@@ -2911,10 +2911,11 @@ internal partial class Enemy_Size_Rando
 
     ];
 
+    /// <summary>List containing various scene object patches</summary>
     private static readonly List<ISceneObjectPatch> sceneObjectPatches =
         [new SceneObjectPatch("Coral_Tower_01",
             ["CW_roar_sing0000","Coral_Warrior_break"],
-            delegate(GameObject patchTarget, PatchStuff param)
+            delegate(GameObject patchTarget, PatchParam param)
             {
                 Instance.RandomizeSize(false, patchTarget.transform);
 
@@ -2923,7 +2924,7 @@ internal partial class Enemy_Size_Rando
 
         new SceneObjectPatch("Shadow_18",
             "Battle Scene",
-            delegate(GameObject patchTarget, PatchStuff param)
+            delegate(GameObject patchTarget, PatchParam param)
             {
                 var extent = patchTarget.transform.Find("Scene Extent X Max");
 
@@ -2934,7 +2935,7 @@ internal partial class Enemy_Size_Rando
 
         new SceneObjectPatch(["Shadow_10", "Shadow_12", "Shadow_03", "Shadow_21", "Shadow_04b"],
             "Swamp Stalker Control",
-            delegate(GameObject patchTarget, PatchStuff param)
+            delegate(GameObject patchTarget, PatchParam param)
             {
                 foreach(var child in patchTarget.transform.GetChildren())
                 {
@@ -2943,7 +2944,7 @@ internal partial class Enemy_Size_Rando
             }),
         new SceneObjectPatch("Clover_04b",
             "Battle Scene",
-            delegate(GameObject patchTarget, PatchStuff param)
+            delegate(GameObject patchTarget, PatchParam param)
             {
                 var wave1 = patchTarget.transform.Find("Wave 1");
                 foreach(var child in wave1.transform.GetChildren())
@@ -2954,7 +2955,7 @@ internal partial class Enemy_Size_Rando
             }),
         new SceneObjectPatch("Bone_East_18b",
             "Group",
-            delegate(GameObject patchTarget, PatchStuff param)
+            delegate(GameObject patchTarget, PatchParam param)
             {
                 if(patchTarget.name != "Group (3)") return;
 

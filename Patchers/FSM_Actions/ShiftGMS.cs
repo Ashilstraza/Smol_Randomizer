@@ -2,7 +2,7 @@
 
 using UnityEngine;
 
-namespace Smol_Randomizer.Patchers.FSM_Actions;
+namespace Smol_Randomizer.Patchers.Fsm_Actions;
 
 /// <summary>Special <see cref="FsmStateAction" /> to adjust Grand Mother Silk's dash attack height.</summary>
 internal class ShiftGMS : FsmStateAction

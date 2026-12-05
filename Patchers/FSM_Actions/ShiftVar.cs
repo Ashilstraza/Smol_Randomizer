@@ -10,7 +10,7 @@ using DebugDrawing;
 
 using UnityEngine;
 
-namespace Smol_Randomizer.Patchers.FSM_Actions;
+namespace Smol_Randomizer.Patchers.Fsm_Actions;
 
 /// <summary><see cref="FsmStateAction" /> to shift a variable</summary>
 public class ShiftVar : FsmStateAction

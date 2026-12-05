@@ -1,4 +1,6 @@
-﻿using System;
+﻿using HutongGames.PlayMaker;
+
+using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Linq;
@@ -14,7 +16,7 @@ namespace Smol_Randomizer.Patchers;
 /// <param name="objectName">     Name of the <see cref="GameObject"/> the patch is for</param>
 /// <param name="patch">          The delegate to patch the <see cref="GameObject"/></param>
 /// <param name="unpatch">        Optional delegate to unpatch the <see cref="GameObject"/></param>
-public abstract class ObjectPatch_Base<PatchTarget, ObjectType>(string objectName, Action<PatchTarget, PatchStuff> patch, Action<PatchTarget, PatchStuff>? unpatch = null)
+public abstract class ObjectPatch_Base<PatchTarget, ObjectType>(string objectName, Action<PatchTarget, PatchParam> patch, Action<PatchTarget, PatchParam>? unpatch = null)
     : ISmolPatch
 {
     public string Name { get; protected internal set; } = objectName;
@@ -24,32 +26,32 @@ public abstract class ObjectPatch_Base<PatchTarget, ObjectType>(string objectNam
     internal List<object> SavedObjects = [];
 
     /// <summary>The delegate to patch the object</summary>
-    public Action<PatchTarget, PatchStuff> Patch { get; } = patch;
+    public Action<PatchTarget, PatchParam> Patch { get; } = patch;
 
     /// <summary>Optional delegate to unpatch the object</summary>
-    public Action<PatchTarget, PatchStuff>? Unpatch { get; } = unpatch;
+    public Action<PatchTarget, PatchParam>? Unpatch { get; } = unpatch;
 
     /// <summary>Patches an object</summary>
     /// <param name="patchTarget">The object to patch</param>
     /// <param name="param">      An <see cref="Array" /> of extra arguments the patcher may want</param>
-    public abstract void ApplyPatch(ObjectType patchTarget, PatchStuff param);
+    public abstract void ApplyPatch(ObjectType patchTarget, PatchParam param);
 
     /// <summary>Patches an object</summary>
     /// <param name="patchTargets">The objects to patch</param>
     /// <param name="param">       An <see cref="Array" /> of extra arguments the patcher may want</param>
-    public abstract void ApplyPatch(ObjectType[] patchTargets, PatchStuff param);
+    public abstract void ApplyPatch(ObjectType[] patchTargets, PatchParam param);
 
     public abstract object Clone();
 
     /// <summary>Unpatches an object</summary>
     /// <param name="patchTarget">The object to patch</param>
     /// <param name="param">      An <see cref="Array" /> of extra arguments the patcher may want</param>
-    public abstract void RemovePatch(ObjectType patchTarget, PatchStuff param);
+    public abstract void RemovePatch(ObjectType patchTarget, PatchParam param);
 
     /// <summary>Unpatches an object</summary>
     /// <param name="patchTargets">The object to patch</param>
     /// <param name="param">       An <see cref="Array" /> of extra arguments the patcher may want</param>
-    public abstract void RemovePatch(ObjectType[] patchTargets, PatchStuff param);
+    public abstract void RemovePatch(ObjectType[] patchTargets, PatchParam param);
 }
 
 /// <summary>Base class of patch sets for patching objects</summary>
@@ -71,7 +73,7 @@ public abstract class ObjectPatchSet_Base<PatchType, ObjectType, PatchTarget>(st
     /// <summary>Applies the patches to the given target when called</summary>
     /// <param name="patchTarget">The target to apply patches to</param>
     /// <param name="param">      An <see cref="Array" /> of extra arguments that patches may want</param>
-    public virtual void ApplyPatches(ObjectType patchTarget, PatchStuff param)
+    public virtual void ApplyPatches(ObjectType patchTarget, PatchParam param)
     {
         foreach (var patch in Patches)
         {
@@ -85,7 +87,7 @@ public abstract class ObjectPatchSet_Base<PatchType, ObjectType, PatchTarget>(st
     /// <summary>Applies the patches to the given targets when called</summary>
     /// <param name="patchTargets">The target to apply patches to</param>
     /// <param name="param">       An <see cref="Array" /> of extra arguments that patches may want</param>
-    public virtual void ApplyPatches(ObjectType[] patchTargets, PatchStuff param)
+    public virtual void ApplyPatches(ObjectType[] patchTargets, PatchParam param)
     {
         foreach (var patch in Patches)
         {
@@ -99,7 +101,7 @@ public abstract class ObjectPatchSet_Base<PatchType, ObjectType, PatchTarget>(st
     /// <summary>Removes the patches from the given target when called</summary>
     /// <param name="patchTarget">The target to remove patches from</param>
     /// <param name="param">      An <see cref="Array" /> of extra arguments that unpatchers may want</param>
-    public virtual void RemovePatches(ObjectType patchTarget, PatchStuff param)
+    public virtual void RemovePatches(ObjectType patchTarget, PatchParam param)
     {
         foreach (var patch in Patches)
         {
@@ -113,7 +115,7 @@ public abstract class ObjectPatchSet_Base<PatchType, ObjectType, PatchTarget>(st
     /// <summary>Removes the patches from the given targets when called</summary>
     /// <param name="patchTargets">The targets to remove patches from</param>
     /// <param name="param">       An <see cref="Array" /> of extra arguments that unpatchers may want</param>
-    public virtual void RemovePatches(ObjectType[] patchTargets, PatchStuff param)
+    public virtual void RemovePatches(ObjectType[] patchTargets, PatchParam param)
     {
         foreach (var patch in Patches)
         {
@@ -189,7 +191,7 @@ public abstract class ObjectPatchCollection_Base<PatchType, PatchSetType, Object
         }
     }
 
-    /// <summary>Registers a collection of FSM patches</summary>
+    /// <summary>Registers a collection of Fsm patches</summary>
     /// <param name="patchCollection">The collection of patches to register</param>
     /// <param name="objectName">      The name of the object the patches are for</param>
     /// <returns>The number of patches registered</returns>
@@ -211,7 +213,7 @@ public abstract class ObjectPatchCollection_Base<PatchType, PatchSetType, Object
         return patchTotal;
     }
 
-    /// <summary>Registers FSM patches</summary>
+    /// <summary>Registers Fsm patches</summary>
     /// <param name="objectName">The name of the object the patches are for</param>
     /// <param name="smolPatch">The patch or patch set to register</param>
     /// <returns>The number of patches registered</returns>
@@ -351,18 +353,26 @@ public abstract class ObjectPatchCollection_Base<PatchType, PatchSetType, Object
     }
 }
 
-public record PatchStuff
+/// <summary>Record containing various information for a patch</summary>
+public record PatchParam
 {
+    /// <inheritdoc cref="PatchParam"/>
+    /// <param name="obj">The <see cref="GameObject"/> related to the patch</param>
+    /// <param name="scene">The <see cref="UnityEngine.SceneManagement.Scene"/> that the <see cref="GameObject"/> is in</param>
+    /// <param name="savedObjects"><see cref="List{object}"/> of <see langword="object"/>s the patch wants to keep track of between the patch and unpatch <see langword="delegate"/>s</param>
     [SetsRequiredMembersAttribute]
-    public PatchStuff(GameObject obj, Scene? scene = null, List<object> savedObjects = null!)
+    public PatchParam(GameObject obj, Scene? scene = null, List<object> savedObjects = null!)
     {
         Obj = obj;
         Scene = scene ?? obj.scene;
         SavedObjects = savedObjects;
     }
 
+    /// <inheritdoc cref="PatchParam"/>
+    /// <remarks>Obj, Scene, and SavedObjects are all set to null</remarks>
+    /// <param name="objName">The name of the object</param>
     [SetsRequiredMembersAttribute]
-    public PatchStuff(string objName)
+    public PatchParam(string objName)
     {
         Obj = null!;
         scene = null;
@@ -372,14 +382,17 @@ public record PatchStuff
         CulledName = CuteRandoCore.CullName(objName);
     }
 
+    /// <inheritdoc cref="PatchParam"/>
+    /// <remarks>Obj, Scene, and SavedObjects are all set to null</remarks>
     [SetsRequiredMembersAttribute]
-    public PatchStuff()
+    public PatchParam()
     {
         Obj = null!;
         scene = null;
         SavedObjects = null!;
     }
 
+    /// <summary>The <see cref="GameObject"/> related to the patch</summary>
     public required GameObject Obj
     {
         get;
@@ -394,15 +407,18 @@ public record PatchStuff
         }
     }
 
+    /// <summary>The full name of the <see cref="GameObject"/></summary>
     public string ObjName
     { get; private init; } = "";
 
+    /// <summary>The culled name of the <see cref="GameObject"/></summary>
     public string CulledName
     { get; private init; } = "";
 
-
+    /// <summary>The <see cref="UnityEngine.SceneManagement.Scene"/> that the <see cref="GameObject"/> is in</summary>
     private Scene? scene;
 
+    /// <inheritdoc cref="scene"/>
     public required Scene Scene
     {
         get
@@ -424,15 +440,19 @@ public record PatchStuff
         }
     }
 
+    /// <summary>The <see langword="string"/> name of the <see cref="UnityEngine.SceneManagement.Scene"/></summary>
     public string SceneName
     { get; private set; } = "";
 
+    /// <summary><see cref="List{object}"/> of <see langword="object"/>s the patch wants to keep track of between the patch and unpatch <see langword="delegate"/>s</summary>
     public List<object> SavedObjects
     { get; set; }
 
+    /// <summary>The <see langword="string"/> of the <see cref="FsmState"/> the patch is for, is an empty <see langword="string"/> if it is not related to an Fsm</summary>
     public string State
     { get; set; } = "";
 
+    /// <summary>An <see cref="Array"/> of extra parameters to pass into a patch</summary>
     public object[] ExtraParams
     { get; set; } = [];
 }

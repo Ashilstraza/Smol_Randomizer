@@ -27,11 +27,9 @@ using UnityEngine.SceneManagement;
 
 using HutongGames.PlayMaker;
 
-using Smol_Randomizer.Patchers.FSM_Actions;
+using Smol_Randomizer.Patchers.Fsm_Actions;
 using Smol_Randomizer.Patchers.ScenePatches;
 using Smol_Randomizer.Patchers;
-
-using System.Xml.Linq;
 
 namespace Smol_Randomizer.Randomizers;
 
@@ -53,6 +51,7 @@ internal partial class Enemy_Size_Rando : Rando_Base
     /// <summary>Set of enemies that we have touched in this <see cref="Scene" /></summary>
     internal readonly Dictionary<HealthManager, Vector3> currentEnemyHealthManagers = [];
 
+    /// <summary>A set of excluded "enemies" to not adjust the scale of</summary>
     public readonly HashSet<string> excludedEnemies = [ "Splinter Queen Spike", // Looks bad in boss arena
                                                         "Swamp Barnacle", // TODO Figure it out
                                                         "Centipede Trap", // No Point to scale
@@ -137,7 +136,7 @@ internal partial class Enemy_Size_Rando : Rando_Base
 #endif
 
         // Located in Enemy_Size_Rando_Patches
-        ObjectFSMPatches.RegisterPatchCollection(enemyFSMPatches);
+        ObjectFsmPatches.RegisterPatchCollection(enemyFSMPatches);
         ObjectPatchCollection.RegisterPatchCollection(enemyObjectPatches);
         SceneObjectCollection.RegisterPatchCollection(sceneObjectPatches);
     }
@@ -154,7 +153,7 @@ internal partial class Enemy_Size_Rando : Rando_Base
 #endif
 
         // Located in Enemy_Size_Rando_Patches
-        ObjectFSMPatches.UnregisterPatchCollection(enemyFSMPatches);
+        ObjectFsmPatches.UnregisterPatchCollection(enemyFSMPatches);
         ObjectPatchCollection.UnregisterPatchCollection(enemyObjectPatches);
         SceneObjectCollection.UnregisterPatchCollection(sceneObjectPatches);
     }
@@ -212,25 +211,6 @@ internal partial class Enemy_Size_Rando : Rando_Base
     /// <param name="scene">The <see cref="Scene" /> we are in</param>
     private void OnFirstSceneFrame(Scene scene)
         => CleanCurrentLists();
-    private static float scaler = 0.25f;
-
-    private static float CheckTouchingRaySize(Vector2 direction, Collider2D col, Rigidbody2D body)
-    {
-        float scale = col.gameObject.transform.GetAbsScaleY();
-        float speed = 0f;
-        if (body != null)
-        {
-            if (direction.y == 0f) // left or right
-                speed = body.linearVelocityX.Abs();
-            else
-                speed = body.linearVelocityY.Abs();
-        }
-
-        if (scale >= 1f)
-            return 0.08f * scale;
-
-        return 0.08f / scale + scaler * speed;
-    }
 
     #region Crawler ShouldTurn()
 
@@ -383,7 +363,7 @@ internal partial class Enemy_Size_Rando : Rando_Base
 
     #endregion Crawler ShouldTurn()
 
-    /// <summary>Patch that applies the correct scale on enemies' SetScale FSM Action</summary>
+    /// <summary>Patch that applies the correct scale on enemies' SetScale Fsm Action</summary>
     /// <param name="__instance">The SetScale Action of the enemy</param>
     /// <param name="__state">   State that contains the original SetScale setting</param>
     /// <returns>always true to continue processing SetScale</returns>
@@ -480,6 +460,8 @@ internal partial class Enemy_Size_Rando : Rando_Base
         => EnableRayCastDebugs(fsm.GameObject);
 #endif
 
+    /// <summary>Fixes the scaling on some enemy corpses by setting the corpseMatchesEnemyScale field to be <see langword="true" /></summary>
+    /// <param name="enemy">The enemy <see cref="GameObject" /> to fix</param>
     public static void FixDeathScales(GameObject enemy)
     {
         var deathEffects = enemy.GetComponent<EnemyDeathEffectsRegular>();
@@ -745,6 +727,9 @@ internal partial class Enemy_Size_Rando : Rando_Base
         }
     }
 
+    /// <summary>Adjusts the tendrils of the Swamp Barnacle enemy TODO: figure it out</summary>
+    /// <param name="parent"> </param>
+    /// <param name="tendril"></param>
     private static void TendrilAdjust(GameObject parent, GameObject tendril)
     {
         var botCollider = tendril.transform.Find("Tendril Collider Bottom");

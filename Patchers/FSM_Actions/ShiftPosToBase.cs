@@ -12,7 +12,7 @@ using DebugDrawing;
 
 using UnityEngine;
 
-namespace Smol_Randomizer.Patchers.FSM_Actions;
+namespace Smol_Randomizer.Patchers.Fsm_Actions;
 
 /// <summary>
 /// <see cref="FsmStateAction" /> to shift a <see cref="GameObject" /> to be located at its unscaled base (where it
@@ -182,6 +182,9 @@ public class ShiftPosToBase : FsmStateAction
     /// <param name="cancelYVelocity">Optional: Cancel the Y Velocity of the object</param>
     /// <param name="collider">       Optional: The <see cref="Collider" /> of the <see cref="GameObject" /> to shift</param>
     /// <param name="transform">      Optional: The <see cref="Transform" /> of the <see cref="GameObject" /> to shift</param>
+    /// <param name="forceStartPos">  
+    /// Optional: A <see cref="Vector3" /> position use instead of the <see cref="GameObject" />'s current position
+    /// </param>
     public static void Shift(
         GameObject obj,
         Vector2 originalScale,

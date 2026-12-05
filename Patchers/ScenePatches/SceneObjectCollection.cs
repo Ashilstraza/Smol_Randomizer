@@ -15,12 +15,15 @@ public class SceneObjectCollection : ScenePatchCollections_Base<SceneObjectPatch
     /// <summary>A set of <see cref="Scene"/> object patches</summary>
     public static SceneObjectCollection Instance => instance.Value;
 
+    /// <summary>A set of <see cref="GameObject"/>s that have been patched</summary>
     private HashSet<GameObject> patchedSceneObjects = [];
 
     /// <summary>Called when the scene loads to clear out unloaded enemies</summary>
     internal static void OnSceneLoaded()
         => Instance.patchedSceneObjects.RemoveWhere(obj => obj == null);
 
+    /// <summary>Applies the patches to the given scene</summary>
+    /// <param name="scene">The <see cref="Scene"/> to patch</param>
     internal static void ApplyPatches(Scene scene)
     {
         if (!scene.IsValid()) // Something is fishy, abort.
@@ -31,9 +34,13 @@ public class SceneObjectCollection : ScenePatchCollections_Base<SceneObjectPatch
         Instance.ApplyPatches(scene, objects);
     }
 
+    /// <summary>Applies patches to the given scene for the given set of <see cref="GameObject"/>s</summary>
+    /// <param name="scene">The <see cref="Scene"/> to patch</param>
+    /// <param name="objects"><see cref="HashSet{GameObject}"/> of <see cref="GameObject"/>s to potentially patch</param>
+    /// <returns><see langword="true" /> if there were patches found for the given scene, <see langword="false" /> if none were found</returns>
     public override bool ApplyPatches(Scene scene, HashSet<GameObject> objects)
     {
-        SceneChecker(objects);
+        ObjectChecker(objects);
 
         if (Patches.TryGetValue(scene.name, out Dictionary<string, HashSet<SceneObjectPatch>> patches))
         {
@@ -58,7 +65,9 @@ public class SceneObjectCollection : ScenePatchCollections_Base<SceneObjectPatch
         return false;
     }
 
-    private void SceneChecker(HashSet<GameObject> objects)
+    /// <summary>Iterates over the given list of <see cref="GameObject" />s and their children for anything out of the ordinary</summary>
+    /// <param name="objects"><see cref="HashSet{GameObject}"/> of <see cref="GameObject"/>s to check</param>
+    private void ObjectChecker(HashSet<GameObject> objects)
     {
         foreach (var obj in objects)
         {
@@ -68,30 +77,32 @@ public class SceneObjectCollection : ScenePatchCollections_Base<SceneObjectPatch
                     CuteRandoCore.DebugLog($"Malscaled object! {obj.name} in {obj.scene.name} with a scale of {scale}", DebugLogOptions.Warning);
             if (obj.GetComponent<ConstrainPosition>() is ConstrainPosition constrain && constrain != null)
             {
-                if(constrain.constrainX || constrain.constrainY)
+                if (constrain.constrainX || constrain.constrainY)
                     CuteRandoCore.DebugLog($"{obj.name} has a constrain position in {obj.scene.name}, was this handled?", DebugLogOptions.Warning);
                 else
                     CuteRandoCore.DebugLog($"{obj.name} has a non-functional constrain position in {obj.scene.name}", DebugLogOptions.Info);
             }
-			if (obj.GetComponent<KeepWorldPosition>() is KeepWorldPosition keepPos && keepPos != null)
+            if (obj.GetComponent<KeepWorldPosition>() is KeepWorldPosition keepPos && keepPos != null)
             {
-                if(keepPos.keepScaleX || keepPos.keepScaleY || keepPos.keepX || keepPos.keepY)
+                if (keepPos.keepScaleX || keepPos.keepScaleY || keepPos.keepX || keepPos.keepY)
                     CuteRandoCore.DebugLog($"{obj.name} has a keep world position in {obj.scene.name}, was this handled?", DebugLogOptions.Warning);
                 else
                     CuteRandoCore.DebugLog($"{obj.name} has a non-functional keep world position in {obj.scene.name}", DebugLogOptions.Info);
             }
             if (obj.transform.childCount > 0)
-                SceneChecker(obj.transform.GetChildren());
+                ObjectChecker(obj.transform.GetChildren());
         }
     }
 
-    private void SceneChecker(Transform[] objects)
+    /// <summary>Iterates over the given list of <see cref="Transform" />s and their children for anything out of the ordinary</summary>
+    /// <param name="objects"><see cref="Array"/> of <see cref="Transform"/>s to check</param>
+    private void ObjectChecker(Transform[] objects)
     {
         foreach (var obj in objects)
         {
             var scale = obj.GetAbsLossyScale();
             if ((scale.x > 10000f || scale.y > 10000f || scale.x < 0.00001f || scale.y < 0.00001f) && !(scale.x == 0f || scale.y == 0f))
-                if(obj.GetComponent<ParticleSystem>() == null) // Probably not a particle renderer (Hi, Green Grass A)
+                if (obj.GetComponent<ParticleSystem>() == null) // Probably not a particle renderer (Hi, Green Grass A)
                     CuteRandoCore.DebugLog($"Malscaled object! {obj.name} in {obj.gameObject.scene.name} with a scale of {scale}", DebugLogOptions.Warning);
             if (obj.GetComponent<ConstrainPosition>() is ConstrainPosition constrain && constrain != null)
             {
@@ -108,13 +119,16 @@ public class SceneObjectCollection : ScenePatchCollections_Base<SceneObjectPatch
                     CuteRandoCore.DebugLog($"{obj.name} has a non-functional keep world position in {obj.gameObject.scene.name}", DebugLogOptions.Info);
             }
             if (obj.transform.childCount > 0)
-                SceneChecker(obj.transform.GetChildren());
+                ObjectChecker(obj.transform.GetChildren());
         }
     }
 
+    /// <summary>Removes all patches from the current <see cref="Scene"/></summary>
     internal static void RemovePatches()
         => Instance.RemovePatches(CuteRandoCore.CurrentScene, Instance.patchedSceneObjects);
 
+    /// <summary>Removes all patches from the given <see cref="Scene"/></summary>
+    /// <param name="scene">The <see cref="Scene"/> to remove patches from</param>
     internal static void RemovePatches(Scene scene)
     {
         if (!scene.IsValid()) // Something is fishy, abort.
@@ -125,6 +139,9 @@ public class SceneObjectCollection : ScenePatchCollections_Base<SceneObjectPatch
         Instance.RemovePatches(scene, objects);
     }
 
+    /// <summary>Removes patches from the given <see cref="Scene"/> for the given <see cref="GameObject"/>s in the <see cref="HashSet{GameObject}"/></summary>
+    /// <param name="scene">The <see cref="Scene"/> to remove patches from</param>
+    /// /// <param name="objects"><see cref="HashSet{GameObject}"/> of <see cref="GameObject"/>s to potentially have their patches removed</param>
     public override bool RemovePatches(Scene scene, HashSet<GameObject> objects)
     {
         CuteRandoCore.DebugLog($"Remove Scene Object Patches Scene: {scene.name} Objects Count: {objects.Count} Patches Count: {Patches.Count}", DebugLogOptions.Info);
@@ -275,25 +292,25 @@ public class SceneObjectPatchSet : ObjectPatchSet_Base<SceneObjectPatch, GameObj
 /// <param name="unpatch">  Optional: The patch for removing the <see cref="GameObject" /> modification</param>
 /// <param name="objectNames"><see cref="Array" /> of <see cref="GameObject" /> names to patch</param>
 /// <param name="sceneNames"><see cref="Array" /> of <see cref="Scene" /> names to patch</param>
-public class SceneObjectPatch(string sceneName, string objectName, Action<GameObject, PatchStuff> patch, Action<GameObject, PatchStuff>? unpatch = null)
+public class SceneObjectPatch(string sceneName, string objectName, Action<GameObject, PatchParam> patch, Action<GameObject, PatchParam>? unpatch = null)
     : ObjectPatch_Base<GameObject, GameObject>(objectName, patch, unpatch), ISceneObjectPatch
 {
     /// <inheritdoc cref="SceneObjectPatch"/>
-    public SceneObjectPatch(string sceneName, string[] objectNames, Action<GameObject, PatchStuff> patch, Action<GameObject, PatchStuff>? unpatch = null)
+    public SceneObjectPatch(string sceneName, string[] objectNames, Action<GameObject, PatchParam> patch, Action<GameObject, PatchParam>? unpatch = null)
         : this(sceneName, "", patch)
     {
         NameArray = objectNames;
     }
 
     /// <inheritdoc cref="SceneObjectPatch" />
-    public SceneObjectPatch(string[] sceneNames, string objectName, Action<GameObject, PatchStuff> patch, Action<GameObject, PatchStuff>? unpatch = null)
+    public SceneObjectPatch(string[] sceneNames, string objectName, Action<GameObject, PatchParam> patch, Action<GameObject, PatchParam>? unpatch = null)
         : this("", objectName, patch)
     {
         SceneArray = sceneNames;
     }
 
     /// <inheritdoc cref="SceneObjectPatch" />
-    public SceneObjectPatch(string[] sceneNames, string[] objectNames, Action<GameObject, PatchStuff> patch, Action<GameObject, PatchStuff>? unpatch = null)
+    public SceneObjectPatch(string[] sceneNames, string[] objectNames, Action<GameObject, PatchParam> patch, Action<GameObject, PatchParam>? unpatch = null)
         : this("", "", patch)
     {
         SceneArray = sceneNames;
@@ -304,7 +321,7 @@ public class SceneObjectPatch(string sceneName, string objectName, Action<GameOb
 
     public string[] SceneArray { get; set; } = [];
 
-    public override void ApplyPatch(GameObject patchTarget, PatchStuff param)
+    public override void ApplyPatch(GameObject patchTarget, PatchParam param)
     {
         if (param.Obj == null)
             param = new(patchTarget, patchTarget.scene, SavedObjects);
@@ -315,7 +332,7 @@ public class SceneObjectPatch(string sceneName, string objectName, Action<GameOb
         Patch(patchTarget, param);
     }
 
-    public override void ApplyPatch(GameObject[] patchTargets, PatchStuff param)
+    public override void ApplyPatch(GameObject[] patchTargets, PatchParam param)
     {
         foreach (var target in patchTargets)
         {
@@ -323,7 +340,7 @@ public class SceneObjectPatch(string sceneName, string objectName, Action<GameOb
         }
     }
 
-    public override void RemovePatch(GameObject patchTarget, PatchStuff param)
+    public override void RemovePatch(GameObject patchTarget, PatchParam param)
     {
         if (Unpatch == null)
             return;
@@ -337,7 +354,7 @@ public class SceneObjectPatch(string sceneName, string objectName, Action<GameOb
         Unpatch(patchTarget, param);
     }
 
-    public override void RemovePatch(GameObject[] patchTargets, PatchStuff param)
+    public override void RemovePatch(GameObject[] patchTargets, PatchParam param)
     {
         foreach (var target in patchTargets)
         {
@@ -348,13 +365,13 @@ public class SceneObjectPatch(string sceneName, string objectName, Action<GameOb
     public override object Clone()
     {
         if (NameArray.Length > 0 && SceneArray.Length > 0)
-            return new SceneObjectPatch(SceneArray, NameArray, (Action<GameObject, PatchStuff>)Patch.Clone(), (Action<GameObject, PatchStuff>?)Unpatch?.Clone());
+            return new SceneObjectPatch(SceneArray, NameArray, (Action<GameObject, PatchParam>)Patch.Clone(), (Action<GameObject, PatchParam>?)Unpatch?.Clone());
         else if (NameArray.Length > 0)
-            return new SceneObjectPatch(SceneName, NameArray, (Action<GameObject, PatchStuff>)Patch.Clone(), (Action<GameObject, PatchStuff>?)Unpatch?.Clone());
+            return new SceneObjectPatch(SceneName, NameArray, (Action<GameObject, PatchParam>)Patch.Clone(), (Action<GameObject, PatchParam>?)Unpatch?.Clone());
         else if (SceneArray.Length > 0)
-            return new SceneObjectPatch(SceneArray, Name, (Action<GameObject, PatchStuff>)Patch.Clone(), (Action<GameObject, PatchStuff>?)Unpatch?.Clone());
+            return new SceneObjectPatch(SceneArray, Name, (Action<GameObject, PatchParam>)Patch.Clone(), (Action<GameObject, PatchParam>?)Unpatch?.Clone());
         else
-            return new SceneObjectPatch(SceneName, Name, (Action<GameObject, PatchStuff>)Patch.Clone(), (Action<GameObject, PatchStuff>?)Unpatch?.Clone());
+            return new SceneObjectPatch(SceneName, Name, (Action<GameObject, PatchParam>)Patch.Clone(), (Action<GameObject, PatchParam>?)Unpatch?.Clone());
     }
 }
 

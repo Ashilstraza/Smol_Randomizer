@@ -639,8 +639,8 @@ internal record RandomizedGeoSet
     public int LargeGeo { get; private set; }
 
     /// <summary>
-    /// <see langword="true" /> if the geo is still the default value and not adjusted, <see langword="false" /> false
-    /// if it is not
+    /// <see langword="true" /> if the geo is still the default value and not adjusted, <see langword="false" /> if it
+    /// is not
     /// </summary>
     /// <remarks>
     /// The geo quantity may still be the same as default, even if it is <see langword="false" />. This just means it
@@ -648,6 +648,7 @@ internal record RandomizedGeoSet
     /// </remarks>
     public bool DefaultValues { get; private set; } = true;
 
+    /// <inheritdoc cref="RandomizedGeoSet" />
     [JsonConstructor]
     public RandomizedGeoSet(int SmallGeo = 0, int MediumGeo = 0, int LargeGeo = 0)
     {
@@ -665,6 +666,8 @@ internal record RandomizedGeoSet
     {
     }
 
+    /// <summary>Checks to see if there is any geo to drop</summary>
+    /// <returns><see langword="true" /> if there is geo to drop, <see langword="false" /> if none is set to drop</returns>
     public bool HasGeoDrops()
     {
         if (SmallGeo == 0 && MediumGeo == 0 && LargeGeo == 0)

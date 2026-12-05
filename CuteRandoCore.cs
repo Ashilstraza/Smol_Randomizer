@@ -216,7 +216,7 @@ public class CuteRandoCore : BaseUnityPlugin, IModMenuInterface, IModMenuCustomM
         updateOnFirstSceneFrame = true;
         updateActiveLimitRegions = true;
 
-        SceneFSMPatches.ApplyPatches(scene);
+        SceneFsmPatches.ApplyPatches(scene);
         SceneObjectCollection.ApplyPatches(scene);
 
         ObjectPatchCollection.OnSceneLoaded();
@@ -226,8 +226,8 @@ public class CuteRandoCore : BaseUnityPlugin, IModMenuInterface, IModMenuCustomM
     private void OnDestroy()
     {
         // First remove any fsm patches
-        SceneFSMPatches.RemovePatches(currentScene);
-        ObjectFSMPatches.RemovePatches();
+        SceneFsmPatches.RemovePatches(currentScene);
+        ObjectFsmPatches.RemovePatches();
 
         // Remove any object patches
         ObjectPatchCollection.RemovePatches();
@@ -282,12 +282,17 @@ public class CuteRandoCore : BaseUnityPlugin, IModMenuInterface, IModMenuCustomM
             randomizer.Value(__instance, ___healthManager);
     }
 
+    /// <summary>Patch that hooks the begining of the <see cref="Fsm" /> Start method</summary>
+    /// <param name="__instance">The instance of the <see cref="Fsm" /></param>
+    /// <returns>
+    /// Always returns <see langword="true" /> indicating that processing of the method should continue as normal
+    /// </returns>
     private static bool Fsm_Start_Prefix(Fsm __instance)
     {
         if (__instance.GameObject == null || __instance.Started)
             return true;
 
-        ObjectFSMPatches.ApplyPatches(__instance.GameObject);
+        ObjectFsmPatches.ApplyPatches(__instance.GameObject);
 
         foreach (var randomizer in activeOnFsmStart)
             randomizer.Value(__instance);
@@ -416,7 +421,7 @@ public class CuteRandoCore : BaseUnityPlugin, IModMenuInterface, IModMenuCustomM
     /// <summary>Dictionary containing the randomizers that want to update when the hero is damaged</summary>
     private static readonly Dictionary<string, Action<DamageHero, HealthManager>> activeHeroDamager = [];
 
-    /// <summary>Dictionary containing the randomizers that want to update when an FSM starts</summary>
+    /// <summary>Dictionary containing the randomizers that want to update when an Fsm starts</summary>
     private static readonly Dictionary<string, Action<Fsm>> activeOnFsmStart = [];
 
     /// <summary>Dictionary containing the descriptions of all the randomizers</summary>
@@ -729,6 +734,8 @@ public class CuteRandoCore : BaseUnityPlugin, IModMenuInterface, IModMenuCustomM
         return noSeedRNG.Next(min, max + 1);
     }
 
+    /// <summary>Creates a new save seed</summary>
+    /// <returns>A new save seed</returns>
     public static int GetNewSaveSeed() => UnityEngine.Random.Range(int.MinValue + 1, int.MaxValue);
 
     /// <summary>Inspired by SimpleEnemyRando's GetCode() for getting the <see langword="byte" /> s in a <see langword="string" />.</summary>
@@ -838,17 +845,30 @@ public class CuteRandoCore : BaseUnityPlugin, IModMenuInterface, IModMenuCustomM
         return name;
     }
 
+    /// <summary>
+    /// Method for automagically taking a message and outputting it if the specific compiler conditional was met.
+    /// </summary>
+    /// <param name="message">   The message to output</param>
+    /// <param name="level">     The level of debug message (0-4)</param>
+    /// <param name="debugBreak">
+    /// Optional: <see langword="true" /> if an attached debugger should break at the end of printing the message to the
+    /// log. Defaults to <see langword="false" />.
+    /// </param>
     [DebuggerHidden]
     [System.Diagnostics.Conditional("TESTING")]
     internal static void TestingLog(string message, DebugLogOptions level, bool debugBreak = false)
         => DebugLog(message, level, Testing);
 
+    /// <inheritdoc cref="TestingLog" />
+    /// <exception cref="NotImplementedException">Thrown if an unimplemented log level was used</exception>
     [DebuggerHidden]
     [System.Diagnostics.Conditional("DEBUG")]
     internal static void DebugLog(string message, DebugLogOptions level, bool debugBreak = false)
     {
+#if DEBUG
         if ((int)level < Settings.Settings.DebugLevel)
             return;
+
         switch (level)
         {
             case DebugLogOptions.Info:
@@ -877,12 +897,14 @@ public class CuteRandoCore : BaseUnityPlugin, IModMenuInterface, IModMenuCustomM
 
         if (debugBreak && (System.Diagnostics.Debugger.IsAttached))
             System.Diagnostics.Debugger.Break();
+#endif
     }
 
     #endregion Helper_Functions
 }
 
-internal enum DebugLogOptions
+/// <summary>The various levels of debug logging</summary>
+public enum DebugLogOptions
 {
     Info,
     Message,

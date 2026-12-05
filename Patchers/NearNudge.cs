@@ -10,6 +10,10 @@ using UnityEngine;
 
 namespace Smol_Randomizer.Patchers;
 
+/// <summary>
+/// Attempts to automagically nudge an object away from a collider. Used to move patrol points for enemies who have a
+/// set path that would get too close to a hazard when they are larger than normal scale.
+/// </summary>
 public static class NearNudge
 {
     /// <summary>Nudges a <see cref="Transform" /> if it is too close to a given target <see cref="Collider2D" /></summary>
@@ -17,16 +21,12 @@ public static class NearNudge
     /// <param name="objCol">   The <see cref="Collider2D" /> of the <see cref="GameObject" /> to check</param>
     /// <param name="target">   The target <see cref="Collider2D" /> to check against</param>
     /// <param name="margin">   
-    /// Optional: <see cref="Vector2" /> for increasing the check distance, defaults to (1.5f, 1.5f)
+    /// Optional: <see cref="Vector2" /> for changing the check distance, defaults to (1.5f, 1.5f)
     /// </param>
     /// <param name="direction">Optional: <see langword="enum" /> for direction to check, defaults to <see cref="CheckDirection.isAbove" /></param>
     /// <returns>
     /// <see langword="true" /> if the <see cref="Transform" /> was nudged, <see langword="false" /> if it was not
     /// </returns>
-    /// <param name="objCols">  
-    /// <see cref="Array" /> of <see cref="Collider2D" /> s of the <see cref="GameObject" /> to check
-    /// </param>
-    /// <param name="targets">  <see cref="Array" /> of target <see cref="Collider2D" /> s to check against</param>
     public static bool TryNudge(Transform obj,
                              Collider2D objCol,
                              Collider2D target,
@@ -116,52 +116,6 @@ public static class NearNudge
         return nudged;
     }
 
-    /// <inheritdoc cref="TryNudge(Transform, Collider2D, Collider2D, float, CheckDirection)" />
-    public static bool TryNudge(Transform obj,
-                             Collider2D[] objCols,
-                             Collider2D target,
-                             Vector2? margin = null,
-                             CheckDirection direction = CheckDirection.isAbove)
-    {
-        var nudged = false;
-
-        foreach (var objCol in objCols)
-            nudged = nudged | TryNudge(obj, objCol, target, margin, direction);
-
-        return nudged;
-    }
-
-    /// <inheritdoc cref="TryNudge(Transform, Collider2D, Collider2D, float, CheckDirection)" />
-    public static bool TryNudge(Transform obj,
-                             Collider2D objCol,
-                             Collider2D[] targets,
-                             Vector2? margin = null,
-                             CheckDirection direction = CheckDirection.isAbove)
-    {
-        var nudged = false;
-
-        foreach (var target in targets)
-            nudged = nudged | TryNudge(obj, objCol, target, margin, direction);
-
-        return nudged;
-    }
-
-    /// <inheritdoc cref="TryNudge(Transform, Collider2D, Collider2D, float, CheckDirection)" />
-    public static bool TryNudge(Transform obj,
-                             Collider2D[] objCols,
-                             Collider2D[] targets,
-                             Vector2? margin = null,
-                             CheckDirection direction = CheckDirection.isAbove)
-    {
-        var nudged = false;
-
-        foreach (var objCol in objCols)
-            foreach (var target in targets)
-                nudged = nudged | TryNudge(obj, objCol, target, margin, direction);
-
-        return nudged;
-    }
-
     /// <summary>
     /// Checks to see if objects are possibly going to overlap with regions and nudges them over if they may.
     /// </summary>
@@ -199,6 +153,7 @@ public static class NearNudge
     }
 }
 
+/// <summary>The directions to check for potential collisions</summary>
 [Flags]
 public enum CheckDirection
 {

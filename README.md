@@ -12,30 +12,30 @@ This randomizes the quantity of rosaries and shards that drops when killing enem
 
 * Currency Consistancy
 	* None - The same enemy type will have inconsistant quantities of shards and/or rosaries drop when killed.
-	* Scene - The same enemy type may drop different quantities depending on the scene you are in, but will always drop the same amount within that scene.
+	* Scene - The same enemy type may drop different quantities depending on the scene you are in, but will always drop the same quantity within that scene.
 	* Enemy Type - The same enemy type will always have the same quantity of shard and/or rosaries drop each time.
 
 * Rosary Quantity
-	* Disabled - Enemies will drop their regular amount of rosaries.
+	* Disabled - Enemies will drop their regular quantity of rosaries.
 	* Percent - Enemies will drop a random percentage of rosaries that they normally would. 50% would be half, and 200% would be double.
 	* Value - Enemies will drop a random number of rosaries between a set pair of values.
 
 * Rosary Percent Drop Range
-	* Minimum and Maximum - Enemy rosary drops will be multiplied by a random amount between these two values.
+	* Minimum and Maximum - Enemy rosary drops will be multiplied by a random number between these two values.
 
 * Rosary Value Drop Range
-	* Minimum and Maximum - Enemy rosary drops will be a random amount between these two values.
+	* Minimum and Maximum - Enemy rosary drops will be a random number between these two values.
 
 * Shard Quantity
-	* Disabled - Enemies will drop their regular amount of shards.
+	* Disabled - Enemies will drop their regular quantity of shards.
 	* Percent - Enemies will drop a random percentage of shards that they normally would. 50% would be half, and 200% would be double.
 	* Value - Enemies will drop a random number of shards between a set pair of values.
 
 * Shard Percent Drop Range
-	* Minimum and Maximum - Enemy shard drops will be multiplied by a random amount between these two values.
+	* Minimum and Maximum - Enemy shard drops will be multiplied by a random number between these two values.
 
 * Shard Value Drop Range
-	* Minimum and Maximum - Enemy shard drops will be a random amount between these two values.
+	* Minimum and Maximum - Enemy shard drops will be a random number between these two values.
 </Details>
 
 ## Enemy Damage
@@ -46,7 +46,7 @@ This randomizes the damage Enemies and Bosses does to Hornet. This includes both
 
 * Enemy Damage Modifier Type
 	* Disabled - Enemy damage will be normal.
-	* Shift - Enemy damage will be shifted up or down within the given quantity. A quantity of 2 means damage my be changed anywher between -2 and +2 damage. A negative amount will be treated as 0 by the game.
+	* Shift - Enemy damage will be shifted up or down within the given quantity. A quantity of 2 means damage my be changed anywher between -2 and +2 damage. A negative value will be treated as 0 by the game.
 	* Range - Enemy damage will be delt between a range of values.
  
 * Damage Consistancy
@@ -55,16 +55,16 @@ This randomizes the damage Enemies and Bosses does to Hornet. This includes both
 	* Enemy Type - The same enemy type will always have the same damage when attacking.
  
 * Damage Shift
-	* Quantity - Damage will be shifted by an amount within this value.
+	* Quantity - Damage will be shifted by a value within this bound.
 
 * Damage Range
-	* Minimum and Maximum - Enemy damage will be a random amount between these two values.
+	* Minimum and Maximum - Enemy damage will be a random number between these two values.
 
 * Enemy Damage Minimum
 	* On or Off - This will set the minimum damage an enemy can do to Hornet to 1 when on.
 
 * Enemy Attack Consistancy
-	* On or Off - This will make each part of an attack do the same amount of damage. If disabled, each part of an attack may have different damage.
+	* On or Off - This will make each part of an attack do the same number of damage. If disabled, each part of an attack may have different damage.
 
 </details>
 
@@ -75,7 +75,7 @@ This randomizes the health Enemies and Bosses have. Some bosses phases may not b
 <Summary>The options for this are:</summary>
 
 * Randomize Health
-	* None - Health of all enemies and bosses are their normal amounts.
+	* None - Health of all enemies and bosses are their normal values.
 	* Enemy - Health of enemies is randimized, bosses are normal.
 	* Boss - Health of bosses are randomized, regular enemies are normal.
 	* Both - Health of both bosses and enemies are randomized.
@@ -86,10 +86,10 @@ This randomizes the health Enemies and Bosses have. Some bosses phases may not b
 	* Enemy Type - The same enemy type will always have the same health.
 
 * Enemy Health Range
-	* Minimum and Maximum - Enemy health will be multiplied by a random amount between these two values.
+	* Minimum and Maximum - Enemy health will be multiplied by a random number between these two values.
 
 * Boss Health Range
-	* Minimum and Maximum - Boss health will be multiplied by a random amount between these two values.
+	* Minimum and Maximum - Boss health will be multiplied by a random number between these two values.
 </details>
 
 ## Enemy Size
@@ -110,10 +110,10 @@ This randomizes the size of Enemies and Bosses.
 	* Enemy Type - The same enemy type will always have the same size.
 
 * Enemy Health Range
-	* Minimum and Maximum - Enemy soze will be multiplied by a random amount between these two values.
+	* Minimum and Maximum - Enemy size will be multiplied by a random number between these two values.
 
 * Boss Size Range
-	* Minimum and Maximum  - Boss size will be multiplied by a random amount between these two values. Values that are too small or too large may bug out the boss encounter. The recommended minumum is 85% and maximum 125%.
+	* Minimum and Maximum  - Boss size will be multiplied by a random number between these two values. The recommended minumum is 75% and maximum 135%.
 </details>
 
 ## Hornet's Damage
@@ -128,13 +128,35 @@ This (currently) randomizes Hornet's needle damage.
 * Damage Consistancy
 	* None - Each attack will have a different damage value.
 	* Needle Upgrade Level - Each needle's level will have a different damage value.
-	* Per Save - Each needle level will be changed by the same amount.
+	* Per Save - Each needle level will be changed by the same value.
 
 * Damage Shift
-	* Quantity - Damage will be shifted by a randomized value that is within + or - this value. For example, if the value is 3 then the damage will be between -3 and +3.
+	* Quantity - Damage will be shifted by a randomized value that is within + or - this bound. For example, if the value is 3 then the damage will be between -3 and +3.
 
 * Hornet Damage Minimum
 	* On or Off - If Hornet's needle damage should alway be a minimum of 1.
+</details>
+
+## Hornet's Size
+
+This randomizes Hornet's size.
+<details>
+<summary>The options for this are:</summary>
+
+* Randomize Hornet's Size
+	* On or Off - If Hornet's size should be randomized.
+
+* Size Change Trigger
+	* On Damage Taken - Each time she gets hit by an attack, her size will change
+	* On Scene Transition - Each time she goes to a different scene, her size will change
+	* Per Scene - Her size will change when she enters a different scene, but will always be that same size for that scene.
+	* Per Save File - Her size will be randomized, but will stay the same across her time in Pharloom.
+
+* Size Range
+	* Minimum and Maximum - Hornet's size will be multiplied by a random number between these two values.
+
+* Patch FSMs
+	* Enables QoL features for non-standard sizes of Hornet (her hitbox will squish when sprinting, allowing her to duck into areas that would be otherwise inaccessable by her being too tall)
 </details>
 
 ## World Currency
@@ -180,7 +202,6 @@ The settings for the randomizers can be set in such a way to make enemies always
 Things that I may implement in the future may include, but is not limited to:
 * Tool Damage
 * World Rosary Necklaces (types and values)
-* Hornet's Size
 * Environmental Damage (traps, spikes, etc.)
 
 These are not guarenteed of course. Any issues or ideas can be submitted in my GitHub.

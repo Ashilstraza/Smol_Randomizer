@@ -131,12 +131,12 @@ internal class External_Patches
             {
                 case ExternalPatchTypes.Scene_State_FSM:
                     foreach (SceneStatePatch patch in patchGroup.Value)
-                        SceneFSMPatches.sceneStateCollection.UnregisterPatchInCollection(patch.Name, patch, patch.SceneName);
+                        SceneFsmPatches.sceneStateCollection.UnregisterPatchInCollection(patch.Name, patch, patch.SceneName);
                     break;
 
                 case ExternalPatchTypes.Scene_State_Action_FSM:
                     foreach (SceneStateActionPatch patch in patchGroup.Value)
-                        SceneFSMPatches.sceneStateActionCollection.UnregisterPatchInCollection(patch.Name, patch, patch.SceneName);
+                        SceneFsmPatches.sceneStateActionCollection.UnregisterPatchInCollection(patch.Name, patch, patch.SceneName);
                     break;
 
                 case ExternalPatchTypes.Enemy_Object:
@@ -146,12 +146,12 @@ internal class External_Patches
 
                 case ExternalPatchTypes.Enemy_State_FSM:
                     foreach (StatePatch patch in patchGroup.Value)
-                        ObjectFSMPatches.objectState.UnregisterPatchInCollection(patch.Name, patch);
+                        ObjectFsmPatches.objectState.UnregisterPatchInCollection(patch.Name, patch);
                     break;
 
                 case ExternalPatchTypes.Enemy_State_Action_FSM:
                     foreach (StateActionPatch patch in patchGroup.Value)
-                        ObjectFSMPatches.objectStateAction.UnregisterPatchInCollection(patch.Name, patch);
+                        ObjectFsmPatches.objectStateAction.UnregisterPatchInCollection(patch.Name, patch);
                     break;
 
                 default:
@@ -187,15 +187,15 @@ internal class External_Patches
                         var p = sceneStatePatch.Patch.GeneratePatch();
                         if (p == null)
                         {
-                            Log.LogError($"Patch is null or malformed within Scene State FSM Patch for {sceneStatePatch.SceneName}.{sceneStatePatch.Name}");
+                            Log.LogError($"Patch is null or malformed within Scene State Fsm Patch for {sceneStatePatch.SceneName}.{sceneStatePatch.Name}");
                             return;
                         }
                         var u = sceneStatePatch.Unpatch?.GeneratePatch();
-                        SceneStatePatch compiledPatch = new SceneStatePatch(sceneStatePatch.SceneName, sceneStatePatch.Name, sceneStatePatch.State, p, u, sceneStatePatch.FSMName);
+                        SceneStatePatch compiledPatch = new SceneStatePatch(sceneStatePatch.SceneName, sceneStatePatch.Name, sceneStatePatch.State, p, u, sceneStatePatch.FsmName);
 
-                        appliedPatch = SceneFSMPatches.OverwritePatch(compiledPatch);
+                        appliedPatch = SceneFsmPatches.OverwritePatch(compiledPatch);
                         if (!appliedPatch)
-                            SceneFSMPatches.sceneStateCollection.RegisterPatchInCollection(sceneStatePatch.Name, compiledPatch, sceneStatePatch.SceneName);
+                            SceneFsmPatches.sceneStateCollection.RegisterPatchInCollection(sceneStatePatch.Name, compiledPatch, sceneStatePatch.SceneName);
                         AddPatchToDictionary(rawPatch.PatchType, compiledPatch);
                     }
                     break;
@@ -212,15 +212,15 @@ internal class External_Patches
                                 $"{(p == null && t == null ? "& " : "")}" +
                                 $"{(t == null ? "Target " : "")}" +
                                 $"{(p == null && t == null ? "are " : "is ")}" +
-                                $"null or malformed within Scene State Action FSM Patch for {sceneStateActionPatch.SceneName}.{sceneStateActionPatch.Name}");
+                                $"null or malformed within Scene State Action Fsm Patch for {sceneStateActionPatch.SceneName}.{sceneStateActionPatch.Name}");
                             return;
                         }
                         var u = sceneStateActionPatch.Unpatch?.GeneratePatch();
-                        SceneStateActionPatch compiledPatch = new SceneStateActionPatch(sceneStateActionPatch.SceneName, sceneStateActionPatch.Name, sceneStateActionPatch.State, sceneStateActionPatch.Type, p, u, sceneStateActionPatch.FSMName);
+                        SceneStateActionPatch compiledPatch = new SceneStateActionPatch(sceneStateActionPatch.SceneName, sceneStateActionPatch.Name, sceneStateActionPatch.State, sceneStateActionPatch.Type, p, u, sceneStateActionPatch.FsmName);
 
-                        appliedPatch = SceneFSMPatches.OverwritePatch(compiledPatch);
+                        appliedPatch = SceneFsmPatches.OverwritePatch(compiledPatch);
                         if (!appliedPatch)
-                            SceneFSMPatches.sceneStateActionCollection.RegisterPatchInCollection(sceneStateActionPatch.Name, compiledPatch, sceneStateActionPatch.SceneName);
+                            SceneFsmPatches.sceneStateActionCollection.RegisterPatchInCollection(sceneStateActionPatch.Name, compiledPatch, sceneStateActionPatch.SceneName);
                         AddPatchToDictionary(rawPatch.PatchType, compiledPatch);
                     }
                     break;
@@ -247,24 +247,24 @@ internal class External_Patches
                         var p = enemyStatePatch.Patch.GeneratePatch();
                         if (p == null)
                         {
-                            Log.LogError($"Patch is null or malformed within Enemy State FSM Patch for {enemyStatePatch.Name}");
+                            Log.LogError($"Patch is null or malformed within Enemy State Fsm Patch for {enemyStatePatch.Name}");
                             return;
                         }
                         var u = enemyStatePatch.Unpatch?.GeneratePatch();
                         StatePatch compiledPatch;
 
                         if (enemyStatePatch.NameArray.Length > 0 && enemyStatePatch.StateArray.Length > 0)
-                            compiledPatch = new StatePatch(enemyStatePatch.NameArray, enemyStatePatch.StateArray, p, u, enemyStatePatch.FSMName);
+                            compiledPatch = new StatePatch(enemyStatePatch.NameArray, enemyStatePatch.StateArray, p, u, enemyStatePatch.FsmName);
                         else if (enemyStatePatch.StateArray.Length > 0)
-                            compiledPatch = new StatePatch(enemyStatePatch.Name, enemyStatePatch.StateArray, p, u, enemyStatePatch.FSMName);
+                            compiledPatch = new StatePatch(enemyStatePatch.Name, enemyStatePatch.StateArray, p, u, enemyStatePatch.FsmName);
                         else if (enemyStatePatch.NameArray.Length > 0)
-                            compiledPatch = new StatePatch(enemyStatePatch.NameArray, enemyStatePatch.State, p, u, enemyStatePatch.FSMName);
+                            compiledPatch = new StatePatch(enemyStatePatch.NameArray, enemyStatePatch.State, p, u, enemyStatePatch.FsmName);
                         else
-                            compiledPatch = new StatePatch(enemyStatePatch.Name, enemyStatePatch.State, p, u, enemyStatePatch.FSMName);
+                            compiledPatch = new StatePatch(enemyStatePatch.Name, enemyStatePatch.State, p, u, enemyStatePatch.FsmName);
 
-                        appliedPatch = ObjectFSMPatches.OverwritePatch(compiledPatch);
+                        appliedPatch = ObjectFsmPatches.OverwritePatch(compiledPatch);
                         if (!appliedPatch)
-                            ObjectFSMPatches.objectState.RegisterPatchInCollection(enemyStatePatch.Name, compiledPatch);
+                            ObjectFsmPatches.objectState.RegisterPatchInCollection(enemyStatePatch.Name, compiledPatch);
                         AddPatchToDictionary(rawPatch.PatchType, compiledPatch);
                     }
                     break;
@@ -281,7 +281,7 @@ internal class External_Patches
                                 $"{(p == null && t == null ? "& " : "")}" +
                                 $"{(t == null ? "Target " : "")}" +
                                 $"{(p == null && t == null ? "are " : "is ")}" +
-                                $"null or malformed within Enemy State Action FSM Patch for {enemyStateActionPatch.Name}");
+                                $"null or malformed within Enemy State Action Fsm Patch for {enemyStateActionPatch.Name}");
                             return;
                         }
                         var u = enemyStateActionPatch.Unpatch?.GeneratePatch();
@@ -289,17 +289,17 @@ internal class External_Patches
                         StateActionPatch compiledPatch;
 
                         if (enemyStateActionPatch.NameArray.Length > 0 && enemyStateActionPatch.StateArray.Length > 0)
-                            compiledPatch = new StateActionPatch(enemyStateActionPatch.NameArray, enemyStateActionPatch.StateArray, enemyStateActionPatch.Type, p, u, enemyStateActionPatch.FSMName);
+                            compiledPatch = new StateActionPatch(enemyStateActionPatch.NameArray, enemyStateActionPatch.StateArray, enemyStateActionPatch.Type, p, u, enemyStateActionPatch.FsmName);
                         else if (enemyStateActionPatch.StateArray.Length > 0)
-                            compiledPatch = new StateActionPatch(enemyStateActionPatch.Name, enemyStateActionPatch.StateArray, enemyStateActionPatch.Type, p, u, enemyStateActionPatch.FSMName);
+                            compiledPatch = new StateActionPatch(enemyStateActionPatch.Name, enemyStateActionPatch.StateArray, enemyStateActionPatch.Type, p, u, enemyStateActionPatch.FsmName);
                         else if (enemyStateActionPatch.NameArray.Length > 0)
-                            compiledPatch = new StateActionPatch(enemyStateActionPatch.NameArray, enemyStateActionPatch.State, enemyStateActionPatch.Type, p, u, enemyStateActionPatch.FSMName);
+                            compiledPatch = new StateActionPatch(enemyStateActionPatch.NameArray, enemyStateActionPatch.State, enemyStateActionPatch.Type, p, u, enemyStateActionPatch.FsmName);
                         else
-                            compiledPatch = new StateActionPatch(enemyStateActionPatch.Name, enemyStateActionPatch.State, enemyStateActionPatch.Type, p, u, enemyStateActionPatch.FSMName);
+                            compiledPatch = new StateActionPatch(enemyStateActionPatch.Name, enemyStateActionPatch.State, enemyStateActionPatch.Type, p, u, enemyStateActionPatch.FsmName);
 
-                        appliedPatch = ObjectFSMPatches.OverwritePatch(compiledPatch);
+                        appliedPatch = ObjectFsmPatches.OverwritePatch(compiledPatch);
                         if (!appliedPatch)
-                            ObjectFSMPatches.objectStateAction.RegisterPatchInCollection(enemyStateActionPatch.Name, compiledPatch);
+                            ObjectFsmPatches.objectStateAction.RegisterPatchInCollection(enemyStateActionPatch.Name, compiledPatch);
                         AddPatchToDictionary(rawPatch.PatchType, compiledPatch);
                     }
                     break;
@@ -344,7 +344,7 @@ internal class External_Patches
     }
 
     /// <summary>Wrapper for patching an enemy's <see cref="FsmState" /></summary>
-    public class EnemyStateExternalPatch : StateExternalPatch_Base, IFSMPatch
+    public class EnemyStateExternalPatch : StateExternalPatch_Base, IFsmPatch
     {
         public override string State { get; set; } = "";
         public override string[] StateArray { get; set; } = [];
@@ -366,7 +366,7 @@ internal class External_Patches
         /// <summary>Float arguments for the <see cref="PatchInfo_Base{Target}.PatchTarget" /></summary>
         public float[] FloatOptions = [];
 
-        public override Action<FsmState, PatchStuff> GeneratePatch()
+        public override Action<FsmState, PatchParam> GeneratePatch()
         {
             switch (PatchTarget)
             {
@@ -388,9 +388,9 @@ internal class External_Patches
 
     /// <summary>Abstract class for wrapping an externally loaded <see cref="FsmState" /> patch</summary>
     public abstract class StateExternalPatch_Base
-    : ObjectExternalPatch_Base<FsmState>, IFSMPatch, IFSMState
+    : ObjectExternalPatch_Base<FsmState>, IFsmPatch, IFsmState
     {
-        public string FSMName { get; set; } = "";
+        public string FsmName { get; set; } = "";
 
         public abstract string State { get; set; }
         public abstract string[] StateArray { get; set; }
@@ -407,7 +407,7 @@ internal class External_Patches
     /// Wrapper for patching an enemy's <see cref="FsmStateAction" />
     /// <para>Not currently implemented.</para>
     /// </summary>
-    public class EnemyStateActionExternalPatch : StateActionExternalPatch_Base, IFSMPatch
+    public class EnemyStateActionExternalPatch : StateActionExternalPatch_Base, IFsmPatch
     {
         public override string State { get; set; } = "";
         public override string[] StateArray { get; set; } = [];
@@ -444,15 +444,15 @@ internal class External_Patches
     /// </summary>
     public class StateActionPatchInfo : PatchInfo_Base<FsmStateAction>
     {
-        public override Action<FsmStateAction, PatchStuff> GeneratePatch()
+        public override Action<FsmStateAction, PatchParam> GeneratePatch()
             => throw new NotImplementedException();
     }
 
     /// <summary>Abstract class for wrapping an externally loaded <see cref="FsmStateAction" /> patch</summary>
     public abstract class StateActionExternalPatch_Base()
-   : ObjectExternalPatch_Base<FsmStateAction>, IFSMActionPatch
+   : ObjectExternalPatch_Base<FsmStateAction>, IFsmActionPatch
     {
-        public string FSMName { get; set; } = "";
+        public string FsmName { get; set; } = "";
 
         /// <summary>The type as a <see langword="string" /></summary>
         public string ActionTypeString = "";
@@ -489,7 +489,7 @@ internal class External_Patches
     /// </summary>
     public class ObjectPatchInfo : PatchInfo_Base<GameObject>
     {
-        public override Action<GameObject, PatchStuff> GeneratePatch()
+        public override Action<GameObject, PatchParam> GeneratePatch()
             => throw new NotImplementedException();
     }
 
@@ -524,7 +524,7 @@ internal class External_Patches
 
         /// <summary>Called to generate the patch</summary>
         /// <returns>The generated patch</returns>
-        public abstract Action<Target, PatchStuff> GeneratePatch();
+        public abstract Action<Target, PatchParam> GeneratePatch();
     }
 
     #endregion Base Abstract

@@ -10,30 +10,30 @@ using UnityEngine;
 
 namespace Smol_Randomizer.Patchers;
 
-#region FSM State
+#region Fsm State
 
 /// <inheritdoc cref="StatePatch_Base"/>
 /// <param name="objectNames"><see cref="Array" /> of <see cref="GameObject" /> names to patch</param>
 /// <param name="stateNames"><see cref="Array" /> of <see cref="FsmState" /> names to be patched</param>
-public class StatePatch(string objectName, string stateName, Action<FsmState, PatchStuff> patch, Action<FsmState, PatchStuff>? unpatch = null, string fsmName = "")
+public class StatePatch(string objectName, string stateName, Action<FsmState, PatchParam> patch, Action<FsmState, PatchParam>? unpatch = null, string fsmName = "")
     : StatePatch_Base(objectName, stateName, patch, unpatch, fsmName)
 {
     /// <inheritdoc cref="StatePatch"/>
-    public StatePatch(string objectName, string[] stateNames, Action<FsmState, PatchStuff> patch, Action<FsmState, PatchStuff>? unpatch = null, string fsmName = "")
+    public StatePatch(string objectName, string[] stateNames, Action<FsmState, PatchParam> patch, Action<FsmState, PatchParam>? unpatch = null, string fsmName = "")
         : this(objectName, "", patch, unpatch, fsmName)
     {
         StateArray = stateNames;
     }
 
     /// <inheritdoc cref="StatePatch" />
-    public StatePatch(string[] objectNames, string stateName, Action<FsmState, PatchStuff> patch, Action<FsmState, PatchStuff>? unpatch = null, string fsmName = "")
+    public StatePatch(string[] objectNames, string stateName, Action<FsmState, PatchParam> patch, Action<FsmState, PatchParam>? unpatch = null, string fsmName = "")
         : this("", stateName, patch, unpatch, fsmName)
     {
         NameArray = objectNames;
     }
 
     /// <inheritdoc cref="StatePatch" />
-    public StatePatch(string[] objectNames, string[] stateNames, Action<FsmState, PatchStuff> patch, Action<FsmState, PatchStuff>? unpatch = null, string fsmName = "")
+    public StatePatch(string[] objectNames, string[] stateNames, Action<FsmState, PatchParam> patch, Action<FsmState, PatchParam>? unpatch = null, string fsmName = "")
         : this("", "", patch, unpatch, fsmName)
     {
         StateArray = stateNames;
@@ -43,13 +43,13 @@ public class StatePatch(string objectName, string stateName, Action<FsmState, Pa
     public override object Clone()
     {
         if (NameArray.Length > 0 && StateArray.Length > 0)
-            return new StatePatch(NameArray, StateArray, (Action<FsmState, PatchStuff>)Patch.Clone(), (Action<FsmState, PatchStuff>?)Unpatch?.Clone(), FSMName);
+            return new StatePatch(NameArray, StateArray, (Action<FsmState, PatchParam>)Patch.Clone(), (Action<FsmState, PatchParam>?)Unpatch?.Clone(), FsmName);
         else if (NameArray.Length > 0)
-            return new StatePatch(NameArray, State, (Action<FsmState, PatchStuff>)Patch.Clone(), (Action<FsmState, PatchStuff>?)Unpatch?.Clone(), FSMName);
+            return new StatePatch(NameArray, State, (Action<FsmState, PatchParam>)Patch.Clone(), (Action<FsmState, PatchParam>?)Unpatch?.Clone(), FsmName);
         else if (StateArray.Length > 0)
-            return new StatePatch(Name, StateArray, (Action<FsmState, PatchStuff>)Patch.Clone(), (Action<FsmState, PatchStuff>?)Unpatch?.Clone(), FSMName);
+            return new StatePatch(Name, StateArray, (Action<FsmState, PatchParam>)Patch.Clone(), (Action<FsmState, PatchParam>?)Unpatch?.Clone(), FsmName);
         else
-            return new StatePatch(Name, State, (Action<FsmState, PatchStuff>)Patch.Clone(), (Action<FsmState, PatchStuff>?)Unpatch?.Clone(), FSMName);
+            return new StatePatch(Name, State, (Action<FsmState, PatchParam>)Patch.Clone(), (Action<FsmState, PatchParam>?)Unpatch?.Clone(), FsmName);
     }
 }
 
@@ -79,18 +79,18 @@ public class StatePatchSet : StatePatchSet_Base<StatePatch>
             newList.Add(patch);
 
         if (NameArray.Length > 0)
-            return new StatePatchSet(NameArray, newList, FSMName);
-        return new StatePatchSet(Name, newList, FSMName);
+            return new StatePatchSet(NameArray, newList, FsmName);
+        return new StatePatchSet(Name, newList, FsmName);
     }
 }
 
 /// <summary>Contains a patch for a <see cref="FsmState" /></summary>
-/// <inheritdoc cref="FSMPatch_Base{FsmStateAction}"/>
+/// <inheritdoc cref="FsmPatch_Base{FsmStateAction}"/>
 /// <param name="stateName">Name of the <see cref="FsmState" /> to patch</param>
-public abstract class StatePatch_Base(string objectName, string stateName, Action<FsmState, PatchStuff> patch, Action<FsmState, PatchStuff>? unpatch = null, string fsmName = "")
-    : FSMPatch_Base<FsmState>(objectName, stateName, patch, unpatch, fsmName)
+public abstract class StatePatch_Base(string objectName, string stateName, Action<FsmState, PatchParam> patch, Action<FsmState, PatchParam>? unpatch = null, string fsmName = "")
+    : FsmPatch_Base<FsmState>(objectName, stateName, patch, unpatch, fsmName)
 {
-    public override void ApplyPatch(FsmState state, PatchStuff param)
+    public override void ApplyPatch(FsmState state, PatchParam param)
     {
         if (state == null)
         {
@@ -103,7 +103,7 @@ public abstract class StatePatch_Base(string objectName, string stateName, Actio
         Patch(state, param);
     }
 
-    public override void RemovePatch(FsmState state, PatchStuff param)
+    public override void RemovePatch(FsmState state, PatchParam param)
     {
         if (Unpatch == null)
             return;
@@ -120,38 +120,38 @@ public abstract class StatePatch_Base(string objectName, string stateName, Actio
     }
 }
 
-/// <summary>Contains a set of State FSM patches for an object</summary>
-/// /// <inheritdoc cref="FSMPatchSet_Base{PatchType, FsmState}"/>
+/// <summary>Contains a set of State Fsm patches for an object</summary>
+/// /// <inheritdoc cref="FsmPatchSet_Base{PatchType, FsmState}"/>
 public abstract class StatePatchSet_Base<PatchType>(string objectName, List<PatchType> patches, string fsmName = "")
-    : FSMPatchSet_Base<PatchType, FsmState>(objectName, patches, fsmName)
+    : FsmPatchSet_Base<PatchType, FsmState>(objectName, patches, fsmName)
     where PatchType : StatePatch_Base;
 
-#endregion FSM State
+#endregion Fsm State
 
-#region FSM State Action
+#region Fsm State Action
 
 /// <inheritdoc cref="StateActionPatch_Base"/>
 /// <param name="objectNames"><see cref="Array" /> of <see cref="GameObject" /> names to patch</param>
 /// <param name="stateNames"><see cref="Array" /> of <see cref="FsmState" /> names to be patched</param>
-public class StateActionPatch(string objectName, string stateName, Type actionType, Action<FsmStateAction, PatchStuff> patch, Action<FsmStateAction, PatchStuff>? unpatch = null, string fsmName = "")
+public class StateActionPatch(string objectName, string stateName, Type actionType, Action<FsmStateAction, PatchParam> patch, Action<FsmStateAction, PatchParam>? unpatch = null, string fsmName = "")
     : StateActionPatch_Base(objectName, stateName, actionType, patch, unpatch, fsmName)
 {
     /// <inheritdoc cref="StateActionPatch" />
-    public StateActionPatch(string objectName, string[] stateNames, Type actionType, Action<FsmStateAction, PatchStuff> patch, Action<FsmStateAction, PatchStuff>? unpatch = null, string fsmName = "")
+    public StateActionPatch(string objectName, string[] stateNames, Type actionType, Action<FsmStateAction, PatchParam> patch, Action<FsmStateAction, PatchParam>? unpatch = null, string fsmName = "")
         : this(objectName, "", actionType, patch, unpatch, fsmName)
     {
         StateArray = stateNames;
     }
 
     /// <inheritdoc cref="StateActionPatch" />
-    public StateActionPatch(string[] objectNames, string stateName, Type actionType, Action<FsmStateAction, PatchStuff> patch, Action<FsmStateAction, PatchStuff>? unpatch = null, string fsmName = "")
+    public StateActionPatch(string[] objectNames, string stateName, Type actionType, Action<FsmStateAction, PatchParam> patch, Action<FsmStateAction, PatchParam>? unpatch = null, string fsmName = "")
         : this("", stateName, actionType, patch, unpatch, fsmName)
     {
         NameArray = objectNames;
     }
 
     /// <inheritdoc cref="StateActionPatch" />
-    public StateActionPatch(string[] objectNames, string[] stateNames, Type actionType, Action<FsmStateAction, PatchStuff> patch, Action<FsmStateAction, PatchStuff>? unpatch = null, string fsmName = "")
+    public StateActionPatch(string[] objectNames, string[] stateNames, Type actionType, Action<FsmStateAction, PatchParam> patch, Action<FsmStateAction, PatchParam>? unpatch = null, string fsmName = "")
         : this("", "", actionType, patch, unpatch, fsmName)
     {
         StateArray = stateNames;
@@ -161,13 +161,13 @@ public class StateActionPatch(string objectName, string stateName, Type actionTy
     public override object Clone()
     {
         if (NameArray.Length > 0 && StateArray.Length > 0)
-            return new StateActionPatch(NameArray, StateArray, Type, (Action<FsmStateAction, PatchStuff>)Patch.Clone(), (Action<FsmStateAction, PatchStuff>?)Unpatch?.Clone(), FSMName);
+            return new StateActionPatch(NameArray, StateArray, Type, (Action<FsmStateAction, PatchParam>)Patch.Clone(), (Action<FsmStateAction, PatchParam>?)Unpatch?.Clone(), FsmName);
         else if (NameArray.Length > 0)
-            return new StateActionPatch(NameArray, State, Type, (Action<FsmStateAction, PatchStuff>)Patch.Clone(), (Action<FsmStateAction, PatchStuff>?)Unpatch?.Clone(), FSMName);
+            return new StateActionPatch(NameArray, State, Type, (Action<FsmStateAction, PatchParam>)Patch.Clone(), (Action<FsmStateAction, PatchParam>?)Unpatch?.Clone(), FsmName);
         else if (StateArray.Length > 0)
-            return new StateActionPatch(Name, StateArray, Type, (Action<FsmStateAction, PatchStuff>)Patch.Clone(), (Action<FsmStateAction, PatchStuff>?)Unpatch?.Clone(), FSMName);
+            return new StateActionPatch(Name, StateArray, Type, (Action<FsmStateAction, PatchParam>)Patch.Clone(), (Action<FsmStateAction, PatchParam>?)Unpatch?.Clone(), FsmName);
         else
-            return new StateActionPatch(Name, State, Type, (Action<FsmStateAction, PatchStuff>)Patch.Clone(), (Action<FsmStateAction, PatchStuff>?)Unpatch?.Clone(), FSMName);
+            return new StateActionPatch(Name, State, Type, (Action<FsmStateAction, PatchParam>)Patch.Clone(), (Action<FsmStateAction, PatchParam>?)Unpatch?.Clone(), FsmName);
     }
 }
 
@@ -196,23 +196,23 @@ public class StateActionPatchSet : StateActionPatchSet_Base<StateActionPatch>
             newList.Add(patch);
 
         if (NameArray.Length > 0)
-            return new StateActionPatchSet(NameArray, newList, FSMName);
-        return new StateActionPatchSet(Name, newList, FSMName);
+            return new StateActionPatchSet(NameArray, newList, FsmName);
+        return new StateActionPatchSet(Name, newList, FsmName);
     }
 }
 
 /// <summary>Contains a patch for an <see cref="FsmStateAction" /> in an <see cref="FsmState" /></summary>
-/// <inheritdoc cref="FSMPatch_Base{FsmStateAction}"/>
+/// <inheritdoc cref="FsmPatch_Base{FsmStateAction}"/>
 /// <param name="stateName"> Name of the <see cref="FsmState" /> to patch</param>
 /// <param name="actionType">The <see cref="Type" /> of <see cref="FsmStateAction" /> being patched</param>
-public abstract class StateActionPatch_Base(string objectName, string stateName, Type actionType, Action<FsmStateAction, PatchStuff> patch, Action<FsmStateAction, PatchStuff>? unpatch = null, string fsmName = "")
-    : FSMPatch_Base<FsmStateAction>(objectName, stateName, patch, unpatch, fsmName), IFSMActionPatch
+public abstract class StateActionPatch_Base(string objectName, string stateName, Type actionType, Action<FsmStateAction, PatchParam> patch, Action<FsmStateAction, PatchParam>? unpatch = null, string fsmName = "")
+    : FsmPatch_Base<FsmStateAction>(objectName, stateName, patch, unpatch, fsmName), IFsmActionPatch
 {
     public Type Type => actionType;
 
     public string TypeString => Type.ToString();
 
-    public override void ApplyPatch(FsmState state, PatchStuff param)
+    public override void ApplyPatch(FsmState state, PatchParam param)
     {
         if (state == null)
         {
@@ -235,10 +235,10 @@ public abstract class StateActionPatch_Base(string objectName, string stateName,
         }
 
         if (!typeFound)
-            CuteRandoCore.DebugLog($"Patch on {(Name is "" ? param.ObjName : Name)} for {(State is "" ? param.State : State)} failed; Type: {TypeString}, FsmName: {FSMName}", DebugLogOptions.Warning);
+            CuteRandoCore.DebugLog($"Patch on {(Name is "" ? param.ObjName : Name)} for {(State is "" ? param.State : State)} failed; Type: {TypeString}, FsmName: {FsmName}", DebugLogOptions.Warning);
     }
 
-    public override void RemovePatch(FsmState state, PatchStuff param)
+    public override void RemovePatch(FsmState state, PatchParam param)
     {
         if (Unpatch == null)
             return;
@@ -264,42 +264,44 @@ public abstract class StateActionPatch_Base(string objectName, string stateName,
         }
 
         if (!typeFound)
-            CuteRandoCore.DebugLog($"Unpatch on {(Name is "" ? param.ObjName : Name)} for {(State is "" ? param.State : State)} failed; Type: {TypeString}, FsmName: {FSMName}", DebugLogOptions.Warning);
+            CuteRandoCore.DebugLog($"Unpatch on {(Name is "" ? param.ObjName : Name)} for {(State is "" ? param.State : State)} failed; Type: {TypeString}, FsmName: {FsmName}", DebugLogOptions.Warning);
     }
 }
 
 /// <summary>Contains a set of state action patches for an object</summary>
-/// <inheritdoc cref="FSMPatchSet_Base{PatchType, FsmStateAction}"/>
+/// <inheritdoc cref="FsmPatchSet_Base{PatchType, FsmStateAction}"/>
 public abstract class StateActionPatchSet_Base<PatchType>(string objectName, List<PatchType> patches, string fsmName = "")
-    : FSMPatchSet_Base<PatchType, FsmStateAction>(objectName, patches, fsmName)
+    : FsmPatchSet_Base<PatchType, FsmStateAction>(objectName, patches, fsmName)
     where PatchType : StateActionPatch_Base;
 
-#endregion FSM State Action
+#endregion Fsm State Action
 
-#region FSM Patch
+#region Fsm Patch
 
 /// <summary>Patches a <see cref="GameObject" />'s <see cref="PlayMakerFSM" /></summary>
-/// <inheritdoc cref="FSMPatch_Base{PlayMakerFSM}"/>
-public class FSMPatch(string objectName, Action<PlayMakerFSM, PatchStuff> patch, Action<PlayMakerFSM, PatchStuff>? unpatch = null, string fsmName = "")
-    : FSMPatch_Base<PlayMakerFSM>(objectName, "FSM", patch, unpatch, fsmName)
+/// <inheritdoc cref="FsmPatch_Base{PlayMakerFSM}"/>
+public class FsmPatch(string objectName, Action<PlayMakerFSM, PatchParam> patch, Action<PlayMakerFSM, PatchParam>? unpatch = null, string fsmName = "")
+    : FsmPatch_Base<PlayMakerFSM>(objectName, "Fsm", patch, unpatch, fsmName)
 {
-    /// <inheritdoc cref="FSMPatch"/>
+    /// <inheritdoc cref="FsmPatch"/>
     /// <param name="objectNames"><see cref="Array" /> of <see cref="GameObject" /> names to patch</param>
-    public FSMPatch(string[] objectNames, Action<PlayMakerFSM, PatchStuff> patch, Action<PlayMakerFSM, PatchStuff>? unpatch = null, string fsmName = "")
+    public FsmPatch(string[] objectNames, Action<PlayMakerFSM, PatchParam> patch, Action<PlayMakerFSM, PatchParam>? unpatch = null, string fsmName = "")
         : this("", patch, unpatch, fsmName)
     {
         NameArray = objectNames;
     }
 
+    /// <summary>Dummy array for unused states</summary>
     private string[] states = [];
 
+    /// <summary>Dummy field because interface requires it</summary>
     public override string[] StateArray { get => states; set => _ = value; }
 
-    public override void ApplyPatch(PlayMakerFSM fsm, PatchStuff param)
+    public override void ApplyPatch(PlayMakerFSM fsm, PatchParam param)
     {
         if (fsm == null)
         {
-            CuteRandoCore.DebugLog($"Patch on {(Name is "" ? param.ObjName : Name)} for FSM was called with a null FSM, patch won't be applied.", DebugLogOptions.Error, true);
+            CuteRandoCore.DebugLog($"Patch on {(Name is "" ? param.ObjName : Name)} for Fsm was called with a null Fsm, patch won't be applied.", DebugLogOptions.Error, true);
             return;
         }
 
@@ -312,14 +314,14 @@ public class FSMPatch(string objectName, Action<PlayMakerFSM, PatchStuff> patch,
         Patch(fsm, param);
     }
 
-    public override void RemovePatch(PlayMakerFSM fsm, PatchStuff param)
+    public override void RemovePatch(PlayMakerFSM fsm, PatchParam param)
     {
         if (Unpatch == null)
             return;
 
         if (fsm == null)
         {
-            CuteRandoCore.DebugLog($"Unpatch on {(Name is "" ? param.ObjName : Name)} for FSM was called with a null FSM, patch won't be removed.", DebugLogOptions.Error, true);
+            CuteRandoCore.DebugLog($"Unpatch on {(Name is "" ? param.ObjName : Name)} for Fsm was called with a null Fsm, patch won't be removed.", DebugLogOptions.Error, true);
             return;
         }
 
@@ -335,40 +337,40 @@ public class FSMPatch(string objectName, Action<PlayMakerFSM, PatchStuff> patch,
     public override object Clone()
     {
         if (NameArray.Length > 0)
-            return new FSMPatch(NameArray, (Action<PlayMakerFSM, PatchStuff>)Patch.Clone(), (Action<PlayMakerFSM, PatchStuff>?)Unpatch?.Clone(), FSMName);
+            return new FsmPatch(NameArray, (Action<PlayMakerFSM, PatchParam>)Patch.Clone(), (Action<PlayMakerFSM, PatchParam>?)Unpatch?.Clone(), FsmName);
         else
-            return new FSMPatch(NameArray, (Action<PlayMakerFSM, PatchStuff>)Patch.Clone(), (Action<PlayMakerFSM, PatchStuff>?)Unpatch?.Clone(), FSMName);
+            return new FsmPatch(NameArray, (Action<PlayMakerFSM, PatchParam>)Patch.Clone(), (Action<PlayMakerFSM, PatchParam>?)Unpatch?.Clone(), FsmName);
     }
 
 #pragma warning disable CS0809 // Obsolete member overrides non-obsolete member
     [Obsolete("FSMPatch does not operate on FsmStates", true)]
-    public override void ApplyPatch(FsmState state, PatchStuff param)
+    public override void ApplyPatch(FsmState state, PatchParam param)
     {
         throw new NotImplementedException("FSMPatch does not operate on FsmStates");
     }
 
     [Obsolete("FSMPatch does not operate on FsmStates", true)]
-    public override void RemovePatch(FsmState state, PatchStuff param)
+    public override void RemovePatch(FsmState state, PatchParam param)
     {
         throw new NotImplementedException("FSMPatch does not operate on FsmStates");
     }
 #pragma warning restore CS0809 // Obsolete member overrides non-obsolete member
 }
 
-/// <summary>Contains a set of <see cref="FSMPatch"/>es</summary>
-public class FSMPatchSet : FSMPatchSet_Base<FSMPatch, PlayMakerFSM>
+/// <summary>Contains a set of <see cref="FsmPatch"/>es</summary>
+public class FsmPatchSet : FsmPatchSet_Base<FsmPatch, PlayMakerFSM>
 {
-    /// <inheritdoc cref="FSMPatchSet"/>
-    /// <inheritdoc cref="FSMPatch_Base{FSMPatch}"/>
+    /// <inheritdoc cref="FsmPatchSet"/>
+    /// <inheritdoc cref="FsmPatch_Base{FSMPatch}"/>
     /// <inheritdoc cref="ObjectPatchSet_Base{PatchType, PlayMakerFSM, PatchTarget}"/>
-    public FSMPatchSet(string objectName, List<FSMPatch> patches, string fsmName = "") : base(objectName, patches, fsmName)
+    public FsmPatchSet(string objectName, List<FsmPatch> patches, string fsmName = "") : base(objectName, patches, fsmName)
         => PopulateChildFields();
 
-    /// <inheritdoc cref="FSMPatchSet"/>
-    /// <inheritdoc cref="FSMPatch_Base{FSMPatch}"/>
+    /// <inheritdoc cref="FsmPatchSet"/>
+    /// <inheritdoc cref="FsmPatch_Base{FSMPatch}"/>
     /// <inheritdoc cref="ObjectPatchSet_Base{PatchType, PlayMakerFSM, PatchTarget}"/>
     /// <param name="objectNames"><see cref="Array" /> of <see cref="GameObject" /> names to patch</param>
-    public FSMPatchSet(string[] objectNames, List<FSMPatch> patches, string fsmName = "")
+    public FsmPatchSet(string[] objectNames, List<FsmPatch> patches, string fsmName = "")
         : this("", patches, fsmName)
     {
         NameArray = objectNames;
@@ -378,39 +380,39 @@ public class FSMPatchSet : FSMPatchSet_Base<FSMPatch, PlayMakerFSM>
 
     public override object Clone()
     {
-        List<FSMPatch> newList = [];
+        List<FsmPatch> newList = [];
 
         foreach (var patch in Patches)
             newList.Add(patch);
 
         if (NameArray.Length > 0)
-            return new FSMPatchSet(NameArray, newList, FSMName);
-        return new FSMPatchSet(Name, newList, FSMName);
+            return new FsmPatchSet(NameArray, newList, FsmName);
+        return new FsmPatchSet(Name, newList, FsmName);
     }
 }
 
-/// <summary>Abstract class for containing an FSM patch</summary>
+/// <summary>Abstract class for containing an Fsm patch</summary>
 /// <inheritdoc cref="ObjectPatch_Base{PatchTarget, PlayMakerFSM}"/>
-/// <typeparam name="PatchTarget">The type of FSM part this is patching</typeparam>
-/// <param name="state">        The name of the FSM part being patched</param>
+/// <typeparam name="PatchTarget">The type of Fsm part this is patching</typeparam>
+/// <param name="state">        The name of the Fsm part being patched</param>
 /// <param name="fsmName">        Optional: Name of the <see cref="PlayMakerFSM" /> to patch, the first found
 /// <see cref="PlayMakerFSM" /> is used if not provided</param>
-public abstract class FSMPatch_Base<PatchTarget>(string objectName, string state, Action<PatchTarget, PatchStuff> patch, Action<PatchTarget, PatchStuff>? unpatch = null, string fsmName = "")
-    : ObjectPatch_Base<PatchTarget, PlayMakerFSM>(objectName, patch, unpatch), IFSMPatch, IFSMState
+public abstract class FsmPatch_Base<PatchTarget>(string objectName, string state, Action<PatchTarget, PatchParam> patch, Action<PatchTarget, PatchParam>? unpatch = null, string fsmName = "")
+    : ObjectPatch_Base<PatchTarget, PlayMakerFSM>(objectName, patch, unpatch), IFsmPatch, IFsmState
 {
-    public string FSMName { get => fsmName; set => fsmName = value; }
+    public string FsmName { get => fsmName; set => fsmName = value; }
     public string State { get => state; set => state = value; }
     public virtual string[] StateArray { get; set; } = [];
 
     /// <summary>Patches a <see cref="PlayMakerFSM" /></summary>
     /// <param name="fsmArray"><see cref="Array" /> that contains the <see cref="PlayMakerFSM" /> to patch</param>
     /// <param name="param">   An <see cref="Array" /> of arguments the patcher may want</param>
-    public override void ApplyPatch(PlayMakerFSM[] fsmArray, PatchStuff param)
+    public override void ApplyPatch(PlayMakerFSM[] fsmArray, PatchParam param)
     {
-        var fsm = fsmArray.FirstOrDefault(obj => obj.FsmName.Equals(FSMName));
+        var fsm = fsmArray.FirstOrDefault(obj => obj.FsmName.Equals(FsmName));
 
-        if (FSMName.IsNullOrWhiteSpace())
-            CuteRandoCore.DebugLog($"No FSM Name provided for patch on {(Name is "" ? param.ObjName : Name)} for {(StateArray.Length > 0 ? StateArray : State)}! Defaulting to first FSM found.", DebugLogOptions.Warning, true);
+        if (FsmName.IsNullOrWhiteSpace())
+            CuteRandoCore.DebugLog($"No Fsm Name provided for patch on {(Name is "" ? param.ObjName : Name)} for {(StateArray.Length > 0 ? StateArray : State)}! Defaulting to first Fsm found.", DebugLogOptions.Warning, true);
 
         if (fsm != null && State is "Init" && !InitialStateOk(fsm.ActiveStateName))
             CuteRandoCore.DebugLog($"Attempting to patch Init on {(Name is "" ? param.ObjName : Name)} when the active state is {fsm.ActiveStateName}", DebugLogOptions.Warning);
@@ -420,11 +422,11 @@ public abstract class FSMPatch_Base<PatchTarget>(string objectName, string state
 
     /// <inheritdoc cref="ApplyPatch"/>
     /// <param name="fsm">The <see cref="PlayMakerFSM" /> to patch</param>
-    public override void ApplyPatch(PlayMakerFSM fsm, PatchStuff param)
+    public override void ApplyPatch(PlayMakerFSM fsm, PatchParam param)
     {
         if (fsm == null)
         {
-            CuteRandoCore.DebugLog($"Patch on {(Name is "" ? param.ObjName : Name)} for {State} was called with a null FSM, patch won't be applied.", DebugLogOptions.Error, true);
+            CuteRandoCore.DebugLog($"Patch on {(Name is "" ? param.ObjName : Name)} for {State} was called with a null Fsm, patch won't be applied.", DebugLogOptions.Error, true);
             return;
         }
 
@@ -444,34 +446,34 @@ public abstract class FSMPatch_Base<PatchTarget>(string objectName, string state
     /// <summary>Patches an <see cref="FsmState" /></summary>
     /// <param name="state">The <see cref="FsmState" /> to patch</param>
     /// <param name="param">An <see cref="Array" /> of arguments the patcher may want</param>
-    public abstract void ApplyPatch(FsmState state, PatchStuff param);
+    public abstract void ApplyPatch(FsmState state, PatchParam param);
 
     /// <summary>Removes patches from a <see cref="PlayMakerFSM" /></summary>
     /// <param name="fsmArray"><see cref="Array" /> that contains the <see cref="PlayMakerFSM" /> to remove patches from</param>
     /// <param name="param">   An <see cref="Array" /> of arguments the unpatcher may want</param>
-    public override void RemovePatch(PlayMakerFSM[] fsmArray, PatchStuff param)
+    public override void RemovePatch(PlayMakerFSM[] fsmArray, PatchParam param)
     {
         if (Unpatch == null)
             return;
 
-        var fsm = fsmArray.FirstOrDefault(obj => obj.FsmName.Equals(FSMName));
+        var fsm = fsmArray.FirstOrDefault(obj => obj.FsmName.Equals(FsmName));
 
-        if (FSMName.IsNullOrWhiteSpace())
-            CuteRandoCore.DebugLog($"No FSM Name provided for unpatch on {(Name is "" ? param.ObjName : Name)} for {(StateArray.Length > 0 ? StateArray : State)}! Defaulting to first FSM found.", DebugLogOptions.Warning, true);
+        if (FsmName.IsNullOrWhiteSpace())
+            CuteRandoCore.DebugLog($"No Fsm Name provided for unpatch on {(Name is "" ? param.ObjName : Name)} for {(StateArray.Length > 0 ? StateArray : State)}! Defaulting to first Fsm found.", DebugLogOptions.Warning, true);
 
         RemovePatch(fsm ?? fsmArray[0], param);
     }
 
     /// <inheritdoc cref="RemovePatch"/>
     /// <param name="fsm">The <see cref="PlayMakerFSM" /> to remove patches from</param>
-    public override void RemovePatch(PlayMakerFSM fsm, PatchStuff param)
+    public override void RemovePatch(PlayMakerFSM fsm, PatchParam param)
     {
         if (Unpatch == null)
             return;
 
         if (fsm == null)
         {
-            CuteRandoCore.DebugLog($"Unpatch on {(Name is "" ? param.ObjName : Name)} for {State} was called with a null FSM, patch won't be applied.", DebugLogOptions.Error, true);
+            CuteRandoCore.DebugLog($"Unpatch on {(Name is "" ? param.ObjName : Name)} for {State} was called with a null Fsm, patch won't be applied.", DebugLogOptions.Error, true);
             return;
         }
 
@@ -491,7 +493,7 @@ public abstract class FSMPatch_Base<PatchTarget>(string objectName, string state
     /// <summary>Removes patches from an <see cref="FsmState" /></summary>
     /// <param name="state">The <see cref="FsmState" /> to remove patches from</param>
     /// <param name="param">An <see cref="Array" /> of arguments the unpatcher may want</param>
-    public abstract void RemovePatch(FsmState state, PatchStuff param);
+    public abstract void RemovePatch(FsmState state, PatchParam param);
 
     /// <summary>Checks to see if the initial <see cref="PlayMakerFSM"/> <see cref="FsmState" /> is the same or before the <see cref="FsmState" /> that is to be patched</summary>
     /// <remarks>This just checks a switch statement for known states that are at the very start of most <see cref="PlayMakerFSM"/>s</remarks>
@@ -513,25 +515,25 @@ public abstract class FSMPatch_Base<PatchTarget>(string objectName, string state
     }
 }
 
-/// <summary>Abstract class for containing a set of FSM Patches</summary>
+/// <summary>Abstract class for containing a set of Fsm Patches</summary>
 /// <inheritdoc cref="ObjectPatchSet_Base{PatchType, PlayMakerFSM, PatchTarget}"/>
-/// <typeparam name="PatchType">  The type of FSM Patch</typeparam>
-/// <typeparam name="PatchTarget">The type of FSM Object this is patching</typeparam>
+/// <typeparam name="PatchType">  The type of Fsm Patch</typeparam>
+/// <typeparam name="PatchTarget">The type of Fsm Object this is patching</typeparam>
 /// <param name="objectName">     The name of the enemy being patched</param>
 /// <param name="fsmName">   Optional: Name of the <see cref="PlayMakerFSM" /> to patch, the first found
 /// <see cref="PlayMakerFSM" /> is used if not provided</param>
-public abstract class FSMPatchSet_Base<PatchType, PatchTarget>(string objectName, List<PatchType> patches, string fsmName = "")
-    : ObjectPatchSet_Base<PatchType, PlayMakerFSM, PatchTarget>(objectName, patches), IFSMPatchSet
-    where PatchType : FSMPatch_Base<PatchTarget>
+public abstract class FsmPatchSet_Base<PatchType, PatchTarget>(string objectName, List<PatchType> patches, string fsmName = "")
+    : ObjectPatchSet_Base<PatchType, PlayMakerFSM, PatchTarget>(objectName, patches), IFsmPatchSet
+    where PatchType : FsmPatch_Base<PatchTarget>
 {
-    public string FSMName { get => fsmName; set => fsmName = value; }
+    public string FsmName { get => fsmName; set => fsmName = value; }
 
     internal override void PopulateChildFields()
     {
         foreach (var patch in Patches)
         {
-            if (patch.FSMName is "")
-                patch.FSMName = FSMName;
+            if (patch.FsmName is "")
+                patch.FsmName = FsmName;
             if (patch.Name is "")
                 patch.Name = Name;
             if (patch.NameArray is null or [])
@@ -540,15 +542,15 @@ public abstract class FSMPatchSet_Base<PatchType, PatchTarget>(string objectName
     }
 }
 
-/// <summary>Abstract class for Enemy FSM Patch Collections</summary>
-/// <typeparam name="PatchType">   The type of FSM Patch</typeparam>
-/// <typeparam name="PatchSetType">The type of FSM Patch Set</typeparam>
-/// <typeparam name="PatchTarget"> The type of FSM Object we are targeting (<see cref="FsmStateAction"/>
+/// <summary>Abstract class for Enemy Fsm Patch Collections</summary>
+/// <typeparam name="PatchType">   The type of Fsm Patch</typeparam>
+/// <typeparam name="PatchSetType">The type of Fsm Patch Set</typeparam>
+/// <typeparam name="PatchTarget"> The type of Fsm Object we are targeting (<see cref="FsmStateAction"/>
 /// or <see cref="FsmState">)</typeparam>
-public abstract class FSMPatchCollections_Base<PatchType, PatchSetType, PatchTarget>
+public abstract class FsmPatchCollections_Base<PatchType, PatchSetType, PatchTarget>
     : ObjectPatchCollection_Base<PatchType, PatchSetType, PlayMakerFSM, PatchTarget>
-    where PatchType : FSMPatch_Base<PatchTarget>, IFSMPatch
-    where PatchSetType : FSMPatchSet_Base<PatchType, PatchTarget>, IFSMPatchSet
+    where PatchType : FsmPatch_Base<PatchTarget>, IFsmPatch
+    where PatchSetType : FsmPatchSet_Base<PatchType, PatchTarget>, IFsmPatchSet
 {
     /// <summary>Applies the registered patches.</summary>
     /// <param name="objectName">  Name of the enemy to patch</param>
@@ -589,19 +591,20 @@ public abstract class FSMPatchCollections_Base<PatchType, PatchSetType, PatchTar
     }
 }
 
-#endregion FSM Patch
+#endregion Fsm Patch
 
-/// <summary>Marks a patch as an FSM Patch</summary>
-public interface IFSMPatch : ISmolPatch
+/// <summary>Marks a patch as an Fsm Patch</summary>
+public interface IFsmPatch : ISmolPatch
 {
     /// <summary>The name of the <see cref="PlayMakerFSM" /> the patch is for</summary>
-    public string FSMName { get; set; }
+    public string FsmName { get; set; }
 }
 
-public interface IFSMPatchSet : IFSMPatch, ISmolPatchSet;
+/// <summary>Marks a patch set as an Fsm Patch Set</summary>
+public interface IFsmPatchSet : IFsmPatch, ISmolPatchSet;
 
-/// <summary>Marks a patch as an FSM Action Patch</summary>
-public interface IFSMActionPatch : IFSMPatch, IFSMState
+/// <summary>Marks a patch as an Fsm Action Patch</summary>
+public interface IFsmActionPatch : IFsmPatch, IFsmState
 {
     /// <summary>The <see cref="System.Type" /> of the action the patch is for</summary>
     public Type Type { get; }
@@ -610,10 +613,12 @@ public interface IFSMActionPatch : IFSMPatch, IFSMState
     public string TypeString => Type.ToString();
 }
 
-public interface IFSMState
+/// <summary>Marks a patch as an Fsm State Patch</summary>
+public interface IFsmState
 {
-    /// <summary>The name of the FSM part being patched</summary>
+    /// <summary>The name of the Fsm part being patched</summary>
     public string State { get; set; }
 
+    /// <summary>An <see cref="Array"/> of states that this Fsm patch is to apply to</summary>
     public string[] StateArray { get; set; }
 }

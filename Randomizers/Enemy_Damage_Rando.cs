@@ -210,7 +210,7 @@ internal class Enemy_Damage_Rando : Rando_Base
         }
     }
 
-    /// <summary>Cleans the <see cref="currentHeroDamagers" /></summary>
+    /// <summary>Cleans the <see cref="currentHeroDamagers" /> set</summary>
     private void CleanCurrentHeroDamagers()
         => currentHeroDamagers.RemoveWhere(x => x == null);
 

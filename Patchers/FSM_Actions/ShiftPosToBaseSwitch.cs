@@ -4,7 +4,7 @@ using System.Collections.Generic;
 
 using UnityEngine;
 
-namespace Smol_Randomizer.Patchers.FSM_Actions;
+namespace Smol_Randomizer.Patchers.Fsm_Actions;
 
 public class ShiftPosToBaseSwitch : FsmStateAction
 {
@@ -69,6 +69,7 @@ public class ShiftPosToBaseSwitch : FsmStateAction
         Adjust();
     }
 
+    /// <summary>Shifts the position of the object depending on a</summary>
     private void Adjust()
     {
         if (adjusted && !overrideAdjusted) // prevent multiple calls

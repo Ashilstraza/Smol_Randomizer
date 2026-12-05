@@ -14,9 +14,14 @@ using static Smol_Randomizer.Randomizers.ScaleValueSetting;
 
 namespace Smol_Randomizer.Randomizers;
 
+/// <summary>
+/// Creates a <see langword="delegate" /> for patching an <see cref="FsmStateAction" /> to scale parameters within
+/// </summary>
 public class ScaleValueDelegate
 {
-    /// <summary>Creates a delegate patch that scales an <see cref="FsmStateAction" /> by the size of the object</summary>
+    /// <summary>
+    /// Creates a <see langword="delegate" /> patch that scales an <see cref="FsmStateAction" /> by the size of the object
+    /// </summary>
     /// <param name="setting">A set of settings for adjusting the <see cref="FsmStateAction" /></param>
     /// <returns>A patch that adjusts the <see cref="FsmStateAction" /></returns>
     /// <exception cref="ArgumentException">
@@ -25,12 +30,12 @@ public class ScaleValueDelegate
     /// <exception cref="NotImplementedException">
     /// Thrown if the <see cref="ScaleValueSetting.OperatorType" /> has not been implemented yet
     /// </exception>
-    public static Action<FsmStateAction, PatchStuff> CreateDelegate(ScaleValueSetting setting)
+    public static Action<FsmStateAction, PatchParam> CreateDelegate(ScaleValueSetting setting)
     {
         switch (setting.OperatorType)
         {
             case ScaleValueSetting.TargetType.FloatOperator:
-                return delegate (FsmStateAction action, PatchStuff param)
+                return delegate (FsmStateAction action, PatchParam param)
                 {
                     if (!setting.MatchesScene(param))
                         return;
@@ -56,7 +61,7 @@ public class ScaleValueDelegate
                     }
                 };
             case ScaleValueSetting.TargetType.FloatTestToBool:
-                return delegate (FsmStateAction action, PatchStuff param)
+                return delegate (FsmStateAction action, PatchParam param)
                 {
                     if (!setting.MatchesScene(param))
                         return;
@@ -82,7 +87,7 @@ public class ScaleValueDelegate
                     }
                 };
             case ScaleValueSetting.TargetType.Translate:
-                return delegate (FsmStateAction action, PatchStuff param)
+                return delegate (FsmStateAction action, PatchParam param)
                 {
                     if (!setting.MatchesScene(param))
                         return;
@@ -125,7 +130,7 @@ public class ScaleValueDelegate
                     }
                 };
             case ScaleValueSetting.TargetType.RayCast2dV2:
-                return delegate (FsmStateAction action, PatchStuff param)
+                return delegate (FsmStateAction action, PatchParam param)
                 {
                     if (!setting.MatchesScene(param))
                         return;
@@ -139,7 +144,7 @@ public class ScaleValueDelegate
                     act.distance.Value *= f;
                 };
             case ScaleValueSetting.TargetType.DistanceWalk:
-                return delegate (FsmStateAction action, PatchStuff param)
+                return delegate (FsmStateAction action, PatchParam param)
                 {
                     if (!setting.MatchesScene(param))
                         return;
@@ -169,7 +174,7 @@ public class ScaleValueDelegate
                     }
                 };
             case ScaleValueSetting.TargetType.DistanceFly:
-                return delegate (FsmStateAction action, PatchStuff param)
+                return delegate (FsmStateAction action, PatchParam param)
                 {
                     if (!setting.MatchesScene(param))
                         return;
@@ -207,7 +212,7 @@ public class ScaleValueDelegate
                     }
                 };
             case ScaleValueSetting.TargetType.DistanceFlyV2:
-                return delegate (FsmStateAction action, PatchStuff param)
+                return delegate (FsmStateAction action, PatchParam param)
                 {
                     if (!setting.MatchesScene(param))
                         return;
@@ -245,7 +250,7 @@ public class ScaleValueDelegate
                     }
                 };
             case ScaleValueSetting.TargetType.FloatAdd:
-                return delegate (FsmStateAction action, PatchStuff param)
+                return delegate (FsmStateAction action, PatchParam param)
                 {
                     if (!setting.MatchesScene(param))
                         return;
@@ -258,7 +263,7 @@ public class ScaleValueDelegate
                     ((FloatAdd)action).add.Value *= f;
                 };
             case ScaleValueSetting.TargetType.FloatMultiply:
-                return delegate (FsmStateAction action, PatchStuff param)
+                return delegate (FsmStateAction action, PatchParam param)
                 {
                     if (!setting.MatchesScene(param))
                         return;
@@ -271,7 +276,7 @@ public class ScaleValueDelegate
                     ((FloatMultiply)action).multiplyBy.Value *= f;
                 };
             case ScaleValueSetting.TargetType.Vector2AddXY:
-                return delegate (FsmStateAction action, PatchStuff param)
+                return delegate (FsmStateAction action, PatchParam param)
                 {
                     if (!setting.MatchesScene(param))
                         return;
@@ -296,7 +301,7 @@ public class ScaleValueDelegate
                     }
                 };
             case ScaleValueSetting.TargetType.Vector3AddXYZ:
-                return delegate (FsmStateAction action, PatchStuff param)
+                return delegate (FsmStateAction action, PatchParam param)
                 {
                     if (!setting.MatchesScene(param))
                         return;
@@ -329,7 +334,7 @@ public class ScaleValueDelegate
                     }
                 };
             case ScaleValueSetting.TargetType.SetVelocityByScale:
-                return delegate (FsmStateAction action, PatchStuff param)
+                return delegate (FsmStateAction action, PatchParam param)
                 {
                     if (!setting.MatchesScene(param))
                         return;
@@ -355,7 +360,7 @@ public class ScaleValueDelegate
                     }
                 };
             case ScaleValueSetting.TargetType.RandomFloat:
-                return delegate (FsmStateAction action, PatchStuff param)
+                return delegate (FsmStateAction action, PatchParam param)
                 {
                     if (!setting.MatchesScene(param))
                         return;
@@ -386,7 +391,7 @@ public class ScaleValueDelegate
                     }
                 };
             case ScaleValueSetting.TargetType.RandomFloatEither:
-                return delegate (FsmStateAction action, PatchStuff param)
+                return delegate (FsmStateAction action, PatchParam param)
                 {
                     if (!setting.MatchesScene(param))
                         return;
@@ -417,7 +422,7 @@ public class ScaleValueDelegate
                     }
                 };
             case ScaleValueSetting.TargetType.GetGroundPointClampedToEdge:
-                return delegate (FsmStateAction action, PatchStuff param)
+                return delegate (FsmStateAction action, PatchParam param)
                 {
                     if (!setting.MatchesScene(param))
                         return;
@@ -455,7 +460,7 @@ public class ScaleValueDelegate
                     }
                 };
             case ScaleValueSetting.TargetType.AnimatePositionBy:
-                return delegate (FsmStateAction action, PatchStuff param)
+                return delegate (FsmStateAction action, PatchParam param)
                 {
                     if (!setting.MatchesScene(param))
                         return;
@@ -469,7 +474,7 @@ public class ScaleValueDelegate
                     act.shiftBy.Value = act.shiftBy.Value.MultiplyElements(transform.GetAbsScale());
                 };
             case ScaleValueSetting.TargetType.AnimatePositionTo:
-                return delegate (FsmStateAction action, PatchStuff param)
+                return delegate (FsmStateAction action, PatchParam param)
                 {
                     if (!setting.MatchesScene(param))
                         return;
@@ -483,7 +488,7 @@ public class ScaleValueDelegate
                     act.toValue.Value = act.toValue.Value.MultiplyElements(transform.GetAbsScale());
                 };
             case ScaleValueSetting.TargetType.ChaseObjectVertical:
-                return delegate (FsmStateAction action, PatchStuff param)
+                return delegate (FsmStateAction action, PatchParam param)
                 {
                     if (!setting.MatchesScene(param))
                         return;
@@ -513,7 +518,7 @@ public class ScaleValueDelegate
                     }
                 };
             case ScaleValueSetting.TargetType.FlingObjectsFromGlobalPool:
-                return delegate (FsmStateAction action, PatchStuff param)
+                return delegate (FsmStateAction action, PatchParam param)
                 {
                     if (!setting.MatchesScene(param))
                         return;
@@ -556,7 +561,7 @@ public class ScaleValueDelegate
                     }
                 };
             case ScaleValueSetting.TargetType.SpawnObjectFromGlobalPool:
-                return delegate (FsmStateAction action, PatchStuff param)
+                return delegate (FsmStateAction action, PatchParam param)
                 {
                     if (!setting.MatchesScene(param))
                         return;
@@ -603,6 +608,7 @@ public class ScaleValueDelegate
 }
 
 /// <summary>Record containing the settings for adjusting a field within an <see cref="FsmStateAction" /></summary>
+/// <inheritdoc cref="BaseDelegateCreator" />
 /// <param name="OperatorType">Enum containing the <see cref="Type" /> of <see cref="FsmStateAction" /> to be patched</param>
 public record ScaleValueSetting(TargetType OperatorType, DelegateValueTarget? Target = null) : BaseDelegateCreator(Target)
 {
@@ -619,14 +625,7 @@ public record ScaleValueSetting(TargetType OperatorType, DelegateValueTarget? Ta
     /// </summary>
     public bool UseParent = false;
 
-    /// <summary>Gets the <see langword="float" /> of the given axis</summary>
-    /// <param name="param">
-    /// The param <see cref="Array" /> passed through from the delegate, expected to contain the
-    /// <see cref="GameObject" /> at position zero
-    /// </param>
-    /// <param name="axis"> The axis to check</param>
-    /// <returns>Returns the <see langword="float" /> scale value of the given axis</returns>
-    public override float GetAxisFloat(PatchStuff param, DelegateValueTarget.AxisDirections axis = 0)
+    public override float GetAxisFloat(PatchParam param, DelegateValueTarget.AxisDirections axis = 0)
     {
         float f = Target.GetAxisResult(UseParent ? param.Obj.transform.parent : param.Obj.transform, axis);
         return ScaleWithObject ? f : 1 / f;
@@ -658,9 +657,8 @@ public record ScaleValueSetting(TargetType OperatorType, DelegateValueTarget? Ta
     }
 }
 
-/// <summary>The</summary>
-/// <param name="Target">The value to be scaled</param>
-/// <param name="Axis">  The axis to scale by</param>
+/// <summary>Record containing information for targeting the values within an <see cref="FsmStateAction"/>/summary>
+/// <param name="Target">The value to be scaled</param> <param name="Axis"> The axis to scale by</param>
 public record DelegateValueTarget(AxisDirections Axis = 0, string Target = "")
 {
     /// <summary>The axis that can be adjusted</summary>
@@ -700,6 +698,8 @@ public record DelegateValueTarget(AxisDirections Axis = 0, string Target = "")
     }
 }
 
+/// <summary>Abstract record for delegate target information</summary>
+/// <param name="Target">The <see cref="DelegateValueTarget" /> record to use</param>
 public abstract record BaseDelegateCreator(DelegateValueTarget? Target)
 {
     /// <summary>The target value field to be adjusted</summary>
@@ -742,7 +742,7 @@ public abstract record BaseDelegateCreator(DelegateValueTarget? Target)
     /// within one of the <see cref="Scene" /> s, <see langword="false" /> if it is not in one of the
     /// <see cref="Scene" /> s
     /// </returns>
-    public bool MatchesScene(PatchStuff param)
+    public bool MatchesScene(PatchParam param)
     {
         GameObject obj = param.Obj;
 
@@ -835,5 +835,5 @@ public abstract record BaseDelegateCreator(DelegateValueTarget? Target)
     /// </param>
     /// <param name="axis"> The axis to check</param>
     /// <returns>Returns the <see langword="float" /> scale value of the given axis</returns>
-    public abstract float GetAxisFloat(PatchStuff param, DelegateValueTarget.AxisDirections axis = 0);
+    public abstract float GetAxisFloat(PatchParam param, DelegateValueTarget.AxisDirections axis = 0);
 }
