@@ -1,4 +1,5 @@
 ﻿using BepInEx;
+using BepInEx.Bootstrap;
 using BepInEx.Logging;
 
 using GlobalEnums;
@@ -44,7 +45,7 @@ public class CuteRandoCore : BaseUnityPlugin, IModMenuInterface, IModMenuCustomM
     public const string MODNAME = "Smol Randomizer";
 
     /// <summary>Mod Version</summary>
-    public const string VERSION = "0.1.2";
+    public const string VERSION = "0.2.0";
 
     /// <summary>If we should update the active limit regions after a scene load</summary>
     private bool updateActiveLimitRegions;
@@ -52,11 +53,39 @@ public class CuteRandoCore : BaseUnityPlugin, IModMenuInterface, IModMenuCustomM
     /// <summary>If we should update on next frame</summary>
     private bool updateOnFirstSceneFrame;
 
-    /// <summary>The current scene loaded</summary>
-    private static Scene currentScene;
+    #region Archipelago
 
-    /// <inheritdoc cref="currentScene" />
-    public static Scene CurrentScene => currentScene;
+    /// <summary>If we are dealing with an Archipelago randomizer</summary>
+    public static bool IsArchipelagoRando
+    {
+        get;
+        private set;
+    }
+
+    /// <summary>The instance of the Archipelago plugin</summary>
+    internal static BaseUnityPlugin? ArchipelagoInstance
+    {
+        get;
+        private set;
+    }
+
+    /// <summary>Gets the Room Seed of the Archipelago</summary>
+    /// <returns><see langword="string" /> containing the Archipelago Room Seed</returns>
+    internal static string? GetArchiRoomSeed()
+    {
+        if (ArchipelagoInstance != null)
+            return (string)Traverse.Create(ArchipelagoInstance).Field("subscribedArchipelago").Property("RoomSeed").GetValue();
+
+        return null;
+    }
+    #endregion Archipelago
+
+    /// <summary>The current scene loaded</summary>
+    public static Scene CurrentScene
+    {
+        get;
+        private set;
+    }
 
     /// <summary>List of all registered randomizer names</summary>
     private static readonly HashSet<string> allRandomizers = [];
@@ -112,9 +141,16 @@ public class CuteRandoCore : BaseUnityPlugin, IModMenuInterface, IModMenuCustomM
     {
         TrySetDataLocation();
 
+        // Check to see if we are going to be working with an Archipelago save
+        if (Chainloader.PluginInfos.TryGetValue("moriko.silksong.randomizer", out PluginInfo Archipelago))
+        {
+            IsArchipelagoRando = true;
+            ArchipelagoInstance = Archipelago.Instance;
+        }
+
         SceneManager.sceneLoaded += OnSceneLoaded;
 
-        currentScene = SceneManager.GetActiveScene();
+        CurrentScene = SceneManager.GetActiveScene();
 
         harmony.Patch(
                         AccessTools.Method(typeof(HealthManager), "OnEnable"),
@@ -167,7 +203,7 @@ public class CuteRandoCore : BaseUnityPlugin, IModMenuInterface, IModMenuCustomM
         if (updateOnFirstSceneFrame)
         {
             foreach (KeyValuePair<string, Action<Scene>> randomizer in activeOnFirstSceneFrame)
-                randomizer.Value(currentScene);
+                randomizer.Value(CurrentScene);
 
             updateOnFirstSceneFrame = false;
         }
@@ -208,7 +244,7 @@ public class CuteRandoCore : BaseUnityPlugin, IModMenuInterface, IModMenuCustomM
         if (!randomize)
             return;
 
-        currentScene = scene;
+        CurrentScene = scene;
 
         foreach (KeyValuePair<string, Action<Scene, LoadSceneMode>> randomizer in activeOnSceneLoad)
             randomizer.Value(scene, mode);
@@ -226,7 +262,7 @@ public class CuteRandoCore : BaseUnityPlugin, IModMenuInterface, IModMenuCustomM
     private void OnDestroy()
     {
         // First remove any fsm patches
-        SceneFsmPatches.RemovePatches(currentScene);
+        SceneFsmPatches.RemovePatches(CurrentScene);
         ObjectFsmPatches.RemovePatches();
 
         // Remove any object patches
@@ -688,12 +724,6 @@ public class CuteRandoCore : BaseUnityPlugin, IModMenuInterface, IModMenuCustomM
         return RandomFloat(tuple.min, tuple.max, seed);
     }
 
-    /// <summary>Helper to simplify using <see cref="Tuple" /> to get a random <see langword="int" /> value</summary>
-    /// <param name="tuple">The <see cref="Tuple" /> to use as min and max <see langword="int" /> values</param>
-    /// <param name="seed"> 
-    /// The seed to ensure that we are deterministic, if seed is <see cref="int.MinValue" /> then we don't use that.
-    /// </param>
-    /// <returns>A random <see langword="int" /> between the min and max of the <see cref="Tuple" /></returns>
     public static int RandomInt((int min, int max) tuple, int seed = int.MinValue)
     {
         return RandomInt(tuple.min, tuple.max, seed);

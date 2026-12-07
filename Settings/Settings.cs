@@ -138,7 +138,7 @@ public static class Settings
             defaultValue: defaultDebugLevel,
             configDescription: new ConfigDescription(
                 description: "Debug Log Level",
-                acceptableValues: new AcceptableRangeforIntRange(0, 4)));
+                acceptableValues: new AcceptableValueRange<int>(0, 4)));
 #endif
         enableRandomizer.SettingChanged += CuteRandoCore.UpdateSettings;
         enabledRandomizerColors.SettingChanged += SettingMenu.OnEnabledRandomizerColorChanged;
@@ -328,8 +328,21 @@ public class RandoPerSaveData
     {
         get
         {
-            if (field == int.MinValue)
+            if (CuteRandoCore.IsArchipelagoRando && field == int.MinValue)
+            {
+                string? seed = CuteRandoCore.GetArchiRoomSeed();
+                if (seed != null)
+                {
+                    decimal.TryParse(seed, out decimal seedDecimal);
+                    uint mod = (uint)(seedDecimal % (decimal)uint.MaxValue); // Dirty loss of information, but we can't squeeze RoomSeed into an int otherwise, so we take mod of an unsigned int and just use that remainder as the seed
+                    field = unchecked((int)(mod));
+                }
+                else
+                    field = int.MinValue;
+            }
+            else if (field == int.MinValue)
                 field = CuteRandoCore.GetNewSaveSeed();
+
             return field;
         }
 
