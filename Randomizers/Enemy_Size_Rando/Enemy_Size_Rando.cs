@@ -64,7 +64,8 @@ internal partial class Enemy_Size_Rando : Rando_Base
                                                         "Music Box Bell 4",
                                                         "Music Box Bell 5",
                                                         "Music Box Bell 6",
-                                                        "Music Box Bell 7"];
+                                                        "Music Box Bell 7",
+                                                        "Music Box Bell"];
 
     #region Randomizer_Info
 
@@ -202,6 +203,9 @@ internal partial class Enemy_Size_Rando : Rando_Base
             typeof(Crawler), "ShouldTurn"),
             postfix: new HarmonyMethod(typeof(Enemy_Size_Rando), nameof(Crawler_ShouldTurn_Postfix)));
 #endif
+        CuteRandoCore.harmony.Patch(AccessTools.Method(
+            typeof(DockClamberCheck), "OnUpdate"),
+            transpiler: new HarmonyMethod(typeof(Enemy_Size_Rando), nameof(DockClamberCheck_OnUpdate_Transpiler)));
     }
 
     /// <summary>
@@ -564,6 +568,12 @@ internal partial class Enemy_Size_Rando : Rando_Base
         new(){Name = "ReBattle Range", IgnoreY = true},
         new(){Name = "Ray Point", ParentName = "Song Automaton Goomba", IgnoreY = false, IgnoreX = true },
         new(){Name = "Ray Point G", ParentName = "Song Automaton Goomba", IgnoreY = false, IgnoreX = true },
+        new(){Name = "Wall Ray Point", ParentName = "Dock Charger", AlternateNullColliderScale = true },
+        new(){Name = "Attack Range", ParentName = "Stick Insect Charger", OnlyScaleX = true, IgnoreY = true },
+        new(){Name = "Follow Range", ParentName = "Stick Insect Charger", OnlyScaleX = true, IgnoreY = true },
+        new(){Name = "Attack Range", ParentName = "Stick Insect", OnlyScaleX = true, IgnoreY = true },
+        new(){Name = "Follow Range", ParentName = "Stick Insect", OnlyScaleX = true, IgnoreY = true },
+        new(){Name = "Ray Point", ParentName = "MossBone Crawler Fat", IgnoreY = false, IgnoreX = true },
     };
 
     /// <summary>
@@ -790,6 +800,52 @@ internal partial class Enemy_Size_Rando : Rando_Base
         return position - (offset * scale - halfSize) * rotation * (reverse ? 1 : -1);
     }
     #endregion Child Adjustment
+
+    #region Enemy Specific
+
+    private static IEnumerable<CodeInstruction> DockClamberCheck_OnUpdate_Transpiler(IEnumerable<CodeInstruction> instructions, ILGenerator ilGenerator)
+    {
+        var getPos = AccessTools.Method(typeof(Transform), "get_position");
+        var posCheck = AccessTools.Method(typeof(Enemy_Size_Rando), nameof(DockCharger_PositionCheck));
+        int posNum = 0;
+
+        List<CodeInstruction> instructionList = [.. instructions];
+
+        for (int i = 0; i < instructionList.Count; i++)
+        {
+            CodeInstruction instruction = instructionList[i];
+
+            if (instructionList[i].OperandIs(getPos) && posNum < 2)
+            {
+                i = i + 2;
+                instruction = instructionList[i];
+
+                if (posNum == 1)
+                {
+                    yield return new(OpCodes.Call, posCheck);
+                    yield return new(OpCodes.Brfalse, instruction.operand);
+                    instruction = instructionList[++i];
+                }
+
+                posNum++;
+            }
+
+            yield return instruction;
+        }
+    }
+
+    private static bool DockCharger_PositionCheck(Transform hornet, Transform charger)
+    {
+        var chargerCollider = charger.gameObject.GetComponent<BoxCollider2D>();
+        var hornetCollider = hornet.GetComponent<BoxCollider2D>();
+
+        if (chargerCollider == null || hornetCollider == null) // one or both colliders are somehow null, fall back to original comparison
+            return hornet.position.y > charger.position.y;
+
+        return hornetCollider.bounds.min.y - 0.05f > chargerCollider.bounds.min.y + 0.05f; // Offset them by an extra 0.1f just to make sure because of rounding errors
+    }
+
+    #endregion Enemy Specific
 
     /// <summary>Updates an enemy with a new size</summary>
     /// <param name="enemy">The health manager of the enemy we want to change</param>

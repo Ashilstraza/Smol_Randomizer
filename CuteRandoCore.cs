@@ -702,7 +702,6 @@ public class CuteRandoCore : BaseUnityPlugin, IModMenuInterface, IModMenuCustomM
     #endregion Randomizer_Functions
 
     #region Helper_Functions
-    // TODO: Archi messing with randomizations? Add hook to get Archi seed and use that
 
     /// <summary>Helper method for grabbing private variables</summary>
     /// <param name="type"> The private field's class.</param>

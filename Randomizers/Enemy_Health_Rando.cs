@@ -39,7 +39,8 @@ internal class Enemy_Health_Rando : Rando_Base
 
     /// <summary>Set of enemy <see cref="HealthManager" /> s to ignore for one reason or another</summary>
     private HashSet<string> ignoredHealthManagers = [
-                                                        "Song Pilgrim Target" // Garmond battle intro
+                                                        "Song Pilgrim Target", // Garmond battle intro
+                                                        "Judge Child"
                                                     ];
 
     #region Randomizer_Info

@@ -1030,12 +1030,18 @@ internal class Hero_Size_Rando : Rando_Base
 
     #region Scene and Object Patches
 
-    // TODO: Remasker being dumb, may be just on hot reload?
     /// <summary>
     /// List of various scene object patches that needs to be fixed in order to work properly with non-standard Hornets
     /// </summary>
     private static readonly List<ISceneObjectPatch> sceneObjectPatches = new()
     {
+        new SceneObjectPatch("Bone_East_15", "bot1", delegate(GameObject gameObject, PatchParam param) // found after falling oob when trying to transition down =')
+        {
+            if(gameObject.transform.position.x == 94.5f)
+                gameObject.transform.position = new(94f, -0.5f, 0);
+            else
+                CuteRandoCore.DebugLog("Bone East 15 bot1 changed, please check!", DebugLogOptions.Error);
+        }),
         new SceneObjectPatch("Song_27", "Pipe_Vent_Hatch", delegate(GameObject gameObject, PatchParam param)
             {
                 Transform detector = gameObject.transform.Find("Hero Detector Scene Enter");
@@ -1950,7 +1956,6 @@ internal class Hero_Size_Rando : Rando_Base
     public void HeroDamaged()
         => SetSize(true);
 
-    // TODO: tall hornet breaks some triggers and breaks the universe;
     /// <summary>Sets the size of Hornet</summary>
     /// <param name="damageTaken">If the size change is from taking damage</param>
     private void SetSize(bool damageTaken = false)
@@ -2038,7 +2043,6 @@ internal class Hero_Size_Rando : Rando_Base
 
         mantleVaultTranslate.y = baseMantleVaultYOffset.Value * multiplier;
 
-        // TODO: sometimes becomes rocket girl? Extra amount hopefully compensates for differences, need to figure out a
         // better way.
         HeroController.instance.SPEED_TO_ENTER_SCENE_HOR = (SPEED_TO_ENTER_SCENE_HOR * Instance.heroScale.x) + (7f - (7 * Instance.heroScale.x));
         HeroController.instance.SPEED_TO_ENTER_SCENE_UP = (SPEED_TO_ENTER_SCENE_UP * Instance.heroScale.y) + (1.25f - (1.25f * Instance.heroScale.y));

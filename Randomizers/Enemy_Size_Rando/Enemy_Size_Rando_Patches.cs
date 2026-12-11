@@ -52,6 +52,7 @@ internal partial class Enemy_Size_Rando
                                 "Pilgrim 05",
                                 "Pilgrim Stomper Song",
                                 "Song Pilgrim 03",
+                                "Song Pilgrim 02",
                                 "Song Pilgrim 01 wake",
                                 "Song Pilgrim 03 wake"],
             "Init",
@@ -222,10 +223,9 @@ internal partial class Enemy_Size_Rando
                                 // Docks
                                 "Dock Guard Slasher", // Signis
                                 "Dock Guard Thrower", // Gron
+                                "Dock Charger",
                                 // Greymoor
                                 "Farmer Scissors",
-                                "Farmer Centipede",
-                                "Farmer Catcher",
                                 "Crowman",
                                 "Crowman Dagger",
                                 "Crowman Dagger Juror",
@@ -301,10 +301,9 @@ internal partial class Enemy_Size_Rando
             "Init",
             ShiftToBaseDelegate.CreateDelegate(skipRaycast: true),
             fsmName: "Control"),
-
-        new StatePatch("Bone Thumper", // Thumper in Arborium is under DoNotDestroyOnLoad?! Can't put ShiftToBase under Init because of that nonsense.
-            "Sleep",
-            ShiftToBaseDelegate.CreateDelegate(),
+        new StatePatch("Bone Thumper", // Thumper in Arborium is under DoNotDestroyOnLoad?!
+            "Init",
+            ShiftToBaseDelegate.CreateDelegate(overrideAdjusted: true),
             fsmName: "Control"),
 
         new StateActionPatch("Rhino",
@@ -389,7 +388,7 @@ internal partial class Enemy_Size_Rando
 
         new StatePatch("Skull King",
             "Init",
-            ShiftToBaseDelegate.CreateDelegate(magicNumber: -0.025f),
+            ShiftToBaseDelegate.CreateDelegate(magicNumber: -0.025f, skipRaycast: true),
             fsmName: "Behaviour"),
 
 #endregion Bone Bottom & Marrow
@@ -413,10 +412,44 @@ internal partial class Enemy_Size_Rando
 #endregion Wormways
 
 #region Deep Docks
+        new StatePatch("Lace Boss1",
+            "Init",
+            ShiftToBaseDelegate.CreateDelegate(),
+            fsmName: "Control"),
+
         new StatePatch("Dock Flyer",
             "Init",
             ShiftToBaseDelegate.CreateDelegate(magicNumber: -0.015f, skipRaycast: true),
             fsmName: "Behaviour"),
+
+        new StateActionPatchSet("Dock Charger",
+            [new("",
+                "Clamber Slam",
+                typeof(Translate),
+                ScaleValueDelegate.CreateDelegate(new(ScaleValueSetting.TargetType.Translate, new(DelegateValueTarget.AxisDirections.y)))),
+            new("",
+                ["Charge", "Charge Bonk", "Wall Bonk", "Skid"],
+                typeof(RayCast2dV2),
+                delegate(FsmStateAction action, PatchParam param)
+                {
+                    RayCast2dV2 rayCast = (RayCast2dV2)action;
+
+                    rayCast.distance.Value *= param.Obj.transform.GetAbsScaleX();
+
+                    if(rayCast.fromPosition.Value.y == 3f)
+                        rayCast.fromPosition.Value = rayCast.fromPosition.Value with { y = rayCast.fromPosition.Value.y * param.Obj.transform.GetAbsScaleY() };
+                }),
+            new("",
+                ["Charge", "Skid"],
+                typeof(CheckTargetDirection),
+                delegate(FsmStateAction action, PatchParam param)
+                {
+                    CheckTargetDirection tarDir = (CheckTargetDirection)action;
+
+                    tarDir.selfOffsetY.Value *= param.Obj.transform.GetAbsScaleY();
+                })
+            ],
+            fsmName: "Control"),
 
         new StatePatchSet("Dock Worker",
             [new("Dock Worker",
@@ -463,7 +496,7 @@ internal partial class Enemy_Size_Rando
                         magic = -0.01f;
                 }
 
-                ShiftToBaseDelegate.CreateDelegate(magicNumber: magic)(action, param);
+                ShiftToBaseDelegate.CreateDelegate(magicNumber: magic, skipRaycast: true)(action, param);
             },
             fsmName: "Control"),
 
@@ -598,6 +631,28 @@ internal partial class Enemy_Size_Rando
             ["Slash Evade?", "Alert", "Evade?", "Slash Lunge?"],
             typeof(RayCast2dV2),
             ScaleValueDelegate.CreateDelegate(new(ScaleValueSetting.TargetType.RayCast2dV2, new(DelegateValueTarget.AxisDirections.y))),
+            fsmName: "Control"),
+
+        new StatePatch("Farmer Catcher",
+            "Init",
+            delegate(FsmState state, PatchParam param)
+            {
+                if(param.SceneName is not "Greymoor_04")
+                    ShiftToBaseDelegate.CreateDelegate()(state, param);
+                else
+                    ShiftToBaseDelegate.CreateDelegate(magicNumber: -0.0186f, skipRaycast: true)(state, param);
+            },
+            fsmName: "Control"),
+
+        new StatePatch("Farmer Centipede",
+            "Init",
+            delegate(FsmState state, PatchParam param)
+            {
+                if(param.SceneName is not "Greymoor_04")
+                    ShiftToBaseDelegate.CreateDelegate()(state, param);
+                else
+                    ShiftToBaseDelegate.CreateDelegate(backupSize: new(1.6406f, 4.4375f), magicNumber: -0.0332f, skipRaycast: true)(state, param);
+            },
             fsmName: "Control"),
 
         new StateActionPatch("Farmer Centipede", // Fixes distance check
@@ -933,7 +988,7 @@ internal partial class Enemy_Size_Rando
 
         new StatePatch("Stick Insect Charger", // Shellwood_20 stick insect doesn't start with a collider
             "Init",
-            ShiftToBaseDelegate.CreateDelegate(backupSize: new(1.8438f, 1.9375f)),
+            ShiftToBaseDelegate.CreateDelegate(backupSize: new(1.2031f, 4.4688f)),
             fsmName: "Behaviour Base"),
 
         new StatePatch("Stick Insect Flyer",
@@ -941,9 +996,9 @@ internal partial class Enemy_Size_Rando
             ShiftToBaseDelegate.CreateDelegate(rotateAdjust: 270f, magicNumber: -0.005f),
             fsmName: "Control"),
 
-        new StatePatch("Stick Insect", // TODO: Investigate possible issues with large scale and clipping into ground?
+        new StatePatch("Stick Insect",
             "Init",
-            ShiftToBaseDelegate.CreateDelegate(),
+            ShiftToBaseDelegate.CreateDelegate(skipRaycast: true),
             fsmName: "Behaviour Base"),
 
         new StatePatch("Splinter Queen",
@@ -1673,10 +1728,10 @@ internal partial class Enemy_Size_Rando
             "Init",
             delegate(FsmState state, PatchParam param)
             {
-                GameObject giantFlea = state.Fsm.Variables.FindFsmGameObject("Parent").Value.transform.Find("Giant Flea").gameObject;
-                HealthManager? healthManager = giantFlea?.GetComponent<HealthManager>();
+                GameObject beanbag = state.Fsm.Variables.FindFsmGameObject("Parent").Value.transform.Find("Giant Flea").gameObject;
+                HealthManager? healthManager = beanbag?.GetComponent<HealthManager>();
 
-                if(giantFlea == null || healthManager == null) return;
+                if(beanbag == null || healthManager == null) return;
 
                 Enemy_Size_Rando.Instance.SetSize(healthManager);
 
@@ -1686,7 +1741,7 @@ internal partial class Enemy_Size_Rando
 
                 if(cage == null || hinge == null) return;
 
-                cage.SetScale2D(giantFlea.transform.GetAbsScale());
+                cage.SetScale2D(beanbag.transform.GetAbsScale());
                 hinge.autoConfigureConnectedAnchor = false;
             },
             fsmName: "Flea Control"),
@@ -2151,11 +2206,11 @@ internal partial class Enemy_Size_Rando
                 var scene = param.SceneName;
 
                 if(scene is "Library_02")
-                    ShiftToBaseDelegate.CreateDelegate(magicNumber: -0.015f)(state, param);
+                    ShiftToBaseDelegate.CreateDelegate(magicNumber: -0.015f, skipRaycast: true)(state, param);
                 else if(scene is "Library_14")
-                    ShiftToBaseDelegate.CreateDelegate(rotateAdjust: 180f, magicNumber: -0.02f)(state, param);
+                    ShiftToBaseDelegate.CreateDelegate(rotateAdjust: 180f, magicNumber: -0.02f, skipRaycast: true)(state, param);
                 else
-                    ShiftToBaseDelegate.CreateDelegate(rotateAdjust: 180f)(state, param);
+                    ShiftToBaseDelegate.CreateDelegate(rotateAdjust: 180f, skipRaycast: true)(state, param);
             },
             fsmName: "Control"),
 
@@ -2342,6 +2397,14 @@ internal partial class Enemy_Size_Rando
             fsmName: "Control"),
 
 #endregion Library
+
+#region Memorium
+        new StateActionPatch("MossBone Crawler Fat",
+            "Charge",
+            typeof(RayCast2dV2),
+            ScaleValueDelegate.CreateDelegate(new(ScaleValueSetting.TargetType.RayCast2dV2, new(DelegateValueTarget.AxisDirections.x, "distance")))),
+
+#endregion Memorium
 
 #endregion Citadel
 
@@ -2604,7 +2667,7 @@ internal partial class Enemy_Size_Rando
 #endregion Verdania
     };
 
-    /// <summary>Dictionary containing various enemy non-Fsm patches</summary>
+    /// <summary>List containing various enemy non-Fsm patches</summary>
     private static readonly List<IObjectPatch> enemyObjectPatches =
     [
 
@@ -2665,7 +2728,7 @@ internal partial class Enemy_Size_Rando
         new ObjectPatch("Mapper Spar NPC",
             ConstrainPatchDelegate.CreateDelegate(new(){yMin = 3f},["Greymoor_08_mapper"])),
 
-        new ObjectPatchSet("Farmer Centipede", // Fix emerge point
+        new ObjectPatchSet("Farmer Centipede", // Fix emerge point TODO: Still has issues
             [new("",ConstrainPatchDelegate.CreateDelegate(new(){yMin = 10.5f}, ["Greymoor_04"])),
             new("",
                 delegate(GameObject patchTarget, PatchParam param)

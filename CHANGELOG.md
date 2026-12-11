@@ -3,6 +3,7 @@
 - Added Hornet Size Rando
 - Enemy Size Rando now patches enemies to make them look and function better
 - Many tweaks and bug fixes
+- Apologies on taking so long, had to develop the framework for patching enemies and going over them, I know I missed some most likely and will patch those after Sea of Sorrow
 
 # v0.1.1
 

@@ -508,6 +508,8 @@ public abstract class FsmPatch_Base<PatchTarget>(string objectName, string state
             case "RetreatAway Range?":
             case "Configure Tele":
             case "Pre Init":
+            case "Sleep Collider":
+            case "Init Pause":
                 return true;
             default:
                 return false;
