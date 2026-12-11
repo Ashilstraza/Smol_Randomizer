@@ -1,3 +1,7 @@
+# v0.2.1
+
+- Built against Sea of Sorrow launch patch
+- 
 # v0.2.0
 
 - Added Hornet Size Rando

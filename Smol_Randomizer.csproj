@@ -76,7 +76,7 @@
       <Version>13.0.4</Version>
     </PackageReference>
     <PackageReference Include="Silksong.DataManager" Version="1.2.2" />
-    <PackageReference Include="Silksong.ModMenu" Version="0.8.0" />
+    <PackageReference Include="Silksong.ModMenu" Version="1.0.0" />
     <PackageReference Include="UnityEngine.Modules" Version="6000.0.50" IncludeAssets="compile" />
   </ItemGroup>
   <ItemGroup>

@@ -237,8 +237,15 @@ internal class Hero_Size_Rando : Rando_Base
         CuteRandoCore.harmony.Patch(AccessTools.Method(
             heroControllerType, "FindGroundPointY"),
             postfix: new HarmonyMethod(randoType, nameof(HeroController_FindGroundPointY_Postfix)));
-        CuteRandoCore.harmony.Patch(AccessTools.Method(
-            heroControllerType, "TryFindGroundPoint"),
+
+        var gp1 = AccessTools.Method(
+            heroControllerType, "TryFindGroundPoint", [typeof(Vector2).MakeByRefType(), typeof(Vector2), typeof(Boolean)]);
+        var gp2 = AccessTools.Method(
+            heroControllerType, "TryFindGroundPoint", [typeof(Vector2).MakeByRefType(), typeof(Vector2), typeof(Boolean), typeof(Collider2D).MakeByRefType()]);
+
+        CuteRandoCore.harmony.Patch(gp1,
+            postfix: new HarmonyMethod(randoType, nameof(HeroController_TryFindGroundPoint_Postfix)));
+        CuteRandoCore.harmony.Patch(gp2,
             postfix: new HarmonyMethod(randoType, nameof(HeroController_TryFindGroundPoint_Postfix)));
         CuteRandoCore.harmony.Patch(AccessTools.Method(
             typeof(SetScale), "DoSetScale"),
@@ -305,10 +312,7 @@ internal class Hero_Size_Rando : Rando_Base
                 heroControllerType, "Update10"),
                 transpiler: new HarmonyMethod(randoType, nameof(HeroController_Update10_Transpiler)));
             CuteRandoCore.harmony.Patch(AccessTools.Method(
-                heroControllerType, "FaceLeft"),
-                transpiler: new HarmonyMethod(randoType, nameof(HeroController_Facing_Transpiler)));
-            CuteRandoCore.harmony.Patch(AccessTools.Method(
-                heroControllerType, "FaceRight"),
+                heroControllerType, "TrySetGlobalScaleX"),
                 transpiler: new HarmonyMethod(randoType, nameof(HeroController_Facing_Transpiler)));
         }
         catch (Exception ex)
@@ -361,7 +365,7 @@ internal class Hero_Size_Rando : Rando_Base
     /// <returns>Emits new List of IL instructions</returns>
     private static IEnumerable<CodeInstruction> NPCControlBase_MovePlayer_Transpiler(IEnumerable<CodeInstruction> instructions, ILGenerator ilGenerator)
     {
-        var getScaleX = AccessTools.Method(typeof(Extensions), "GetScaleX");
+        var getScaleX = AccessTools.Method(typeof(SmolExtensions), "GetAbsScaleX");
         var abs = AccessTools.Method(typeof(SmolExtensions), "Abs");
         var setScaleX = AccessTools.Method(typeof(Extensions), "SetScaleX");
         var getLocalScale = AccessTools.Method(typeof(Transform), "get_localScale");
@@ -379,8 +383,7 @@ internal class Hero_Size_Rando : Rando_Base
                 yield return instructionList[i - 8]; // .thisthisthis (MovePlayer_MoveNext_2)?
                 yield return instructionList[i - 7]; // .heroController
                 yield return instructionList[i - 6]; // .get_transform()
-                yield return new(OpCodes.Callvirt, getScaleX); // .getScaleX()
-                yield return new(OpCodes.Call, abs); // .Abs()
+                yield return new(OpCodes.Callvirt, getScaleX); // .getAbsScaleX()
                 yield return new(OpCodes.Mul); // multiply x by dir from earlier in stack
             }
 
@@ -407,22 +410,21 @@ internal class Hero_Size_Rando : Rando_Base
     /// <returns>Emits new List of IL instructions</returns>
     private static IEnumerable<CodeInstruction> HeroController_Facing_Transpiler(IEnumerable<CodeInstruction> instructions, ILGenerator ilGenerator)
     {
+        var getScaleX = AccessTools.Method(typeof(SmolExtensions), "GetAbsScaleX");
+        var transform = AccessTools.Field(typeof(HeroController), "transform");
+
         List<CodeInstruction> instructionList = [.. instructions];
 
         for (int i = 0; i < instructionList.Count; i++)
         {
             CodeInstruction instruction = instructionList[i];
 
-            if (instruction.opcode == OpCodes.Ldloca_S)
+            if (instruction.opcode == OpCodes.Stfld)
             {
-                yield return instruction; // localScale variable
-                yield return new(OpCodes.Dup); // duplicate that reference
-                yield return new(OpCodes.Ldfld, instructionList[i + 2].operand); // load field GetScaleX()
-                yield return new(OpCodes.Ldc_R4, -1f); // -1
-                yield return new(OpCodes.Mul); // Multiply GetScaleX() by -1
-
-                i++; // we handled yielding the instruction, now step to next
-                continue; // but we are skipping ldc.r4 1 or -1, depending on left or right
+                yield return new(OpCodes.Ldarg_0); // this
+                yield return new(OpCodes.Ldfld, transform); // load field transform
+                yield return new(OpCodes.Callvirt, getScaleX); // load field GetAbsScaleX()
+                yield return new(OpCodes.Mul); // multiply the result of previous division by the abs scale of hornet
             }
 
             yield return instruction;

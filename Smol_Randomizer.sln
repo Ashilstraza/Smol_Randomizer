@@ -5,13 +5,15 @@ VisualStudioVersion = 18.7.11925.98
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Smol_Randomizer", "Smol_Randomizer.csproj", "{EFDFDB26-27F7-4D32-A2F9-B62969CFF794}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Assembly-CSharp", "..\..\..\..\..\..\SteamLibrary\steamapps\common\Hollow Knight Silksong\Hollow Knight Silksong_Data\Managed\Assembly-CSharp 1.0.29926\Assembly-CSharp.csproj", "{4983A0B1-4F45-2038-C118-084BC03BE59F}"
-EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PlayMaker", "..\..\..\..\..\..\SteamLibrary\steamapps\common\Hollow Knight Silksong\Hollow Knight Silksong_Data\Managed\PlayMaker 1.6.0.0\PlayMaker.csproj", "{A0582707-2765-C31E-1EB7-434061213720}"
-EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Smol Item Rando", "..\Smol Item Rando\Smol Item Rando.csproj", "{6F2F464B-CA36-491F-80C2-977E5ECF86E1}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "DebugDrawer", "..\DebugDrawer\DebugDrawer.csproj", "{CB185874-395D-45FE-B59B-F67122C2DBE1}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Solution Items", "Solution Items", "{9215186A-94ED-4B94-9D25-A550A95042F6}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Assembly-CSharp", "..\..\..\..\..\..\SteamLibrary\steamapps\common\Hollow Knight Silksong\Hollow Knight Silksong_Data\Managed\Assembly-CSharp 1.0.33339\Assembly-CSharp.csproj", "{6366F6DF-A4D4-A36E-6CD1-9FB41FA1DA73}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PlayMaker", "..\..\..\..\..\..\SteamLibrary\steamapps\common\Hollow Knight Silksong\Hollow Knight Silksong_Data\Managed\PlayMaker 1.6.0.0\PlayMaker.csproj", "{A0582707-2765-C31E-1EB7-434061213720}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -26,12 +28,6 @@ Global
 		{EFDFDB26-27F7-4D32-A2F9-B62969CFF794}.Release|Any CPU.Build.0 = Release|Any CPU
 		{EFDFDB26-27F7-4D32-A2F9-B62969CFF794}.Testing|Any CPU.ActiveCfg = Testing|Any CPU
 		{EFDFDB26-27F7-4D32-A2F9-B62969CFF794}.Testing|Any CPU.Build.0 = Testing|Any CPU
-		{4983A0B1-4F45-2038-C118-084BC03BE59F}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
-		{4983A0B1-4F45-2038-C118-084BC03BE59F}.Release|Any CPU.ActiveCfg = Release|Any CPU
-		{4983A0B1-4F45-2038-C118-084BC03BE59F}.Testing|Any CPU.ActiveCfg = Testing|Any CPU
-		{A0582707-2765-C31E-1EB7-434061213720}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
-		{A0582707-2765-C31E-1EB7-434061213720}.Release|Any CPU.ActiveCfg = Release|Any CPU
-		{A0582707-2765-C31E-1EB7-434061213720}.Testing|Any CPU.ActiveCfg = Testing|Any CPU
 		{6F2F464B-CA36-491F-80C2-977E5ECF86E1}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
 		{6F2F464B-CA36-491F-80C2-977E5ECF86E1}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{6F2F464B-CA36-491F-80C2-977E5ECF86E1}.Release|Any CPU.ActiveCfg = Release|Any CPU
@@ -44,9 +40,23 @@ Global
 		{CB185874-395D-45FE-B59B-F67122C2DBE1}.Release|Any CPU.Build.0 = Release|Any CPU
 		{CB185874-395D-45FE-B59B-F67122C2DBE1}.Testing|Any CPU.ActiveCfg = Debug|Any CPU
 		{CB185874-395D-45FE-B59B-F67122C2DBE1}.Testing|Any CPU.Build.0 = Debug|Any CPU
+		{6366F6DF-A4D4-A36E-6CD1-9FB41FA1DA73}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{6366F6DF-A4D4-A36E-6CD1-9FB41FA1DA73}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{6366F6DF-A4D4-A36E-6CD1-9FB41FA1DA73}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{6366F6DF-A4D4-A36E-6CD1-9FB41FA1DA73}.Release|Any CPU.Build.0 = Release|Any CPU
+		{6366F6DF-A4D4-A36E-6CD1-9FB41FA1DA73}.Testing|Any CPU.ActiveCfg = Debug|Any CPU
+		{A0582707-2765-C31E-1EB7-434061213720}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{A0582707-2765-C31E-1EB7-434061213720}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{A0582707-2765-C31E-1EB7-434061213720}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{A0582707-2765-C31E-1EB7-434061213720}.Release|Any CPU.Build.0 = Release|Any CPU
+		{A0582707-2765-C31E-1EB7-434061213720}.Testing|Any CPU.ActiveCfg = Testing|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{6366F6DF-A4D4-A36E-6CD1-9FB41FA1DA73} = {9215186A-94ED-4B94-9D25-A550A95042F6}
+		{A0582707-2765-C31E-1EB7-434061213720} = {9215186A-94ED-4B94-9D25-A550A95042F6}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {35BB839D-EEBE-4D2C-9CC9-2EB37F213225}
