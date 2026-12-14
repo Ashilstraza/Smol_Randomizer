@@ -318,7 +318,7 @@ internal class Hero_Size_Rando : Rando_Base
         catch (Exception ex)
         {
             CuteRandoCore.Log.LogError($"Unable to patch a method with a transpiler, disabling Hero Size Rando. Restart Silksong please and leave it disabled.\nPlease then open a GitHub Issue report for this mod.\nException: {ex.Message}\nStack Trace:{ex.StackTrace}");
-            //Instance.PlayerSizeRando = false;
+            Instance.HeroSizeRando = false;
         }
         finally
         {
@@ -480,6 +480,7 @@ internal class Hero_Size_Rando : Rando_Base
         }
     }
 
+    // TODO: Screen transitions not correct again
     /// <summary>Hook at the end of TryFindGroundPoint to adjust the point to match a scaled Hornet</summary>
     /// <param name="groundPos">Reference to the groundPosition that was found</param>
     /// <param name="__result"> Bool result that indicates if a ground point was found or not</param>
@@ -494,7 +495,9 @@ internal class Hero_Size_Rando : Rando_Base
     /// <summary>Hook at the end of FindGroundPointY that modifies the return result to adjust for Hornet's scale</summary>
     /// <param name="__result"><see langword="float" /> containing the Y value of the ground point below Hornet</param>
     private static void HeroController_FindGroundPointY_Postfix(ref float __result)
-        => __result += ScaleOffset();
+    {
+        __result += ScaleOffset();
+    }
 
     /// <summary>Calculates the scaled offset of Hornet</summary>
     /// <returns>
@@ -1032,6 +1035,7 @@ internal class Hero_Size_Rando : Rando_Base
 
     #region Scene and Object Patches
 
+    // TODO: Hornet Tied Up cutscene scaling
     /// <summary>
     /// List of various scene object patches that needs to be fixed in order to work properly with non-standard Hornets
     /// </summary>

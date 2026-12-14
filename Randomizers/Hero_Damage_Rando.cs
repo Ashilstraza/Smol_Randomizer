@@ -99,17 +99,25 @@ internal class Hero_Damage_Rando : Rando_Base
     /// </summary>
     private void GameStartup()
     {
-        // Roundabout way of poking fingers into DebugMod without requiring it as a dependancy
-        Chainloader.PluginInfos.TryGetValue("io.github.hk-speedrunning.debugmod", out PluginInfo DebugMod);
+        try
+        {
+            // Roundabout way of poking fingers into DebugMod without requiring it as a dependancy
+            var debugModPatch = Harmony.GetPatchInfo(AccessTools.Method(typeof(PlayerData), "get_nailDamage"))?.Postfixes?.FirstOrDefault(patch => patch.owner == "io.github.hk-speedrunning.debugmod");
 
-        if (Harmony.GetPatchInfo(AccessTools.Method(typeof(PlayerData), "get_nailDamage"))?.Postfixes?.FirstOrDefault(patch => patch.owner == "io.github.hk-speedrunning.debugmod") != null)
-            CuteRandoCore.harmony.Patch(
-                AccessTools.Method(DebugMod.Instance.GetType(), "Get_NailDamage"),
-                postfix: new HarmonyMethod(typeof(Hero_Damage_Rando), nameof(DebugMod_Get_NailDamage_Postfix)));
-        else
-            CuteRandoCore.harmony.Patch(
-                AccessTools.Method(typeof(PlayerData), "get_nailDamage"),
-                postfix: new HarmonyMethod(typeof(Hero_Damage_Rando), nameof(PlayerData_Get_NailDamage_Postfix)));
+            if (debugModPatch != null)
+                CuteRandoCore.harmony.Patch(
+                    AccessTools.Method(debugModPatch.PatchMethod.DeclaringType, "Get_NailDamage"),
+                    postfix: new HarmonyMethod(typeof(Hero_Damage_Rando), nameof(DebugMod_Get_NailDamage_Postfix)));
+            else
+                CuteRandoCore.harmony.Patch(
+                    AccessTools.Method(typeof(PlayerData), "get_nailDamage"),
+                    postfix: new HarmonyMethod(typeof(Hero_Damage_Rando), nameof(PlayerData_Get_NailDamage_Postfix)));
+        }
+        catch (Exception ex)
+        {
+            CuteRandoCore.Log.LogError($"Unable to patch a method with a transpiler, disabling Hero Damage Rando. Restart Silksong please and leave it disabled.\nPlease then open a GitHub Issue report for this mod.\nException: {ex.Message}\nStack Trace:{ex.StackTrace}");
+            Instance.PlayerNailDamageRando = false;
+        }
     }
 
     /// <summary>

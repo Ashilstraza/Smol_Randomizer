@@ -2665,6 +2665,20 @@ internal partial class Enemy_Size_Rando
             fsmName:"Control"),
 
 #endregion Verdania
+
+#region Sea of Sorrow
+
+#region Wildlife
+
+#endregion Wildlife
+
+#region Bluebloods
+#endregion Bluebloods
+
+#region Lifeblood
+#endregion Lifeblood
+
+#endregion Sea of Sorrow
     };
 
     /// <summary>List containing various enemy non-Fsm patches</summary>
@@ -2971,6 +2985,10 @@ internal partial class Enemy_Size_Rando
                 NearNudge.CheckRegions(nodes.GetChildren(), [patchTargetBox], spikeRegions.AddRangeToArray(waterRegions), new Vector2(0f, 1.5f));
             }),
 #endregion Verdania
+
+#region Sea of Sorrow
+
+#endregion Sea of Sorrow
 
     ];
 

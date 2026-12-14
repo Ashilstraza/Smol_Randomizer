@@ -98,9 +98,6 @@
     <Reference Include="Assembly-CSharp">
       <HintPath>References\Assembly-CSharp.dll</HintPath>
     </Reference>
-    <Reference Include="DebugMod">
-      <HintPath>References\DebugMod.dll</HintPath>
-    </Reference>
     <Reference Include="PlayMaker">
       <HintPath>References\PlayMaker.dll</HintPath>
     </Reference>

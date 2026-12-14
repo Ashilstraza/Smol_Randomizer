@@ -1,7 +1,11 @@
+# v0.2.2
+
+- Fixed issue with Nail Damage patch failing to interact with Debug Mod and failing with a null reference exception
+- 
 # v0.2.1
 
 - Built against Sea of Sorrow launch patch
-- 
+
 # v0.2.0
 
 - Added Hornet Size Rando
