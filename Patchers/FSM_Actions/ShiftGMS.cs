@@ -33,6 +33,23 @@ internal class ShiftGMS : FsmStateAction
     /// <summary>Hornet's <see cref="BoxCollider2D" /></summary>
     private BoxCollider2D? hornet;
 
+    /// <summary>Creates a new <see cref="ShiftGMS" /> action with default values</summary>
+    public ShiftGMS() { }
+
+    /// <summary>Creates a new <see cref="ShiftGMS" /> action with the given values</summary>
+    /// <param name="gms">      The <see cref="GameObject" /> of <i>Grand Mother Silk</i></param>
+    /// <param name="yPosition"><see cref="FsmFloat" /> containing the y position to shift</param>
+    /// <param name="antic">    
+    /// Optional: If the adjustment should use the offset for the antic ( <see langword="true" />) or the attack (
+    ///           <see langword="false" />), defaults to <see langword="true" />
+    /// </param>
+    public ShiftGMS(GameObject gms, FsmFloat yPosition, bool antic = true)
+    {
+        GMS = gms;
+        YPosition = yPosition;
+        Antic = antic;
+    }
+
     /// <summary>Reset this to the default values</summary>
     public override void Reset()
     {

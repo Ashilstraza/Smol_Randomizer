@@ -66,17 +66,22 @@ public class ShiftToBaseDelegate
     {
         return delegate (FsmState state, PatchParam param)
         {
-            FsmStateAction shift = ShiftAction(
-                param,
+            HealthManager healthManager = param.Obj.GetComponent<HealthManager>();
+            Vector3 originalScale = Vector3.one;
+            if (healthManager != null && !Enemy_Size_Rando.Instance.currentEnemyHealthManagers.TryGetValue(healthManager, out originalScale))
+                originalScale = Vector3.one;
+
+            ShiftPosToBase shift = new ShiftPosToBase(new(),
                 rotateAdjust,
                 backupSize,
+                originalScale,
+                forceStartPos,
                 reverseX,
                 reverseY,
-                magicNumber,
                 skipRaycast,
                 cancelYVelocity,
-                overrideAdjusted,
-                forceStartPos);
+                magicNumber,
+                overrideAdjusted);
 
             if (atStart)
             {
@@ -85,43 +90,6 @@ public class ShiftToBaseDelegate
             }
             else
                 state.Actions = state.Actions.AddToArray(shift);
-        };
-    }
-
-    /// <summary>Creates a <see cref="ShiftPosToBase" /> action with the given parameters</summary>
-    /// <inheritdoc cref="CreateDelegate(bool, float, Vector2?, bool, bool, float, bool, bool, bool, Vector3?)" />
-    /// <param name="param">The <see cref="PatchParam" /> of the patch</param>
-    /// <returns>The <see cref="ShiftPosToBase" /> action</returns>
-    public static FsmStateAction ShiftAction(
-        PatchParam param,
-        float rotateAdjust = 0,
-        Vector2? backupSize = null,
-        bool reverseX = false,
-        bool reverseY = false,
-        float magicNumber = 0f,
-        bool skipRaycast = false,
-        bool cancelYVelocity = true,
-        bool overrideAdjusted = false,
-        Vector3? forceStartPos = null)
-    {
-        HealthManager healthManager = param.Obj.GetComponent<HealthManager>();
-        Vector3 originalScale = Vector3.one;
-        if (healthManager != null && !Enemy_Size_Rando.Instance.currentEnemyHealthManagers.TryGetValue(healthManager, out originalScale))
-            originalScale = Vector3.one;
-
-        return new ShiftPosToBase
-        {
-            gameObject = new(),
-            rotateAdjust = rotateAdjust,
-            backupSize = backupSize ?? Vector2.zero,
-            reverseX = reverseX,
-            reverseY = reverseY,
-            magicNumber = magicNumber,
-            originalScale = originalScale,
-            skipRaycast = skipRaycast,
-            cancelYVelocity = cancelYVelocity,
-            overrideAdjusted = overrideAdjusted,
-            forceStartPos = forceStartPos ?? Vector3.zero
         };
     }
 }

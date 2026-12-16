@@ -28,15 +28,12 @@ public class ShiftVarDelegate
 
             for (int i = 0; i < shiftVarSettings.Length; i++)
             {
-                newActions[i] = new ShiftVar()
-                {
-                    gameObject = new(),
-                    variableName = shiftVarSettings[i].VariableName,
-                    magicNumber = shiftVarSettings[i].MagicNumber,
-                    callOnce = shiftVarSettings[i].CallOnce,
-                    fullHeight = shiftVarSettings[i].FullHeight,
-                    shiftValues = shiftVarSettings[i].ShiftValues
-                };
+                newActions[i] = new ShiftVar(new(),
+                    shiftVarSettings[i].VariableName,
+                    magicNumber: shiftVarSettings[i].MagicNumber,
+                    callOnce: shiftVarSettings[i].CallOnce,
+                    fullHeight: shiftVarSettings[i].FullHeight,
+                    shiftValues: shiftVarSettings[i].ShiftValues);
             }
 
             state.Actions = state.Actions.AddRangeToArray(newActions);

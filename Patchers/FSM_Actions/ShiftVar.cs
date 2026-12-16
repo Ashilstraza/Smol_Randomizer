@@ -1,6 +1,7 @@
 ﻿using HutongGames.PlayMaker;
 
 using System;
+using HutongGames.PlayMaker.Actions;
 
 #if TESTING
 
@@ -43,7 +44,7 @@ public class ShiftVar : FsmStateAction
     public bool[] shiftValues = [true, true, true];
 
     /// <summary>The variable being changed</summary>
-    private NamedVariable? targetVar = null;
+    public NamedVariable? targetVar = null;
 
     /// <summary>The variable for the angle</summary>
     private FsmFloat? targetAngle = null;
@@ -54,7 +55,56 @@ public class ShiftVar : FsmStateAction
     /// <summary>Collider of referenced GameObject</summary>
     private BoxCollider2D? col;
 
+    /// <summary>If the Action has been called</summary>
     private bool called = false;
+
+    /// <summary>Creates a new <see cref="ShiftVar" /> action with default values</summary>
+    public ShiftVar() { }
+
+    /// <summary>Creates a new <see cref="ShiftVar" /> action with the given values</summary>
+    /// <param name="gameObject">  <see cref="GameObject" /> we are referencing</param>
+    /// <param name="variableName">
+    /// Psudo-Optional: Name of the variable we want to shift, can be used instead of <paramref name="targetVar" />;
+    /// however this or the other is required
+    /// </param>
+    /// <param name="angleName">   Optional: Name of the variable that references the target angle</param>
+    /// <param name="fullHeight">  Optional: Shift by the full height, defaults to <see langword="false" /></param>
+    /// <param name="magicNumber"> Optional: Magic number to scale by instead, bypasses need for collider sizes</param>
+    /// <param name="callOnce">    
+    /// Optional: If the Action should be able to be called more than once, defaults to <see langword="false" />
+    /// </param>
+    /// <param name="backupOffset">Optional: Alternate offset to use if there is no <see cref="Collider" /></param>
+    /// <param name="backupSize">  Optional: Alternate size to use if there is no <see cref="Collider" /></param>
+    /// <param name="shiftValues"> 
+    /// Optional: Which values should be shifted when it is a Vector2 or Vector3, arranged in an array as [x,y,z],
+    /// defaults to [ <see langword="true" />, <see langword="true" />, <see langword="true" />]
+    /// </param>
+    /// <param name="targetVar">   
+    /// Psudo-Optional: The variable being changed, can be used instead of <paramref name="variableName" />; however
+    /// this or the other is required
+    /// </param>
+    public ShiftVar(FsmOwnerDefault gameObject,
+                FsmString? variableName = null,
+                FsmString? angleName = null,
+                bool fullHeight = false,
+                float magicNumber = 0,
+                bool callOnce = false,
+                Vector2? backupOffset = null,
+                Vector2? backupSize = null,
+                bool[]? shiftValues = null,
+                NamedVariable? targetVar = null)
+    {
+        this.gameObject = gameObject;
+        this.variableName = variableName;
+        this.angleName = angleName;
+        this.fullHeight = fullHeight;
+        this.magicNumber = magicNumber;
+        this.callOnce = callOnce;
+        this.backupOffset = backupOffset ?? Vector2.zero;
+        this.backupSize = backupSize ?? Vector2.zero;
+        this.shiftValues = shiftValues ?? [true, true, true];
+        this.targetVar = targetVar;
+    }
 
     /// <summary>Reset this to the default values</summary>
     public override void Reset()
@@ -68,8 +118,8 @@ public class ShiftVar : FsmStateAction
         backupOffset = Vector2.zero;
         backupSize = Vector2.zero;
         shiftValues = [true, true, true];
-
         targetVar = null;
+
         targetAngle = null;
         angle = 0f;
         col = null;
@@ -105,9 +155,9 @@ public class ShiftVar : FsmStateAction
 
         GameObject thing = base.Fsm.GetOwnerDefaultTarget(gameObject);
 
-        if (variableName == null || thing == null)
+        if ((variableName is null && targetVar is null) || thing is null)
         {
-            CuteRandoCore.DebugLog($"Variable {variableName} and/or thing {thing} are null. Unable to run ShiftVar Action.",
+            CuteRandoCore.DebugLog($"Variable {(variableName is null ? "!!NULL!!" : variableName.Value)} and/or thing {(thing is null ? "!!NULL!!" : thing.name)} are null. Unable to run ShiftVar Action.",
                 DebugLogOptions.Error,
                 true);
             return;
@@ -142,7 +192,7 @@ public class ShiftVar : FsmStateAction
         Vector2 offset = col?.offset ?? backupOffset;
 
         if (targetVar == null)
-            targetVar = ActionHelpers.GetGameObjectFsm(thing, this.Fsm.Name).FsmVariables.FindVariable(variableName.Value);
+            targetVar = ActionHelpers.GetGameObjectFsm(thing, this.Fsm.Name).FsmVariables.FindVariable(variableName!.Value);
 
         if (angleName != null && targetAngle == null)
         {

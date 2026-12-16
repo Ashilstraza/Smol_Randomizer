@@ -84,16 +84,6 @@ namespace Smol_Randomizer.Patchers
 
                 addVariableLookup.Invoke(fsmVariables, [v]);
             }
-
-            /// <summary>Adds an array of <see cref="NamedVariable" /> s to the fsm's internal lookup array</summary>
-            /// <param name="v">The variable to add</param>
-            public void AddVariableLookup(NamedVariable[] vArray)
-            {
-                MethodInfo addVariableLookup = AccessTools.Method(typeof(FsmVariables), "AddVariableLookup");
-
-                foreach (NamedVariable v in vArray)
-                    addVariableLookup.Invoke(fsmVariables, [v]);
-            }
         }
     }
 }

@@ -29,7 +29,7 @@ public class ShiftPosToBase : FsmStateAction
     /// <summary>Alternate size to use if there is no <see cref="Collider" /></summary>
     public Vector2 backupSize = Vector2.zero;
 
-    /// <summary>Original size of the object</summary>
+    /// <summary>Original size of the <see cref="GameObject" /></summary>
     public Vector2 originalScale = Vector2.zero;
 
     /// <summary>Forces the shift to start from a specific coordinate</summary>
@@ -69,6 +69,51 @@ public class ShiftPosToBase : FsmStateAction
 
     /// <summary>If the enemy was already adjusted</summary>
     private bool adjusted = false;
+
+    /// <summary>Creates a new <see cref="ShiftPosToBase" /> action with default values</summary>
+    public ShiftPosToBase() { }
+
+    /// <summary>Creates a new <see cref="ShiftPosToBase" /> action with the given values</summary>
+    /// <param name="gameObject">      <see cref="GameObject" /> we are adjusting</param>
+    /// <param name="rotateAdjust">    Changes the direction the adjustment will take place</param>
+    /// <param name="backupSize">      Alternate size to use if there is no <see cref="Collider" /></param>
+    /// <param name="originalScale">   Original size of the <see cref="GameObject" /></param>
+    /// <param name="forceStartPos">   Forces the shift to start from a specific coordinate</param>
+    /// <param name="reverseX">        If the X value should be reversed</param>
+    /// <param name="reverseY">        If the Y value should be reversed</param>
+    /// <param name="skipRaycast">     
+    /// If we should skip trying to shift using <see cref="RaycastHit2D" /> and just calculate
+    /// </param>
+    /// <param name="cancelYVelocity"> Cancels the Y velocity</param>
+    /// <param name="magicNumber">     
+    /// If the <see cref="GameObject" /> should be shifted by a specific number instead of being calculated from the
+    /// size and offset, ignored unless <see cref="skipRaycast" /> is used or if no surface found
+    /// </param>
+    /// <param name="overrideAdjusted">Overrides <see cref="adjusted" /> to allow for being called multiple times</param>
+    public ShiftPosToBase(FsmOwnerDefault gameObject,
+                            float rotateAdjust = 0f,
+                            Vector2? backupSize = null,
+                            Vector2? originalScale = null,
+                            Vector3? forceStartPos = null,
+                            bool reverseX = false,
+                            bool reverseY = false,
+                            bool skipRaycast = false,
+                            bool cancelYVelocity = false,
+                            float magicNumber = 0f,
+                            bool overrideAdjusted = false)
+    {
+        this.gameObject = gameObject;
+        this.rotateAdjust = rotateAdjust;
+        this.backupSize = backupSize ?? Vector2.zero;
+        this.originalScale = originalScale ?? Vector2.zero;
+        this.forceStartPos = forceStartPos ?? Vector3.zero;
+        this.reverseX = reverseX;
+        this.reverseY = reverseY;
+        this.skipRaycast = skipRaycast;
+        this.cancelYVelocity = cancelYVelocity;
+        this.magicNumber = magicNumber;
+        this.overrideAdjusted = overrideAdjusted;
+    }
 
     /// <summary>Reset this to the default values</summary>
     public override void Reset()
