@@ -525,7 +525,7 @@ internal class Hero_Size_Rando : Rando_Base
     /// <param name="clamberedCollider">What Hornet is clambering onto</param>
     private static void HeroController_CheckClamberLedge_Postfix(HeroController __instance, ref bool __result, Collider2D ___col2d, ref float y, ref Collider2D clamberedCollider)
     {
-        if (__result || !Instance.HeroSizeRando || !Instance.PatchHeroFSMs)
+        if (__result || !Instance.HeroSizeRando)
             return; // We are already going to clamber, or we aren't randomizing
         // Don't check for roof, other checks cover that later in method
         if (Instance.heroTransform == null || NoClamberRegion.IsClamberBlocked/* || __instance.CheckNearRoof()*/)
@@ -1035,7 +1035,6 @@ internal class Hero_Size_Rando : Rando_Base
 
     #region Scene and Object Patches
 
-    // TODO: Hornet Tied Up cutscene scaling
     /// <summary>
     /// List of various scene object patches that needs to be fixed in order to work properly with non-standard Hornets
     /// </summary>
@@ -1049,13 +1048,21 @@ internal class Hero_Size_Rando : Rando_Base
                 CuteRandoCore.DebugLog("Bone East 15 bot1 changed, please check!", DebugLogOptions.Error);
         }),
         new SceneObjectPatch("Song_27", "Pipe_Vent_Hatch", delegate(GameObject gameObject, PatchParam param)
-            {
-                Transform detector = gameObject.transform.Find("Hero Detector Scene Enter");
+        {
+            Transform detector = gameObject.transform.Find("Hero Detector Scene Enter");
 
-                if (detector == null) return;
+            if (detector == null) return;
 
-                detector.position = new Vector3(56.7085f, 18.4582f, 0f);
-            })
+            detector.position = new Vector3(56.7085f, 18.4582f, 0f);
+        }),
+        new SceneObjectPatch("Bay_Pirate_Intro", "Cutscene Group", delegate(GameObject gameObject, PatchParam param)
+        {
+            Transform tiedHornet = gameObject.transform.Find("Hornet Tied Up");
+
+            if(tiedHornet == null) return;
+
+            tiedHornet.SetScale2D(Instance.heroScale);
+        })
     };
 
     /// <summary>
@@ -1165,24 +1172,10 @@ internal class Hero_Size_Rando : Rando_Base
             "Init",
             delegate(FsmState state, PatchParam param)
             {
-                GameObject obj = param.Obj;
-                SetScale scale = new SetScale
-                {
-                    gameObject = new FsmOwnerDefault
-                    {
-                        GameObject = obj,
-                        OwnerOption = OwnerDefaultOption.SpecifyGameObject
-                    },
-                    vector = Instance.heroScale,
-                    x = new(){ UseVariable = true },
-                    y = new(){ UseVariable = true },
-                    z = new(){ UseVariable = true },
-                };
-
-                FsmStateAction[] bassAckwards = [scale];
+                FsmStateAction[] bassAckwards = [FsmThingCreator.SetScale(FsmThingCreator.OwnerDefaultSpecifed(param.Obj), Instance.heroScale)];
                 state.Actions = bassAckwards.AddRangeToArray(state.Actions);
             },
-            fsmName:"Web Control")
+            fsmName:"Web Control"),
     };
 
     /// <summary>Updates the values within the patched scenes when Hornet's scale changes</summary>
@@ -1233,18 +1226,7 @@ internal class Hero_Size_Rando : Rando_Base
             delegate(FsmState state, PatchParam param)
             {
                 var spawnedEffect = state.Fsm.Variables.FindFsmGameObject("Spawned Effect");
-                SetScale scale = new()
-                {
-                    gameObject = new()
-                        {
-                            GameObject = spawnedEffect,
-                            OwnerOption = OwnerDefaultOption.SpecifyGameObject
-                        },
-                    vector = Instance.heroScale,
-                    x = new(){UseVariable = true},
-                    y = new(){UseVariable = true},
-                    z = new(){UseVariable = true}
-                };
+                SetScale scale = FsmThingCreator.SetScale(FsmThingCreator.OwnerDefaultSpecifed(spawnedEffect),Instance.heroScale);
 
                 Instance.patchedObjectActions.Add(scale);
 
@@ -1335,7 +1317,45 @@ internal class Hero_Size_Rando : Rando_Base
 
                 adjustVector.Value = adjustVector.Value with { y = oldValue.Value };
             },
-            fsmName: "Bench Control")
+            fsmName: "Bench Control"),
+        new StatePatchSet("Crest Get Shrine",
+            [new("",
+                "Jump Up",
+                delegate(FsmState state, PatchParam param)
+                {
+                    Transform hornetBinding = param.Obj.transform.Find("Crest Get Hornet");
+
+                    FsmVector3 hornetScale = new("Cute_Hornet_Scale");
+                    FsmFloat stabX = new("Cute_StabX");
+                    FsmFloat stabY = state.Fsm.Variables.FindFsmFloat("Stab Y");
+                    FsmFloat stabZ = state.Fsm.Variables.FindFsmFloat("Stab Z");
+                    FsmOwnerDefault hornetObj = FsmThingCreator.OwnerDefaultSpecifed(Instance.heroTransform.gameObject);
+                    FsmOwnerDefault bindingObj = FsmThingCreator.OwnerDefaultSpecifed(hornetBinding.gameObject);
+
+                    FsmStateAction[] bassAckwards = [
+                        FsmThingCreator.FaceDirectionV2(hornetObj, 1), // Ensure Hornet is facing right
+                        FsmThingCreator.GetScale(hornetObj, hornetScale, space: Space.Self),
+                        FsmThingCreator.GetPosition2D(bindingObj, x: stabX),
+                        new ShiftVar(hornetObj, magicNumber: 0.0029f, targetVar: stabX),
+                        new ShiftVar(hornetObj, magicNumber: -0.0104f, targetVar: stabY),
+                        FsmThingCreator.SetScale(bindingObj, hornetScale),
+                        FsmThingCreator.AnimateXPositionTo(bindingObj, stabX, time: 0.5f, easeType: EaseFsmAction.EaseType.easeOutCirc)
+                    ];
+
+                    Transform hornetInterrupted = param.Obj.transform.Find("Hornet Interrupted");
+                    if(hornetInterrupted != null)
+                    {
+                        FsmOwnerDefault interruptObj = FsmThingCreator.OwnerDefaultSpecifed(hornetInterrupted.gameObject);
+                        bassAckwards = bassAckwards.AddRangeToArray([
+                            FsmThingCreator.SetScale(interruptObj, hornetScale),
+                            FsmThingCreator.SetPosition(interruptObj, x: stabX, y: stabY, z: stabZ),
+                        ]);
+                    }
+
+                    state.Actions = bassAckwards.AddRangeToArray(state.Actions);
+                }),
+            ],
+            fsmName: "Control"),
     };
 
     /// <summary>Updates the various patched things to Hornet's new size</summary>
