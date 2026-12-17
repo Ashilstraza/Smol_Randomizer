@@ -405,6 +405,20 @@ public static class FsmThingCreator
             everyFrame = everyFrame
         };
 
+    /// <summary>Creates a new <see cref="HutongGames.PlayMaker.Actions.SetFloatValue" /> with the given values</summary>
+    /// <remarks>Sets the value of one <see cref="FsmFloat" /> to the value of another</remarks>
+    /// <param name="floatVariable">The <see cref="FsmFloat" /> to set</param>
+    /// <param name="floatValue">   The <see cref="FsmFloat" /> to set to</param>
+    /// <param name="everyFrame">   Optional: If the action should run every frame, defaults to <see langword="false" /></param>
+    /// <returns>The new <see cref="HutongGames.PlayMaker.Actions.SetFloatValue" /></returns>
+    public static SetFloatValue SetFloatValue(FsmFloat floatVariable, FsmFloat floatValue, bool everyFrame = false)
+        => new()
+        {
+            floatVariable = floatVariable,
+            floatValue = floatValue,
+            everyFrame = everyFrame
+        };
+
     /// <summary>Creates a new <see cref="HutongGames.PlayMaker.Actions.FloatOperator" /> with the given values</summary>
     /// <remarks>Takes two <see cref="FsmFloat" /> s and performs an operation on them</remarks>
     /// <param name="float1">     The first <see cref="FsmFloat" /> value</param>

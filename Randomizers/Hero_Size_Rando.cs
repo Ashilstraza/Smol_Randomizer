@@ -33,6 +33,8 @@ using Translate = HutongGames.PlayMaker.Actions.Translate;
 using Smol_Randomizer.Patchers.Object;
 using Smol_Randomizer.Patchers.Fsm_Actions;
 
+using UnityEngine.TextCore.Text;
+
 namespace Smol_Randomizer.Randomizers;
 
 internal class Hero_Size_Rando : Rando_Base
@@ -1221,7 +1223,7 @@ internal class Hero_Size_Rando : Rando_Base
     /// </summary>
     private static readonly List<IFsmPatch> objectFSMPatches = new()
     {
-        new StatePatch("RestBench", // Groal bench has a platform that is on default layer but collider is at ok position
+        new StatePatch(["RestBench", "RestBench_Boat"], // Groal bench has a platform that is on default layer but collider is at ok position
             "Start",
             delegate(FsmState state, PatchParam param)
             {
@@ -1287,7 +1289,7 @@ internal class Hero_Size_Rando : Rando_Base
                 benchCol.offset = benchCol.offset with { y = oldValue.Value };
             },
             fsmName: "Eva Heal"),
-        new FsmPatch("RestBench",
+        new FsmPatch(["RestBench", "RestBench_Boat"],
             delegate(PlayMakerFSM fsm, PatchParam param)
             {
                 var adjustVector = fsm.FsmVariables.FindFsmVector3("Adjust Vector");
@@ -1318,6 +1320,64 @@ internal class Hero_Size_Rando : Rando_Base
                 adjustVector.Value = adjustVector.Value with { y = oldValue.Value };
             },
             fsmName: "Bench Control"),
+        new StatePatch("RestBench_Boat",
+            "Do Position",
+            delegate(FsmState state, PatchParam param)
+            {
+                FsmFloat yOffset = state.Fsm.Variables.FloatVariables.FirstOrDefault(var => var.Name is "Cute_YOffset");
+                GameObject bench = param.Obj;
+
+                if(yOffset == null)
+                    yOffset = FsmThingCreator.NewFloat("Cute_YOffset", fsm: state.Fsm);
+
+                var savedObjects = param.SavedObjects;
+                int j = 0;
+                FsmStateAction[] newArray = new FsmStateAction[state.Actions.Length + 2];
+
+                for(int i = 0; i < state.Actions.Length; i++)
+                {
+                    if(state.Actions[i] is EaseFloat ease)
+                    {
+                        if(savedObjects.Count == 0)
+                            savedObjects.Add(ease.toValue.Value);
+
+                        newArray[j++] = FsmThingCreator.SetFloatValue(yOffset, ease.toValue.Value);
+                        newArray[j++] = new ShiftVar(FsmThingCreator.OwnerDefaultSpecifed(Instance.heroTransform.gameObject), magicNumber: -0.01f, targetVar: yOffset);
+                        ease.toValue = yOffset;
+                    }
+
+                    newArray[j++] = state.Actions[i];
+                }
+
+                state.Actions = newArray;
+            },
+            delegate(FsmState state, PatchParam param)
+            {
+                var savedObjects = param.SavedObjects;
+                int j = 0;
+                FsmStateAction[] newArray = new FsmStateAction[state.Actions.Length - 2];
+                float? oldValue = (param.SavedObjects).ElementAtOrDefault(0) as float?;
+
+                for(int i = 0; i < state.Actions.Length; i++)
+                {
+                    if(state.Actions[i] is ShiftVar)
+                        continue;
+                    else if(state.Actions[i] is SetFloatValue setFloat && setFloat.floatValue.Value == (oldValue == null ? 0.95f : oldValue.Value))
+                        continue;
+                    else if(state.Actions[i] is EaseFloat ease)
+                    {
+                        if(oldValue != null)
+                            ease.toValue = oldValue.Value;
+                        else
+                            ease.toValue = 0.95f;
+                    }
+
+                    newArray[j++] = state.Actions[i];
+                }
+
+                state.Actions = newArray;
+            },
+            fsmName: "Custom Hero Positioning"),
         new StatePatchSet("Crest Get Shrine",
             [new("",
                 "Jump Up",
@@ -1387,6 +1447,11 @@ internal class Hero_Size_Rando : Rando_Base
             {
                 var orignalValue = (Vector3)Instance.patchedObjectFsmVariables.Values.ElementAt(i);
                 v3.Value = orignalValue with { y = ShiftPosToBase.ShiftN(orignalValue.y, Instance.heroScale.y.Abs(), 0.005f) };
+            }
+            else if (Instance.patchedObjectFsmVariables.Keys.ElementAt(i) is FsmFloat f)
+            {
+                var originalValue = (float)Instance.patchedObjectFsmVariables.Values.ElementAt(i);
+                f.Value = ShiftPosToBase.ShiftN(originalValue, Instance.heroScale.y.Abs(), 0.005f);
             }
         }
 
