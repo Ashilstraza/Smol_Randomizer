@@ -4,7 +4,7 @@
     "Name": "EnemyName",
     "NameArray": [],
     "State": "Init",
-    "States": [],
+    "StateArray": [],
     "FSMName": "Control",
     "Patch": {
       "PatchType": "State",

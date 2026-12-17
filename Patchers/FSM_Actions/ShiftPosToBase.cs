@@ -61,6 +61,11 @@ public class ShiftPosToBase : FsmStateAction
     /// <summary>Overrides <see cref="adjusted" /> to allow for being called multiple times</summary>
     public bool overrideAdjusted = false;
 
+    /// <summary>
+    /// Adjusts the constrains if the min and max are the same value, indicating that it probably is locking an axis
+    /// </summary>
+    public bool adjustConstrains = true;
+
     /// <summary><see cref="BoxCollider2D" /> of referenced <see cref="GameObject" /></summary>
     private BoxCollider2D? col;
 
@@ -90,6 +95,9 @@ public class ShiftPosToBase : FsmStateAction
     /// size and offset, ignored unless <see cref="skipRaycast" /> is used or if no surface found
     /// </param>
     /// <param name="overrideAdjusted">Overrides <see cref="adjusted" /> to allow for being called multiple times</param>
+    /// <param name="adjustConstrains">
+    /// Adjusts the constrains if the min and max are the same value, indicating that it probably is locking an axis
+    /// </param>
     public ShiftPosToBase(FsmOwnerDefault gameObject,
                             float rotateAdjust = 0f,
                             Vector2? backupSize = null,
@@ -100,7 +108,8 @@ public class ShiftPosToBase : FsmStateAction
                             bool skipRaycast = false,
                             bool cancelYVelocity = false,
                             float magicNumber = 0f,
-                            bool overrideAdjusted = false)
+                            bool overrideAdjusted = false,
+                            bool adjustConstrains = true)
     {
         this.gameObject = gameObject;
         this.rotateAdjust = rotateAdjust;
@@ -130,6 +139,7 @@ public class ShiftPosToBase : FsmStateAction
         cancelYVelocity = true;
         magicNumber = 0f;
         overrideAdjusted = false;
+        adjustConstrains = false;
 
         col = null;
         transform = null;
@@ -206,7 +216,8 @@ public class ShiftPosToBase : FsmStateAction
             cancelYVelocity,
             col,
             transform,
-            forceStartPos);
+            forceStartPos,
+            adjustConstrains);
 
         adjusted = true;
     }
@@ -214,21 +225,27 @@ public class ShiftPosToBase : FsmStateAction
     /// <summary>
     /// Shifts a <see cref="GameObject" /> toward its base, will first try to use raycasting to find the surface
     /// </summary>
-    /// <param name="obj">            The <see cref="GameObject" /> to shift</param>
-    /// <param name="originalScale">  The original scale of the <see cref="GameObject" /> before it was scaled</param>
-    /// <param name="rotateAdjust">   Optional: Changes the direction the adjustment will take place</param>
-    /// <param name="backupSize">     Optional: Alternate size to use if there is no <see cref="Collider" /></param>
-    /// <param name="magicNumber">    Optional: Alternate value used to shift the object</param>
-    /// <param name="reverseX">       Optional: Reverses the direction to shift the X value</param>
-    /// <param name="reverseY">       Optional: Reverses the direction to shift the Y value</param>
-    /// <param name="skipRaycast">    
+    /// <param name="obj">             The <see cref="GameObject" /> to shift</param>
+    /// <param name="originalScale">   The original scale of the <see cref="GameObject" /> before it was scaled</param>
+    /// <param name="rotateAdjust">    Optional: Changes the direction the adjustment will take place</param>
+    /// <param name="backupSize">      Optional: Alternate size to use if there is no <see cref="Collider" /></param>
+    /// <param name="magicNumber">     Optional: Alternate value used to shift the object</param>
+    /// <param name="reverseX">        Optional: Reverses the direction to shift the X value</param>
+    /// <param name="reverseY">        Optional: Reverses the direction to shift the Y value</param>
+    /// <param name="skipRaycast">     
     /// Optional: Skips using a <see cref="RaycastHit2D" /> to find the ground and instead just calculate
     /// </param>
-    /// <param name="cancelYVelocity">Optional: Cancel the Y Velocity of the object</param>
-    /// <param name="collider">       Optional: The <see cref="Collider" /> of the <see cref="GameObject" /> to shift</param>
-    /// <param name="transform">      Optional: The <see cref="Transform" /> of the <see cref="GameObject" /> to shift</param>
-    /// <param name="forceStartPos">  
+    /// <param name="cancelYVelocity"> Optional: Cancel the Y Velocity of the object</param>
+    /// <param name="collider">        Optional: The <see cref="Collider" /> of the <see cref="GameObject" /> to shift</param>
+    /// <param name="transform">       
+    /// Optional: The <see cref="Transform" /> of the <see cref="GameObject" /> to shift
+    /// </param>
+    /// <param name="forceStartPos">   
     /// Optional: A <see cref="Vector3" /> position use instead of the <see cref="GameObject" />'s current position
+    /// </param>
+    /// <param name="adjustConstrains">
+    /// Optional: Adjusts the constrains if the min and max are the same value, indicating that it probably is locking
+    /// an axis
     /// </param>
     public static void Shift(
         GameObject obj,
@@ -242,7 +259,8 @@ public class ShiftPosToBase : FsmStateAction
         bool cancelYVelocity = true,
         Collider2D? collider = null,
         Transform? transform = null,
-        Vector3? forceStartPos = null)
+        Vector3? forceStartPos = null,
+        bool adjustConstrains = true)
     {
         forceStartPos ??= Vector3.zero;
         collider ??= obj.GetComponent<Collider2D>();
@@ -340,13 +358,10 @@ public class ShiftPosToBase : FsmStateAction
             if (hitTerrain)
             {
                 pos = closestHit.centroid + rayMove - calculatedOriginalOffset * scale.Abs();
-                if (pos.z != transform.position.z)
-                {
-                    CuteRandoCore.DebugLog($"Z does not match for {obj.name} (hitTerrain) Difference:{pos.z - transform.position.z}", DebugLogOptions.Warning);
-                    pos.z = transform.position.z;
-                }
+                pos.z = transform.position.z;
+
                 transform.position = pos;
-                return;
+                goto adjustConstrains;
             }
         }
 #if TESTING
@@ -364,12 +379,25 @@ public class ShiftPosToBase : FsmStateAction
             xReverse = !xReverse;
         Primitives.Square(pos + (Vector3)(rotatedOffset * new Vector2(xReverse ? -1 : 1, yReverse ? -1 : 1)), rotatedSize, SmolRandomizerMenuBuilder.EPurple, duration: debugDuration);
 #endif
-        if (pos.z != transform.position.z)
-        {
-            CuteRandoCore.DebugLog($"Z does not match for {obj.name} (ShiftN) Difference:{pos.z - transform.position.z}", DebugLogOptions.Warning);
-            pos.z = transform.position.z;
-        }
+
+        pos.z = transform.position.z;
         transform.position = pos;
+
+    adjustConstrains:
+
+        if (!adjustConstrains)
+            return;
+
+        ConstrainPosition constrain = obj.GetComponent<ConstrainPosition>();
+
+        if (constrain == null)
+            return;
+
+        if (constrain.constrainX && constrain.xMin == constrain.xMax)
+            constrain.xMin = constrain.xMax = pos.x;
+
+        if (constrain.constrainY && constrain.yMin == constrain.yMax)
+            constrain.yMin = constrain.yMax = pos.y;
 
         Vector2 ScaleAndRotate(Vector2 original, Vector2 scale, float cos, float sin)
         {

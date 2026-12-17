@@ -287,18 +287,18 @@ internal partial class Enemy_Size_Rando
         new StateActionPatch("Rhino",
             ["Charge Down", "Charge Up"],
             typeof(RayCast2dV2),
-             ScaleValueDelegate.CreateDelegate(new(ScaleValueSetting.TargetType.RayCast2dV2, new(DelegateValueTarget.AxisDirections.y)){
+            ScaleValueDelegate.CreateDelegate(new(ScaleValueSetting.TargetType.RayCast2dV2, new(DelegateValueTarget.AxisDirections.y)){
                         ScaleWithObject = false}),
             fsmName: "Control"),
 
         new StatePatch("Blade Spider",
             "Init",
-            ShiftToBaseDelegate.CreateDelegate(magicNumber: -0.014f, skipRaycast: true),
+            ShiftToBaseDelegate.CreateDelegate(magicNumber: -0.0145f, skipRaycast: true),
             fsmName: "Behaviour"),
 
         new StatePatch("Blade Spider Hang",
             "Init",
-            ShiftToBaseDelegate.CreateDelegate(reverseY: true),
+            ShiftToBaseDelegate.CreateDelegate(reverseY: true, skipRaycast: true),
             fsmName: "Behaviour"),
 
         new StateActionPatch("Mite Heavy",
@@ -325,7 +325,7 @@ internal partial class Enemy_Size_Rando
 
         new StatePatch("MossBone Crawler",
             "Init",
-             ShiftToBaseDelegate.CreateDelegate(skipRaycast: true),
+            ShiftToBaseDelegate.CreateDelegate(skipRaycast: true),
             fsmName: "Noise Reaction"),
 
         new StatePatch("Aspid Collector",
@@ -360,7 +360,7 @@ internal partial class Enemy_Size_Rando
         new FsmPatch("Bone Beast Corpse", // Does not have a HealthManager, patch it via fsm patcher
             delegate(PlayMakerFSM fsm, PatchParam param)
             {
-                ConstrainPatchDelegate.CreateDelegate(new(){yMin = -0.03f, yMinShiftToBase = true }, ["Bone_05_boss"])(param.Obj, param);
+                ConstrainPatchDelegate.CreateDelegate(new(){yMin = -0.03f, yMinShift = true }, ["Bone_05_boss"])(param.Obj, param);
             },
             fsmName: "Death"),
 
@@ -1553,7 +1553,7 @@ internal partial class Enemy_Size_Rando
         new FsmPatch("Corpse Slab Fly Broodmaster",
             delegate(PlayMakerFSM fsm, PatchParam param)
             {
-                ConstrainPatchDelegate.CreateDelegate(new(){yMin = -0.0206f, yMinShiftToBase = true}, ["Slab_16b"])(param.Obj, param);
+                ConstrainPatchDelegate.CreateDelegate(new(){yMin = -0.0206f, yMinShift = true}, ["Slab_16b"])(param.Obj, param);
             },
             fsmName: "Death"),
 
@@ -2495,6 +2495,55 @@ internal partial class Enemy_Size_Rando
 #region Sea of Sorrow
 
     #region Wildlife
+        new StatePatch("Bay Squid",
+            "Init",
+            ShiftToBaseDelegate.CreateDelegate(),
+            fsmName: "Control"),
+
+        new StatePatchSet("Bay Prawn",
+            [new("", "Feed Wall",
+                ShiftToBaseDelegate.CreateDelegate(rotateAdjust: 270f, magicNumber: -0.01223f)),
+            new("", "Init Feed Ground",
+                ShiftToBaseDelegate.CreateDelegate())
+            ],
+            fsmName: "Control"),
+
+        new StatePatchSet(["Bay Gull Small", "Bay Gull Small Call Variant"],
+            [new("",
+                ["Rest A Type", "Rest B", "Ground Start"],
+                ShiftToBaseDelegate.CreateDelegate())
+            ],
+            fsmName: "Control"),
+
+        new StatePatchSet("Bay Gull Large",
+            [new("",
+                ["Rest A Type", "Rest Ground"],
+                ShiftToBaseDelegate.CreateDelegate())
+            ],
+            fsmName: "Control"),
+
+        new StatePatch("Clam Ground",
+            "Init",
+            ShiftToBaseDelegate.CreateDelegate(),
+            fsmName: "Behaviour"),
+
+        new StatePatch("Clam Goomba",
+            "Init",
+            delegate(FsmState state, PatchParam param)
+            {
+                if(param.SceneName is not "Bay_Island_Clam") return;
+
+                if(param.ObjName is "Clam Goomba") return;
+                else
+                    ShiftToBaseDelegate.CreateDelegate()(state, param);
+            },
+            fsmName: "Control"),
+
+        new StateActionPatch("Clam Goomba",
+            ["Idle", "Walk"],
+            typeof(RayCast2dV2),
+            ScaleValueDelegate.CreateDelegate(new(ScaleValueSetting.TargetType.RayCast2dV2, new(DelegateValueTarget.AxisDirections.y))),
+            fsmName: "Control")
 
     #endregion Wildlife
 
@@ -2512,6 +2561,8 @@ internal partial class Enemy_Size_Rando
     [
 
 #region Many Places
+        new ObjectPatch("Blade Spider",
+            ConstrainPatchDelegate.CreateDelegate(new(){xMax = 54.25f}, ["Bay_05"])),
 #endregion Many Places
 
 #region Weavenests
@@ -2551,9 +2602,9 @@ internal partial class Enemy_Size_Rando
         new ObjectPatch("Hunter Queen Boss",
             ConstrainPatchDelegate.CreateDelegate(new()
                 {
-                    xMin = -0.002864f, xMinShiftToBase = true,
-                    xMax = 0.005148f, xMaxShiftToBase = true,
-                    yMin = -0.02987f, yMinShiftToBase = true
+                    xMin = -0.002864f, xMinShift = true,
+                    xMax = 0.005148f, xMaxShift = true,
+                    yMin = -0.02987f, yMinShift = true
                 }, ["Memory_Ant_Queen"])),
 
          new ObjectPatch("Fields Flock Flyer", // Drop Flock Flyers to ground
@@ -2568,7 +2619,7 @@ internal partial class Enemy_Size_Rando
         new ObjectPatch("Mapper Spar NPC",
             ConstrainPatchDelegate.CreateDelegate(new(){yMin = 3f},["Greymoor_08_mapper"])),
 
-        new ObjectPatchSet("Farmer Centipede", // Fix emerge point TODO: Still has issues
+        new ObjectPatchSet("Farmer Centipede", // Fix emerge point TODO: Still has issues?
             [new("",ConstrainPatchDelegate.CreateDelegate(new(){yMin = 10.5f}, ["Greymoor_04"])),
             new("",
                 delegate(GameObject patchTarget, PatchParam param)
@@ -2622,7 +2673,7 @@ internal partial class Enemy_Size_Rando
 
 #region Shellwood
         new ObjectPatchSet("Seth",
-            [new("",ConstrainPatchDelegate.CreateDelegate(new(){yMin = -0.0115f, yMinShiftToBase = true}, ["Shellwood_22"])),
+            [new("",ConstrainPatchDelegate.CreateDelegate(new(){yMin = -0.0115f, yMinShift = true}, ["Shellwood_22"])),
             new("",
                 delegate(GameObject seth, PatchParam param)
                 {
@@ -2659,7 +2710,7 @@ internal partial class Enemy_Size_Rando
 
 #region Blasted Steps
         new ObjectPatch("Last Judge",
-            ConstrainPatchDelegate.CreateDelegate(new(){yMin = -0.042f, yMinShiftToBase = true}, ["Coral_Judge_Arena"])),
+            ConstrainPatchDelegate.CreateDelegate(new(){yMin = -0.042f, yMinShift = true}, ["Coral_Judge_Arena"])),
 
 #endregion Blasted Steps
 
@@ -2697,9 +2748,9 @@ internal partial class Enemy_Size_Rando
 
 #region Bilewater & Putrified Ducts
         new ObjectPatch("Swamp Shaman",
-            ConstrainPatchDelegate.CreateDelegate(new(){yMin = -0.0195f, yMinShiftToBase = true}, ["Shadow_18"])),
+            ConstrainPatchDelegate.CreateDelegate(new(){yMin = -0.0195f, yMinShift = true}, ["Shadow_18"])),
 
-        new ObjectPatch("Swamp Goomba", // TC plz...
+        /*new ObjectPatch("Swamp Goomba", // TC plz...
             delegate (GameObject patchTarget, PatchParam param)
             {
                 if(param.SceneName is "Shadow_04")
@@ -2714,7 +2765,7 @@ internal partial class Enemy_Size_Rando
                         kwp.keepX = false;
                     }
                 }
-            }),
+            }),*/
 
         new ObjectPatch("Swamp Drifter", // Drifter to Dragonfly: Same lmao
             delegate(GameObject patchTarget, PatchParam param)
@@ -2790,9 +2841,9 @@ internal partial class Enemy_Size_Rando
 #region Abyss
         new ObjectPatch("Lost Lace Boss", ConstrainPatchDelegate.CreateDelegate(new ConstrainDirections
                 {
-                    yMin = -0.0139f, yMinShiftToBase = true,
-                    xMax = 0.004f, xMaxShiftToBase = true,
-                    xMin = -0.004f, xMinShiftToBase = true
+                    yMin = -0.0139f, yMinShift = true,
+                    xMax = 0.004f, xMaxShift = true,
+                    xMin = -0.004f, xMinShift = true
                 }, ["Abyss_Cocoon"])),
 
 #endregion Abyss

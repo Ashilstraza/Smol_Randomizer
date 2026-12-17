@@ -51,6 +51,10 @@ public class ShiftToBaseDelegate
     /// <param name="forceStartPos">   
     /// Optional: A <see cref="Vector3" /> to force the shift to start from a specific coordinate
     /// </param>
+    /// <param name="adjustConstrains">
+    /// Optional: Adjusts the constrains if the min and max are the same value, indicating that it probably is locking
+    ///           an axis
+    /// </param>
     /// <returns>The <see langword="delegate" /> for creating a new <see cref="ShiftPosToBase" /><see cref="FsmStateAction" /></returns>
     public static Action<FsmState, PatchParam> CreateDelegate(
         bool atStart = true,
@@ -62,7 +66,8 @@ public class ShiftToBaseDelegate
         bool skipRaycast = false,
         bool cancelYVelocity = true,
         bool overrideAdjusted = false,
-        Vector3? forceStartPos = null)
+        Vector3? forceStartPos = null,
+        bool adjustConstrains = true)
     {
         return delegate (FsmState state, PatchParam param)
         {
@@ -81,7 +86,8 @@ public class ShiftToBaseDelegate
                 skipRaycast,
                 cancelYVelocity,
                 magicNumber,
-                overrideAdjusted);
+                overrideAdjusted,
+                adjustConstrains);
 
             if (atStart)
             {

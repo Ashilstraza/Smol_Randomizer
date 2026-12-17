@@ -31,25 +31,25 @@ public class ConstrainPatchDelegate
             }
 
             if (directionValues.xMin != null)
-                constrain.xMin = directionValues.xMinShiftToBase ? ShiftPosToBase.ShiftN(constrain.xMin,
+                constrain.xMin = directionValues.xMinShift ? ShiftPosToBase.ShiftN(constrain.xMin,
                                                                                          patchTarget.transform.GetAbsLossyScaleX(),
                                                                                          directionValues.xMin.Value)
                                                                 : directionValues.xMin.Value;
 
             if (directionValues.xMax != null)
-                constrain.xMax = directionValues.xMaxShiftToBase ? ShiftPosToBase.ShiftN(constrain.xMax,
+                constrain.xMax = directionValues.xMaxShift ? ShiftPosToBase.ShiftN(constrain.xMax,
                                                                                          patchTarget.transform.GetAbsLossyScaleX(),
                                                                                          directionValues.xMax.Value)
                                                                 : directionValues.xMax.Value;
 
             if (directionValues.yMin != null)
-                constrain.yMin = directionValues.yMinShiftToBase ? ShiftPosToBase.ShiftN(constrain.yMin,
+                constrain.yMin = directionValues.yMinShift ? ShiftPosToBase.ShiftN(constrain.yMin,
                                                                                          patchTarget.transform.GetAbsLossyScaleY(),
                                                                                          directionValues.yMin.Value)
                                                                 : directionValues.yMin.Value;
 
             if (directionValues.yMax != null)
-                constrain.yMax = directionValues.xMinShiftToBase ? ShiftPosToBase.ShiftN(constrain.yMax,
+                constrain.yMax = directionValues.xMinShift ? ShiftPosToBase.ShiftN(constrain.yMax,
                                                                                          patchTarget.transform.GetAbsLossyScaleY(),
                                                                                          directionValues.yMax.Value)
                                                                 : directionValues.yMax.Value;
@@ -72,23 +72,23 @@ public record ConstrainDirections
     /// <see langword="false" /> if it is an explicit position
     /// </summary>
     /// <see langword="null" />
-    public bool xMinShiftToBase = false;
+    public bool xMinShift = false;
     /// <summary>
     /// <see langword="float" /> value of either an explicit xMax position, or a magic number for adjusting the original
     /// </summary>
     public float? xMax = null;
-    /// <inheritdoc cref="xMinShiftToBase" />
-    public bool xMaxShiftToBase = false;
+    /// <inheritdoc cref="xMinShift" />
+    public bool xMaxShift = false;
     /// <summary>
     /// <see langword="float" /> value of either an explicit yMin position, or a magic number for adjusting the original
     /// </summary>
     public float? yMin = null;
-    /// <inheritdoc cref="xMinShiftToBase" />
-    public bool yMinShiftToBase = false;
+    /// <inheritdoc cref="xMinShift" />
+    public bool yMinShift = false;
     /// <summary>
     /// <see langword="float" /> value of either an explicit yMax position, or a magic number for adjusting the original
     /// </summary>
     public float? yMax = null;
-    /// <inheritdoc cref="xMinShiftToBase" />
-    public bool yMaxShiftToBase = false;
+    /// <inheritdoc cref="xMinShift" />
+    public bool yMaxShift = false;
 }

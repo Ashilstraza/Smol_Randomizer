@@ -66,6 +66,7 @@ internal partial class Enemy_Size_Rando : Rando_Base
                                                         "Music Box Bell 6",
                                                         "Music Box Bell 7",
                                                         "Music Box Bell"];
+    // TODO: Persistant sizes for major reocuring enemies/NPCs (Shakra, Garmond, Cpt. Blueblood, Lace, GMS, others?)
 
     #region Randomizer_Info
 
@@ -507,7 +508,8 @@ internal partial class Enemy_Size_Rando : Rando_Base
         {"Slasher 2", ["Attack Range"] }, // 1 and 2 not in parentheses
         {"Bone Hunter Trapper", ["Evade Range"] },
         {"Pinstress Boss", ["Block Range", "Evade Range" ] },
-        {"Garmond Black Threaded Fighter", ["WildSlash Range", "Stomp Range", "Stab Range"] }
+        {"Garmond Black Threaded Fighter", ["WildSlash Range", "Stomp Range", "Stab Range"] },
+        {"Blade Spider", ["Attack Range"] }
     };
 
     /// <summary>Record to hold the various options for adjusting specific children</summary>
@@ -574,11 +576,16 @@ internal partial class Enemy_Size_Rando : Rando_Base
         new(){Name = "Attack Range", ParentName = "Stick Insect", OnlyScaleX = true, IgnoreY = true },
         new(){Name = "Follow Range", ParentName = "Stick Insect", OnlyScaleX = true, IgnoreY = true },
         new(){Name = "Ray Point", ParentName = "MossBone Crawler Fat", IgnoreY = false, IgnoreX = true },
+        new(){Name = "Stomp Range", OnlyScaleX = true},
+        new(){Name = "Stab Range", OnlyScaleX = true},
+        new(){Name = "Updraft Region", IgnoreY = true, OnlyScaleY = true},
+        new(){Name = "Charge Range", ParentName = "Clam Goomba", ShiftY = true },
+        new(){Name = "Wake Range", ParentName = "Clam Goomba", ShiftY = true },
     };
 
     /// <summary>
     /// <see cref="Array" /> of <see langword="string" /> names for additional child <see cref="GameObject" /> s besides
-    /// any that contain 'Range' that need to be adjusted
+    /// any that contain 'Range' or 'Ray' that need to be adjusted
     /// </summary>
     private static string[] extraChildAdjusts =
         ["Route", // Aspid wanderings
@@ -603,6 +610,8 @@ internal partial class Enemy_Size_Rando : Rando_Base
         "Suck Effect", // Groal
         "sand_burst_effect_out",
         "Cut Down Check",
+        "Leap In Point",
+        "Updraft Region",
         //"Tendril",
         ];
 
