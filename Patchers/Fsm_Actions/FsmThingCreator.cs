@@ -3,12 +3,7 @@
 using HutongGames.PlayMaker;
 using HutongGames.PlayMaker.Actions;
 
-using System;
-using System.Collections.Generic;
-using System.Text;
-
 using UnityEngine;
-using UnityEngine.Rendering;
 
 namespace Smol_Randomizer.Patchers.Fsm_Actions;
 

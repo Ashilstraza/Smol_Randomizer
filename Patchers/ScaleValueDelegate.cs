@@ -141,7 +141,34 @@ public class ScaleValueDelegate
                     if (!setting.IsWithinRange(f))
                         return;
 
-                    act.distance.Value *= f;
+                    float? x = null;
+                    float? y = null;
+
+                    if (setting.Target.Axis.HasFlag(DelegateValueTarget.AxisDirections.x))
+                        x = setting.GetAxisFloat(param, DelegateValueTarget.AxisDirections.x);
+
+                    if (setting.Target.Axis.HasFlag(DelegateValueTarget.AxisDirections.y))
+                        y = setting.GetAxisFloat(param, DelegateValueTarget.AxisDirections.y);
+
+                    switch (setting.Target.Target)
+                    {
+                        case "distance":
+                            act.distance.Value *= f;
+                            break;
+
+                        case "direction":
+                            act.direction.Value = new((x ?? 1f) * act.direction.Value.x,
+                                                        (y ?? 1f) * act.direction.Value.y);
+                            break;
+
+                        case "fromPosition":
+                            act.fromPosition.Value = new((x ?? 1f) * act.fromPosition.Value.x,
+                                                        (y ?? 1f) * act.fromPosition.Value.y);
+                            break;
+
+                        default:
+                            throw new ArgumentException($"Invalid Target for {setting.OperatorType.ToString()}: {setting.Target.Target}", nameof(setting.Target.Target));
+                    }
                 };
             case ScaleValueSetting.TargetType.DistanceWalk:
                 return delegate (FsmStateAction action, PatchParam param)
@@ -601,6 +628,35 @@ public class ScaleValueDelegate
                             throw new ArgumentException($"Invalid Target for {setting.OperatorType.ToString()}: {setting.Target.Target}", nameof(setting.Target.Target));
                     }
                 };
+            case ScaleValueSetting.TargetType.SetPositionToObject2D:
+                return delegate (FsmStateAction action, PatchParam param)
+                {
+                    if (!setting.MatchesScene(param))
+                        return;
+
+                    if (!setting.IsWithinRange(param.Obj.transform.GetAbsScale()))
+                        return;
+
+                    SetPositionToObject2D act = (SetPositionToObject2D)action;
+
+                    float f = 0;
+
+                    if (setting.Target.Axis.HasFlag(DelegateValueTarget.AxisDirections.x))
+                    {
+                        f = setting.GetAxisFloat(param, DelegateValueTarget.AxisDirections.x);
+
+                        if (setting.IsWithinRange(f))
+                            act.xOffset.Value *= f;
+                    }
+
+                    if (setting.Target.Axis.HasFlag(DelegateValueTarget.AxisDirections.y))
+                    {
+                        f = setting.GetAxisFloat(param, DelegateValueTarget.AxisDirections.y);
+
+                        if (setting.IsWithinRange(f))
+                            act.yOffset.Value *= f;
+                    }
+                };
             default:
                 throw new NotImplementedException();
         }
@@ -628,7 +684,7 @@ public record ScaleValueSetting(TargetType OperatorType, DelegateValueTarget? Ta
     public override float GetAxisFloat(PatchParam param, DelegateValueTarget.AxisDirections axis = 0)
     {
         float f = Target.GetAxisResult(UseParent ? param.Obj.transform.parent : param.Obj.transform, axis);
-        return ScaleWithObject ? f : 1 / f;
+        return ScaleWithObject ? f : (f != 0f ? 1f / f : 0f);
     }
 
     /// <summary>The various types of actions that can be adjusted</summary>
@@ -654,6 +710,7 @@ public record ScaleValueSetting(TargetType OperatorType, DelegateValueTarget? Ta
         ChaseObjectVertical,
         FlingObjectsFromGlobalPool,
         SpawnObjectFromGlobalPool,
+        SetPositionToObject2D,
     }
 }
 
@@ -683,14 +740,18 @@ public record DelegateValueTarget(AxisDirections Axis = 0, string Target = "")
 
         switch (axis)
         {
-            case AxisDirections.y:
-                return transform.GetAbsScaleY();
-
+            case AxisDirections.x | AxisDirections.z:
             case AxisDirections.x:
                 return transform.GetAbsScaleX();
 
             case AxisDirections.z:
                 return transform.GetAbsScaleZ();
+
+            case AxisDirections.y:
+            case AxisDirections.x | AxisDirections.y:
+            case AxisDirections.y | AxisDirections.z:
+            case AxisDirections.x | AxisDirections.y | AxisDirections.z:
+                return transform.GetAbsScaleY();
 
             default:
                 throw new ArgumentException("GetAxisResult failed. Axis was null or invalid?", nameof(AxisDirections));

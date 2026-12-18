@@ -33,8 +33,6 @@ using Translate = HutongGames.PlayMaker.Actions.Translate;
 using Smol_Randomizer.Patchers.Object;
 using Smol_Randomizer.Patchers.Fsm_Actions;
 
-using UnityEngine.TextCore.Text;
-
 namespace Smol_Randomizer.Randomizers;
 
 internal class Hero_Size_Rando : Rando_Base
@@ -1048,6 +1046,7 @@ internal class Hero_Size_Rando : Rando_Base
             else
                 CuteRandoCore.DebugLog("Bone East 15 bot1 changed, please check!", DebugLogOptions.Error);
         }),
+
         new SceneObjectPatch("Song_27", "Pipe_Vent_Hatch", delegate(GameObject gameObject, PatchParam param)
         {
             Transform detector = gameObject.transform.Find("Hero Detector Scene Enter");
@@ -1056,6 +1055,7 @@ internal class Hero_Size_Rando : Rando_Base
 
             detector.position = new Vector3(56.7085f, 18.4582f, 0f);
         }),
+
         new SceneObjectPatch("Bay_Pirate_Intro", "Cutscene Group", delegate(GameObject gameObject, PatchParam param)
         {
             Transform tiedHornet = gameObject.transform.Find("Hornet Tied Up");
@@ -1063,6 +1063,17 @@ internal class Hero_Size_Rando : Rando_Base
             if(tiedHornet == null) return;
 
             tiedHornet.SetScale2D(Instance.heroScale);
+        }),
+
+        // TODO: May need to extend to all pickups?
+        new SceneObjectPatch("Bay_Fort_11", "Collectable Item Pickup", delegate(GameObject gameObject, PatchParam param)
+        {
+            Transform detector = gameObject.transform.Find("Hero Detector");
+
+            if(detector == null) return;
+
+            var collider = detector.gameObject.GetComponent<BoxCollider2D>();
+            collider.size = collider.size with { y = 3f };
         })
     };
 

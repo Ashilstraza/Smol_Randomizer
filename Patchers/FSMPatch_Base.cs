@@ -94,7 +94,7 @@ public abstract class StatePatch_Base(string objectName, string stateName, Actio
     {
         if (state == null)
         {
-            CuteRandoCore.DebugLog($"Patch on {(Name is "" ? param.ObjName : Name)} for {State} was called with a null state, patch won't be applied.", DebugLogOptions.Error, true);
+            CuteRandoCore.DebugLog($"Patch on {(Name is "" ? param.ObjName : Name)} for {(State == null ? "Null" : State)} was called with a null state, patch won't be applied.", DebugLogOptions.Error, true);
             return;
         }
         if (param.SavedObjects == null)
@@ -110,7 +110,7 @@ public abstract class StatePatch_Base(string objectName, string stateName, Actio
 
         if (state == null)
         {
-            CuteRandoCore.DebugLog($"Unpatch on {(Name is "" ? param.ObjName : Name)} for {State} was called with a null state, patch won't be removed.", DebugLogOptions.Error, true);
+            CuteRandoCore.DebugLog($"Unpatch on {(Name is "" ? param.ObjName : Name)} for {(State == null ? "Null" : State)} was called with a null state, patch won't be removed.", DebugLogOptions.Error, true);
             return;
         }
         if (param.SavedObjects == null)
