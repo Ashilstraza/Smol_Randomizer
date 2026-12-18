@@ -76,6 +76,9 @@ internal partial class Enemy_Size_Rando : Rando_Base
     /// <summary>Used for registering this randomizer in the core for when a <see cref="Scene" /> loads</summary>
     private Randomizer_Info eventOnFirstSceneFrame;
 
+    /// <summary>Used for registering this randomizer in the core for when a <see cref="Scene" /> loads</summary>
+    private Randomizer_Info eventOnSceneLoad;
+
     /// <summary>Used for registering this randomizer in the core for when a <see cref="PlayMakerFSM" /> starts</summary>
     private Randomizer_Info eventOnFsmStart;
 
@@ -121,6 +124,13 @@ internal partial class Enemy_Size_Rando : Rando_Base
                 typeof(Enemy_Size_Rando),
                 nameof(OnFSMStart)),
             this);
+        eventOnSceneLoad = new(
+            RandomizerName,
+            RandomizerEventType.OnSceneLoad,
+            AccessTools.Method(
+                typeof(Enemy_Size_Rando),
+                nameof(OnSceneLoad)),
+                this);
 #endif
 
         base.InitRandomizer();
@@ -134,6 +144,7 @@ internal partial class Enemy_Size_Rando : Rando_Base
         CuteRandoCore.RegisterRandomizer(eventActiveEnemy);
         CuteRandoCore.RegisterRandomizer(eventOnFirstSceneFrame);
 #if TESTING
+        CuteRandoCore.RegisterRandomizer(eventOnSceneLoad);
         CuteRandoCore.RegisterRandomizer(eventOnFsmStart);
 #endif
 
@@ -151,6 +162,7 @@ internal partial class Enemy_Size_Rando : Rando_Base
         CuteRandoCore.UnregisterRandomizer(eventActiveEnemy);
         CuteRandoCore.UnregisterRandomizer(eventOnFirstSceneFrame);
 #if TESTING
+        CuteRandoCore.UnregisterRandomizer(eventOnSceneLoad);
         CuteRandoCore.UnregisterRandomizer(eventOnFsmStart);
 #endif
 
@@ -216,6 +228,28 @@ internal partial class Enemy_Size_Rando : Rando_Base
     /// <param name="scene">The <see cref="Scene" /> we are in</param>
     private void OnFirstSceneFrame(Scene scene)
         => CleanCurrentLists();
+
+    /// <summary>On <see cref="Scene" /> Load, save current loading <see cref="Scene" /></summary>
+    /// <param name="scene">  The new <see cref="Scene" /> that is loading</param>
+    /// <param name="_">      The mode that the scene loaded as, discarded</param>
+    /// <param name="objects">The scene objects as a <see cref="HashSet{T}" /> instead of an <see cref="Array" /></param>
+    private void OnSceneLoad(Scene scene, LoadSceneMode _, HashSet<GameObject> objects)
+    {
+        foreach (var enemy in persistantSizing)
+        {
+            var filteredObjects = objects.Where(obj => enemy.Value.Contains(CuteRandoCore.CullName(obj.name)));
+
+            foreach (var obj in filteredObjects)
+            {
+                CuteRandoCore.Log.LogMessage($"{obj.name} is in persistant list");
+
+                if (obj.GetComponent<PlayMakerFSM>() == null)
+                {
+                    CuteRandoCore.Log.LogMessage($"{obj.name} does not have an Fsm");
+                }
+            }
+        }
+    }
 
     #region Crawler ShouldTurn()
 

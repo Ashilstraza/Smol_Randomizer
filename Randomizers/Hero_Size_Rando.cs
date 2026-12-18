@@ -2021,8 +2021,10 @@ internal class Hero_Size_Rando : Rando_Base
     #endregion Movement Patches
 
     /// <summary>On <see cref="Scene" /> Load, save current loading <see cref="Scene" /></summary>
-    /// <param name="scene">The new <see cref="Scene" /> that is loading</param>
-    private void OnSceneLoad(Scene scene, LoadSceneMode _)
+    /// <param name="scene">  The new <see cref="Scene" /> that is loading</param>
+    /// <param name="_">      The mode that the scene loaded as</param>
+    /// <param name="objects">The scene objects as a <see cref="HashSet{T}" /> instead of an <see cref="Array" /></param>
+    private void OnSceneLoad(Scene scene, LoadSceneMode _, HashSet<GameObject> objects)
     {
         currentScene = scene;
 

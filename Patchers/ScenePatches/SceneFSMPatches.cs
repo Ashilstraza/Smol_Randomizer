@@ -32,12 +32,10 @@ internal class SceneFsmPatches
 
     /// <summary>Apply the various <see cref="Scene" /> patches</summary>
     /// <param name="scene">The <see cref="Scene" /> to patch</param>
-    internal static void ApplyPatches(Scene scene)
+    internal static void ApplyPatches(Scene scene, HashSet<GameObject> objects)
     {
         if (!scene.IsValid()) // Something is fishy, abort.
             return;
-
-        HashSet<GameObject> objects = scene.GetRootGameObjects().ToHashSet();
 
         sceneStateActionCollection.ApplyPatches(scene, objects);
         sceneStateCollection.ApplyPatches(scene, objects);

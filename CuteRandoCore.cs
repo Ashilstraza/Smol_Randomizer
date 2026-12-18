@@ -15,6 +15,7 @@ using Silksong.DataManager;
 using Silksong.ModMenu.Plugin;
 using Silksong.ModMenu.Screens;
 
+using Smol_Randomizer.Patchers;
 using Smol_Randomizer.Patchers.Object;
 using Smol_Randomizer.Patchers.ScenePatches;
 using Smol_Randomizer.Randomizers;
@@ -245,15 +246,17 @@ public class CuteRandoCore : BaseUnityPlugin, IModMenuInterface, IModMenuCustomM
             return;
 
         CurrentScene = scene;
+        HashSet<GameObject> objects = scene.GetRootGameObjects().ToHashSet();
+        HashSet<GameObject> allSceneObjects = CuteRandoCore.AllObjects(objects);
 
-        foreach (KeyValuePair<string, Action<Scene, LoadSceneMode>> randomizer in activeOnSceneLoad)
-            randomizer.Value(scene, mode);
+        foreach (KeyValuePair<string, Action<Scene, LoadSceneMode, HashSet<GameObject>>> randomizer in activeOnSceneLoad)
+            randomizer.Value(scene, mode, allSceneObjects);
 
         updateOnFirstSceneFrame = true;
         updateActiveLimitRegions = true;
 
-        SceneFsmPatches.ApplyPatches(scene);
-        SceneObjectCollection.ApplyPatches(scene);
+        SceneFsmPatches.ApplyPatches(scene, objects);
+        SceneObjectCollection.Instance.ApplyPatches(scene, objects);
 
         ObjectPatchCollection.OnSceneLoaded();
     }
@@ -437,7 +440,7 @@ public class CuteRandoCore : BaseUnityPlugin, IModMenuInterface, IModMenuCustomM
     private static readonly Dictionary<string, Action<ICurrencyLimitRegion>> activeLimitRegions = [];
 
     /// <summary>Dictionary containing the randomizers that want to update on <see cref="Scene" /> load</summary>
-    private static readonly Dictionary<string, Action<Scene, LoadSceneMode>> activeOnSceneLoad = [];
+    private static readonly Dictionary<string, Action<Scene, LoadSceneMode, HashSet<GameObject>>> activeOnSceneLoad = [];
 
     /// <summary>Dictionary containing the randomizers that want to update on game startup</summary>
     private static readonly Dictionary<string, Action> activeGameStartup = [];
@@ -565,8 +568,8 @@ public class CuteRandoCore : BaseUnityPlugin, IModMenuInterface, IModMenuCustomM
             case RandomizerEventType.OnSceneLoad:
                 activeOnSceneLoad.Add(
                     randomizer.Name,
-                    (Action<Scene, LoadSceneMode>)DelegateHelper(
-                        typeof(Action<Scene, LoadSceneMode>),
+                    (Action<Scene, LoadSceneMode, HashSet<GameObject>>)DelegateHelper(
+                        typeof(Action<Scene, LoadSceneMode, HashSet<GameObject>>),
                         randomizer.Method,
                         randomizer.Object));
                 break;
@@ -872,6 +875,34 @@ public class CuteRandoCore : BaseUnityPlugin, IModMenuInterface, IModMenuCustomM
             name = name.Replace("[Enemy Rando] ", "");
 
         return name;
+    }
+
+    public static HashSet<GameObject> AllObjects(HashSet<GameObject> objects)
+    {
+        HashSet<GameObject> fullList = [];
+
+        foreach (GameObject obj in objects)
+        {
+            fullList.Add(obj);
+
+            if (obj.transform.childCount > 0)
+                ChildObjects(obj.transform.GetChildren(), 0);
+        }
+
+        return fullList;
+
+        void ChildObjects(Transform[] children, int depth)
+        {
+            foreach (Transform child in children)
+            {
+                fullList.Add(child.gameObject);
+
+                if (child.childCount > 0 && depth < 21)
+                    ChildObjects(child.GetChildren(), depth + 1);
+                else if (depth >= 21)
+                    CuteRandoCore.DebugLog("Child depth greater than 20!", DebugLogOptions.Error, true);
+            }
+        }
     }
 
     /// <summary>

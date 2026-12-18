@@ -15,6 +15,7 @@ using Newtonsoft.Json;
 
 using Smol_Randomizer.Settings;
 
+using UnityEngine;
 using UnityEngine.SceneManagement;
 
 namespace Smol_Randomizer.Randomizers;
@@ -146,10 +147,13 @@ internal class World_Currency_Drop_Rando : Rando_Base
 
 #endif
 
-    /// <summary>On Scene Load, save current loading scene</summary>
-    /// <param name="scene">The new scene that is loading</param>
-    /// <param name="mode"> ?</param>
-    private void OnSceneLoad(Scene scene, LoadSceneMode _)
+    /// <summary>On <see cref="Scene" /> Load, save current loading <see cref="Scene" /></summary>
+    /// <param name="scene">  The new <see cref="Scene" /> that is loading</param>
+    /// <param name="_">      The mode that the scene loaded as, discarded</param>
+    /// <param name="objects">
+    /// The scene objects as a <see cref="HashSet{T}" /> instead of an <see cref="Array" />, discarded
+    /// </param>
+    private void OnSceneLoad(Scene scene, LoadSceneMode _, HashSet<GameObject> objects)
         => currentScene = scene.name;
 
     /// <summary>Updates world currency drops with new currency values</summary>

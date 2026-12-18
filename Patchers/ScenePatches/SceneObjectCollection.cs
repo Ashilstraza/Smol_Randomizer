@@ -22,17 +22,6 @@ public class SceneObjectCollection : ScenePatchCollections_Base<SceneObjectPatch
     internal static void OnSceneLoaded()
         => Instance.patchedSceneObjects.RemoveWhere(obj => obj == null);
 
-    /// <summary>Applies the patches to the given scene</summary>
-    /// <param name="scene">The <see cref="Scene"/> to patch</param>
-    internal static void ApplyPatches(Scene scene)
-    {
-        if (!scene.IsValid()) // Something is fishy, abort.
-            return;
-
-        HashSet<GameObject> objects = scene.GetRootGameObjects().ToHashSet();
-
-        Instance.ApplyPatches(scene, objects);
-    }
 
     /// <summary>Applies patches to the given scene for the given set of <see cref="GameObject"/>s</summary>
     /// <param name="scene">The <see cref="Scene"/> to patch</param>
@@ -40,6 +29,9 @@ public class SceneObjectCollection : ScenePatchCollections_Base<SceneObjectPatch
     /// <returns><see langword="true" /> if there were patches found for the given scene, <see langword="false" /> if none were found</returns>
     public override bool ApplyPatches(Scene scene, HashSet<GameObject> objects)
     {
+        if (!scene.IsValid()) // Something is fishy, abort.
+            return false;
+
         ObjectChecker(objects);
 
         if (Patches.TryGetValue(scene.name, out Dictionary<string, HashSet<SceneObjectPatch>> patches))
