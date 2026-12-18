@@ -503,7 +503,7 @@ internal class External_Patches
     : ISmolExternalPatch
     {
         public string Name { get; set; } = "";
-        public string[] NameArray { get; protected internal set; } = [];
+        public string[] NameArray { get; set; } = [];
         public ExternalPatchTypes PatchType { get; set; }
 
         /// <summary>Information to create the patch that will be appiled</summary>
