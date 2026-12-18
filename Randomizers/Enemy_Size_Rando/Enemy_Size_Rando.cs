@@ -52,7 +52,7 @@ internal partial class Enemy_Size_Rando : Rando_Base
     internal readonly Dictionary<HealthManager, Vector3> currentEnemyHealthManagers = [];
 
     /// <summary>A set of excluded "enemies" to not adjust the scale of</summary>
-    public readonly HashSet<string> excludedEnemies = [ "Splinter Queen Spike", // Looks bad in boss arena
+    public static readonly HashSet<string> excludedEnemies = [ "Splinter Queen Spike", // Looks bad in boss arena
                                                         "Swamp Barnacle", // TODO Figure it out
                                                         "Centipede Trap", // No Point to scale
                                                         "Enemy", // No Point to scale
@@ -66,7 +66,19 @@ internal partial class Enemy_Size_Rando : Rando_Base
                                                         "Music Box Bell 6",
                                                         "Music Box Bell 7",
                                                         "Music Box Bell"];
+
     // TODO: Persistant sizes for major reocuring enemies/NPCs (Shakra, Garmond, Cpt. Blueblood, Lace, GMS, others?)
+    /// <summary>
+    /// Dictionary of the persistant enemies/npcs that we want to keep the same size across the game (when
+    /// <see cref="RandomizerConsistencyA.EnemyType" /> is set)
+    /// </summary>
+    public static readonly Dictionary<string, string[]> persistantSizing = new()
+    {
+        {"Lace", ["Lace Boss1", "Lace Boss2 New", "Lost Lace Boss", "Lace NPC", "Lace Meet", "Lace Corpse"]},
+        {"Shakra", ["Mapper NPC", "Mapper Sit NPC", "Mapper Rest NPC", "Mapper Spar NPC", "Mapper Master NPC", "Mapper StandGuard NPC"] },
+        {"Garmond", ["Garmond Fighter", "Garmond Black Threaded Fighter", "Garmond Aid NPC", "Garmond Sleep NPC", "Zaza Sleep NPC", "Zaza Beckon NPC"] },
+        {"Eira", ["Bone Beast NPC", "Bone Beast"] }
+    };
 
     #region Randomizer_Info
 
@@ -912,7 +924,7 @@ internal partial class Enemy_Size_Rando : Rando_Base
         float tempMultiplier;
         string name = CuteRandoCore.CullName(enemy.name);
 
-        if (Instance.excludedEnemies.Contains(name))
+        if (excludedEnemies.Contains(name))
             return;
 
         if (resizing && enemySizeRandomizerSetting.Value == RandomizerEnemyTypeFlags.None)
@@ -924,6 +936,8 @@ internal partial class Enemy_Size_Rando : Rando_Base
         switch (RandomizerConsistency)
         {
             case RandomizerConsistencyA.EnemyType:
+                name = NameCheck(name);
+
                 if (enemySizes.TryGetValue(name, out tempMultiplier))
                     ApplySize(thingTransform, tempMultiplier, walker);
                 else
@@ -954,6 +968,12 @@ internal partial class Enemy_Size_Rando : Rando_Base
         AdjustChildren(enemy.gameObject, name);
         FixDeathScales(enemy.gameObject);
     }
+
+    /// <summary>Checks and returns the naem of an enemy that we want to keep the same size across the game</summary>
+    /// <param name="name">The name to check</param>
+    /// <returns>The persistant name if it exists, or the original name if it does not</returns>
+    private static string NameCheck(string name)
+        => persistantSizing.FirstOrDefault(enemy => enemy.Value.Contains(name)).Key ?? name;
 
     /// <summary>Enables all the raycasts' debug lines on an enemy</summary>
     /// <param name="enemy">The enemy to enable the debug lines on</param>

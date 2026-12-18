@@ -786,15 +786,13 @@ public class CuteRandoCore : BaseUnityPlugin, IModMenuInterface, IModMenuCustomM
     /// <summary>Array of boss names that we want to look for</summary>
     public static readonly string[] bossFilter =
     [
-        "Lace", // Lace 1,2,3
+        "Lace Boss1", "Lace Boss2 New", "Lost Lace Boss", // Lace 1,2,3
         "Phantom",
         "Silk Boss", // GMS
         "Bone Beast", // Bell Beast
-        "Trobbio", // Trobbio 1,2
-        "Shakra",
-        "Mapper", // Shakra
-        "Garmond",
-        "SG_head",
+        "Trobbio", "Tormented Trobbio", // Trobbio 1,2
+        "Mapper Spar NPC", // Shakra
+        "SG_head", // 4th Chourus
         "Flower Queen Boss", // Nyleth
         "Seth",
         "Dancer A", // Cogwork & Clover Dancers
@@ -839,9 +837,10 @@ public class CuteRandoCore : BaseUnityPlugin, IModMenuInterface, IModMenuCustomM
         if (thing == null || thing.GetComponent<EnemyDeathEffects>() is EnemyDeathEffectsNoEffect)
             return false;
 
-        // Test by boss name
+        // Test by boss name, explicit matching just to ensure that random enemies don't get accidentally marked as
+        // bosses just because their name contains a boss' name
         foreach (string bossName in bossFilter)
-            if (thing.name.Contains(bossName))
+            if (thing.name.Equals(bossName))
                 return true;
 
         // Test by boss title card
