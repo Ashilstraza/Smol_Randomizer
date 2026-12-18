@@ -75,6 +75,8 @@ public class ShiftPosToBase : FsmStateAction
     /// <summary>If the enemy was already adjusted</summary>
     private bool adjusted = false;
 
+    private Vector3 originalPos;
+
     /// <summary>Creates a new <see cref="ShiftPosToBase" /> action with default values</summary>
     public ShiftPosToBase() { }
 
@@ -162,18 +164,12 @@ public class ShiftPosToBase : FsmStateAction
     /// <summary>Adjusts the object down to its base</summary>
     private void Adjust()
     {
-        if (adjusted && !overrideAdjusted) // prevent multiple calls
-        {
-            CuteRandoCore.TestingLog($"ShiftPosToBase called multiple times for {base.Fsm.GetOwnerDefaultTarget(gameObject).name}, " +
-                $"State: {this.Fsm.ActiveStateName}, " +
-                $"Current Frame Count: {Time.frameCount}, " +
-                $"Hash Code:{this.GetHashCode()},  " +
-                $"Scene: {base.Fsm.GetOwnerDefaultTarget(gameObject).scene.name}",
-                DebugLogOptions.Message);
-            return;
-        }
-
         GameObject obj = base.Fsm.GetOwnerDefaultTarget(gameObject);
+
+        if (adjusted && !overrideAdjusted) // Reset position
+        {
+            obj.transform.SetPosition3D(originalPos.x, originalPos.y, originalPos.z);
+        }
 
         if (obj != null && col == null)
             col = obj.GetComponent<BoxCollider2D>();
@@ -198,12 +194,15 @@ public class ShiftPosToBase : FsmStateAction
         CuteRandoCore.TestingLog($"ShiftPosToBase on {obj.name}, " +
         $"State: {this.Fsm.ActiveStateName}, " +
         $"Frame Count: {Time.frameCount}, " +
-        $"Hash Code:{this.GetHashCode()}" +
+        $"Hash Code:{this.GetHashCode()}, " +
         $"Scene: {base.Fsm.GetOwnerDefaultTarget(gameObject).scene.name}",
         DebugLogOptions.Message);
 
         if (magicNumber == float.MinValue)
             magicNumber = 0;
+
+        if (!adjusted)
+            originalPos = new(obj.transform.position.x, obj.transform.position.y, obj.transform.position.z);
 
         Shift(obj,
             originalScale,
@@ -306,9 +305,9 @@ public class ShiftPosToBase : FsmStateAction
 
         Vector2 calculatedOriginalOffset = ScaleAndRotate(offset, originalScale, cosRotation, sinRotation);
 
-        if (rotationDeg < 315 && rotationDeg > 225 && scale.y > 0)
+        if (rotationDeg < 315f && rotationDeg > 225f && scale.y > 0)
             xReverse = !xReverse;
-        else if (rotationDeg < 135 && rotationDeg > 45 && scale.y > 0)
+        else if (rotationDeg < 135f && rotationDeg > 45f && scale.y > 0)
             xReverse = !xReverse;
         else if (scale.x < 0)
             xReverse = !xReverse;

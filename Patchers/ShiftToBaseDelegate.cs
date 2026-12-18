@@ -53,7 +53,7 @@ public class ShiftToBaseDelegate
     /// </param>
     /// <param name="adjustConstrains">
     /// Optional: Adjusts the constrains if the min and max are the same value, indicating that it probably is locking
-    ///           an axis
+    /// an axis
     /// </param>
     /// <returns>The <see langword="delegate" /> for creating a new <see cref="ShiftPosToBase" /><see cref="FsmStateAction" /></returns>
     public static Action<FsmState, PatchParam> CreateDelegate(

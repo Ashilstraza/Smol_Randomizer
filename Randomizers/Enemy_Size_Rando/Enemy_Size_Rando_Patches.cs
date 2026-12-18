@@ -39,6 +39,7 @@ internal partial class Enemy_Size_Rando
         new StatePatch([   // Control - Init
                                 "Pilgrim Hiker",
                                 "Pilgrim BellThrower",
+                                "Act3 Pilgrim BellThrower",
                                 "Pilgrim Moss Spitter",
                                 "Pilgrim Fisher Enemy",
                                 "Pilgrim 03 Song",
@@ -50,6 +51,7 @@ internal partial class Enemy_Size_Rando
 
         new StatePatch([   // Attack - Init
                                 "Pilgrim 05",
+                                "Act3 Pilgrim 05",
                                 "Pilgrim Stomper Song",
                                 "Song Pilgrim 03",
                                 "Song Pilgrim 02",
@@ -72,8 +74,11 @@ internal partial class Enemy_Size_Rando
         new StatePatchSet("Pilgrim 02", // Pilgrim 02 exists
             [
                 new StatePatch("",
-                    ["Init", "Dormant"],
+                "Init",
                     ShiftToBaseDelegate.CreateDelegate()),
+            new StatePatch("",
+                "Dormant",
+                ShiftToBaseDelegate.CreateDelegate(overrideAdjusted: true)), // TODO: Check
                 new StatePatch("", // Fix for squish and scale
                     ["Roll Bounce","Attack Bounce"],
                     delegate (FsmState state, PatchParam param)
@@ -132,7 +137,7 @@ internal partial class Enemy_Size_Rando
             ShiftToBaseDelegate.CreateDelegate(backupSize: new(1.1094f, 1.8125f)),
             fsmName: "pilgrim_behaviour"),
 
-        new StatePatch("Pilgrim Fly",
+        new StatePatch("Pilgrim Fly", // TODO: Why Start Check over Init?
             "Start Check",
             ShiftToBaseDelegate.CreateDelegate(),
             fsmName: "Control"),
@@ -164,9 +169,9 @@ internal partial class Enemy_Size_Rando
             delegate (FsmState state, PatchParam param)
             {
                 if(param.SceneName is "Under_10")
-                    ShiftToBaseDelegate.CreateDelegate(magicNumber: -0.012f)(state, param);
+                    ShiftToBaseDelegate.CreateDelegate(magicNumber: -0.012f, overrideAdjusted: state.Name is "Dormant" ? true : false)(state, param);
                 else
-                    ShiftToBaseDelegate.CreateDelegate()(state, param);
+                    ShiftToBaseDelegate.CreateDelegate(overrideAdjusted: state.Name is "Dormant" ? true : false)(state, param);
             },
             fsmName: "pilgrim_behaviour"),
 
@@ -380,7 +385,7 @@ internal partial class Enemy_Size_Rando
 
         new StatePatch("Crypt Worm", // unburrow point
             ["Static Ready", "Ambush Ready"],
-            ShiftToBaseDelegate.CreateDelegate(magicNumber: -0.004f),
+            ShiftToBaseDelegate.CreateDelegate(overrideAdjusted: true), // magic number was -0.004f
             fsmName: "Control"),
 
         new StatePatch("Roof Crab",
@@ -2247,8 +2252,11 @@ internal partial class Enemy_Size_Rando
                 "Rest Wall",
                 ShiftToBaseDelegate.CreateDelegate(rotateAdjust: 270f, magicNumber: -0.004f, skipRaycast: true)),
             new("",
-                ["Start Work", "Sleep"],
-                ShiftToBaseDelegate.CreateDelegate(magicNumber: -0.015f, skipRaycast: true))
+                "Sleep",
+                ShiftToBaseDelegate.CreateDelegate(magicNumber: -0.015f, skipRaycast: true)),
+            new("",
+                "Start Work",
+                ShiftToBaseDelegate.CreateDelegate(magicNumber: -0.015f, skipRaycast: true, overrideAdjusted: true))
             ],
             fsmName:"Control"),
         new StateActionPatchSet("Understore Poker",
