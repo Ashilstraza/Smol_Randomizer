@@ -482,7 +482,6 @@ internal class Hero_Size_Rando : Rando_Base
         }
     }
 
-    // TODO: Screen transitions not correct again
     /// <summary>Hook at the end of TryFindGroundPoint to adjust the point to match a scaled Hornet</summary>
     /// <param name="groundPos">Reference to the groundPosition that was found</param>
     /// <param name="__result"> Bool result that indicates if a ground point was found or not</param>
@@ -1250,23 +1249,12 @@ internal class Hero_Size_Rando : Rando_Base
 
                 Instance.sceneBenches.Add(benchCol.gameObject);
 
-                Vector3 rayOrigin = new(benchCol.bounds.center.x, benchCol.bounds.max.y + 1f, benchCol.bounds.max.z);
-
-                Helper.IsRayHittingNoTriggers(rayOrigin, Vector2.down, 10f, LAYERMASK, out var closestHit);
-#if TESTING
-                Primitives.Circle(rayOrigin, 0.06f, color: Color.cyan, duration: 10f); // Raycast origin
-                Primitives.Arrow(rayOrigin, rayOrigin with {y = rayOrigin.y - 10f}, 0.5f, closestHit.collider != null ? Color.green : Color.red, duration: 3f); // Raycast
-                if(closestHit.collider != null)
-                    Primitives.Circle(closestHit.collider.transform.position, 0.06f, color: Color.green, duration: 10f); // Raycast origin
-#endif
-
                 var savedObjects = param.SavedObjects;
 
                 if(savedObjects.Count == 0)
                     savedObjects.Add(benchCol.offset.y);
 
-                if(closestHit.collider != null)
-                    benchCol.offset = benchCol.offset with { y = Instance.heroCollider.bounds.extents.y - ((benchCol.bounds.max.y - closestHit.centroid.y) - benchCol.offset.y) };
+                BenchTriggerAdjust(benchCol);
             },
             delegate(FsmState state, PatchParam param)
             {
@@ -1320,7 +1308,7 @@ internal class Hero_Size_Rando : Rando_Base
                 adjustVector.Value = adjustVector.Value with { y = oldValue.Value };
             },
             fsmName: "Bench Control"),
-        new StatePatch("RestBench_Boat",
+        new StatePatch("RestBench_Boat", // TODO: loading into island
             "Do Position",
             delegate(FsmState state, PatchParam param)
             {
@@ -1418,6 +1406,24 @@ internal class Hero_Size_Rando : Rando_Base
             fsmName: "Control"),
     };
 
+    /// <summary>Adjusts the interact trigger on benches to try and match Hornet's height</summary>
+    /// <param name="benchCol">The collider of the bench</param>
+    private static void BenchTriggerAdjust(Collider2D benchCol)
+    {
+        Vector3 rayOrigin = new(benchCol.bounds.center.x, benchCol.bounds.max.y + 1f, benchCol.bounds.max.z);
+
+        Helper.IsRayHittingNoTriggers(rayOrigin, Vector2.down, 10f, LAYERMASK, out var closestHit);
+#if TESTING
+        Primitives.Circle(rayOrigin, 0.06f, color: Color.cyan, duration: 10f); // Raycast origin
+        Primitives.Arrow(rayOrigin, rayOrigin with { y = rayOrigin.y - 10f }, 0.5f, closestHit.collider != null ? Color.green : Color.red, duration: 3f); // Raycast
+        if (closestHit.collider != null)
+            Primitives.Circle(closestHit.collider.transform.position, 0.06f, color: Color.green, duration: 10f); // Raycast origin
+#endif
+
+        if (closestHit.collider != null)
+            benchCol.offset = benchCol.offset with { y = Instance.heroCollider.bounds.extents.y - ((benchCol.bounds.max.y - closestHit.centroid.y) - benchCol.offset.y) };
+    }
+
     /// <summary>Updates the various patched things to Hornet's new size</summary>
     private static void UpdateObjectFSMPatches()
     {
@@ -1465,9 +1471,7 @@ internal class Hero_Size_Rando : Rando_Base
 
             BoxCollider2D benchCol = Instance.sceneBenches[i].GetComponent<BoxCollider2D>();
 
-            Helper.IsRayHittingNoTriggers(benchCol.bounds.max + (Vector3)Vector2.one, Vector2.down, 10f, LAYERMASK, out var closestHit);
-
-            benchCol.offset = benchCol.offset with { y = Instance.heroCollider.bounds.extents.y - ((benchCol.bounds.max.y - closestHit.centroid.y) - benchCol.offset.y) };
+            BenchTriggerAdjust(benchCol);
         }
     }
 
