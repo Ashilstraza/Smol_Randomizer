@@ -58,14 +58,9 @@ internal partial class Enemy_Size_Rando : Rando_Base
                                                         "Enemy", // No Point to scale
                                                         "Giant Centipede Butt",
                                                         "Giant Centipede Coil",
-                                                        "Music Box Bell 1",
-                                                        "Music Box Bell 2",
-                                                        "Music Box Bell 3",
-                                                        "Music Box Bell 4",
-                                                        "Music Box Bell 5",
-                                                        "Music Box Bell 6",
-                                                        "Music Box Bell 7",
-                                                        "Music Box Bell"];
+                                                        "Music Box Bell 1", "Music Box Bell 2", "Music Box Bell 3", "Music Box Bell 4", "Music Box Bell 5", "Music Box Bell 6", "Music Box Bell 7", "Music Box Bell",
+                                                        "barnacle_hammocks__0000_1 cannon",
+                                                        "barnacle_hammocks__0000_1 pirate"];
 
     // TODO: Persistant sizes for major reocuring enemies/NPCs (Shakra, Garmond, Cpt. Blueblood, Lace, GMS, others?)
     /// <summary>
@@ -593,40 +588,58 @@ internal partial class Enemy_Size_Rando : Rando_Base
     }
 
     /// <summary>List of specific adjustment options</summary>
+    /// <remarks>
+    /// Place any adjusts with a <see cref="ChildAdjustOption.ParentName" /> before the more generic ones without. This
+    /// allows those to be found first.
+    /// </remarks>
     private static List<ChildAdjustOption> childAdjustOptions = new()
     {
         new(){ParentName = "Swamp Ductsucker", IgnoreY = true},
+        new(){ParentName = "Bay Fisher Tall", ShiftY = true},
+
         new(){Name = "Alert Range", ParentName = "Song Automaton Shield", ShiftY = true},
-        new(){Name = "Unalert Range", ParentName = "Song Automaton Shield", ShiftY = true},
-        new(){Name = "Swing Flame", IgnoreX = true},
-        new(){Name = "Projectile Point", ParentName = "Song Knight", MagicNumber = 0.104245f, NoScale = true },
-        new(){Name = "Throw Point", AlternateNullColliderScale= true},
-        new(){Name = "Bubble Spawn Point Charge", AlternateNullColliderScale = true},
-        new(){Name = "Near Range", ParentName = "Crawfather", ShiftY = true},
-        new(){Name = "Patrol Range", ParentName = "Coral Warrior", ShiftY = true}, // Probably not needed
-        new(){Name = "Wake Range", ParentName = "Coral Brawler", ShiftY = true}, // Probably not needed
-        new(){Name = "Under Range", ParentName = "Coral Flyer Throw", ShiftY = true, ReverseY = true},
-        new(){Name = "Suck Zone", OnlyScaleX = true},
-        new(){Name = "Suck Effect", OnlyScaleX = true},
-        new(){Name = "Wake Range", ParentName = "Farmer Catcher", ShiftY = true},
-        new(){Name = "Close Range", ParentName = "Coral Warrior Grey", NoScale = true, IgnoreY=true}, // Found before generic when finding
+        new(){Name = "Attack Range", ParentName = "Stick Insect Charger", OnlyScaleX = true, IgnoreY = true },
+        new(){Name = "Attack Range", ParentName = "Stick Insect", OnlyScaleX = true, IgnoreY = true },
+
         new(){Name = "Battle Range", IgnoreY = true},
+        new(){Name = "Bubble Spawn Point Charge", AlternateNullColliderScale = true},
+
+        new(){Name = "Charge Range", ParentName = "Clam Goomba", ShiftY = true },
+        new(){Name = "Close Range", ParentName = "Coral Warrior Grey", NoScale = true, IgnoreY=true},
+
+        new(){Name = "Follow Range", ParentName = "Stick Insect Charger", OnlyScaleX = true, IgnoreY = true },
+        new(){Name = "Follow Range", ParentName = "Stick Insect", OnlyScaleX = true, IgnoreY = true },
+
+        new(){Name = "Near Range", ParentName = "Crawfather", ShiftY = true},
+
+        new(){Name = "Patrol Range", ParentName = "Coral Warrior", ShiftY = true}, // Probably not needed
+        new(){Name = "Projectile Point", ParentName = "Song Knight", MagicNumber = 0.104245f, NoScale = true },
+
+        new(){Name = "Ray Point", ParentName = "Song Automaton Goomba", IgnoreY = false, IgnoreX = true },
+        new(){Name = "Ray Point", ParentName = "MossBone Crawler Fat", IgnoreY = false, IgnoreX = true },
+        new(){Name = "Ray Point G", ParentName = "Song Automaton Goomba", IgnoreY = false, IgnoreX = true },
+        new(){Name = "ReBattle Range", IgnoreY = true},
+
+        new(){Name = "Stab Range", OnlyScaleX = true},
+        new(){Name = "Stomp Range", ParentName = "Bay Gull Small", OnlyScaleX = true}, // For some reason OnlyScaleX for these two operates on the Y axis?
+        new(){Name = "Stomp Range", ParentName = "Bay Gull Small Call Variant", OnlyScaleX = true},
+        new(){Name = "Stomp Range", OnlyScaleY = true},
+        new(){Name = "Suck Effect", OnlyScaleX = true},
+        new(){Name = "Suck Zone", OnlyScaleX = true},
+        new(){Name = "Swing Flame", IgnoreX = true},
+
         new(){Name = "Throw HopB Range", ShiftY = true, ReverseY = true},
         new(){Name = "Throw HopF Range", ShiftY = true, ReverseY = true},
-        new(){Name = "ReBattle Range", IgnoreY = true},
-        new(){Name = "Ray Point", ParentName = "Song Automaton Goomba", IgnoreY = false, IgnoreX = true },
-        new(){Name = "Ray Point G", ParentName = "Song Automaton Goomba", IgnoreY = false, IgnoreX = true },
-        new(){Name = "Wall Ray Point", ParentName = "Dock Charger", AlternateNullColliderScale = true },
-        new(){Name = "Attack Range", ParentName = "Stick Insect Charger", OnlyScaleX = true, IgnoreY = true },
-        new(){Name = "Follow Range", ParentName = "Stick Insect Charger", OnlyScaleX = true, IgnoreY = true },
-        new(){Name = "Attack Range", ParentName = "Stick Insect", OnlyScaleX = true, IgnoreY = true },
-        new(){Name = "Follow Range", ParentName = "Stick Insect", OnlyScaleX = true, IgnoreY = true },
-        new(){Name = "Ray Point", ParentName = "MossBone Crawler Fat", IgnoreY = false, IgnoreX = true },
-        new(){Name = "Stomp Range", OnlyScaleX = true},
-        new(){Name = "Stab Range", OnlyScaleX = true},
+        new(){Name = "Throw Point", AlternateNullColliderScale= true},
+
         new(){Name = "Updraft Region", IgnoreY = true, OnlyScaleY = true},
-        new(){Name = "Charge Range", ParentName = "Clam Goomba", ShiftY = true },
+        new(){Name = "Unalert Range", ParentName = "Song Automaton Shield", ShiftY = true},
+        new(){Name = "Under Range", ParentName = "Coral Flyer Throw", ShiftY = true, ReverseY = true},
+
         new(){Name = "Wake Range", ParentName = "Clam Goomba", ShiftY = true },
+        new(){Name = "Wake Range", ParentName = "Coral Brawler", ShiftY = true}, // Probably not needed
+        new(){Name = "Wake Range", ParentName = "Farmer Catcher", ShiftY = true},
+        new(){Name = "Wall Ray Point", ParentName = "Dock Charger", AlternateNullColliderScale = true },
     };
 
     /// <summary>

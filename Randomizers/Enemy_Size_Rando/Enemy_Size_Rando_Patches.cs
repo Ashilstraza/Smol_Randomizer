@@ -73,49 +73,49 @@ internal partial class Enemy_Size_Rando
 
         new StatePatchSet("Pilgrim 02", // Pilgrim 02 exists
             [
-                new StatePatch("",
+            new StatePatch("",
                 "Init",
-                    ShiftToBaseDelegate.CreateDelegate()),
+                ShiftToBaseDelegate.CreateDelegate()),
             new StatePatch("",
                 "Dormant",
                 ShiftToBaseDelegate.CreateDelegate(overrideAdjusted: true)), // TODO: Check
-                new StatePatch("", // Fix for squish and scale
-                    ["Roll Bounce","Attack Bounce"],
-                    delegate (FsmState state, PatchParam param)
+            new StatePatch("", // Fix for squish and scale
+                ["Roll Bounce","Attack Bounce"],
+                delegate (FsmState state, PatchParam param)
+                {
+                    FsmFloat yScale = state.Fsm.Variables.FloatVariables.FirstOrDefault(var => var.Name is "Y Scale");
+                    FsmFloat ySquash = state.Fsm.Variables.FloatVariables.FirstOrDefault(var => var.Name is "Y Squash");
+
+                    if(yScale == null)
+                        yScale = FsmThingCreator.NewFloat("Y Scale", value: param.Obj.transform.GetScaleY(), fsm: state.Fsm);
+
+                    if(ySquash == null)
+                        ySquash = FsmThingCreator.NewFloat("Y Squash", fsm: state.Fsm);
+
+                    FsmStateAction[] newActionArray = new FsmStateAction[state.Actions.Length + 1];
+                    int i = 0;
+
+                    // Iterate over each action to modify or insert
+                    foreach(var action in state.Actions)
                     {
-                        FsmFloat yScale = state.Fsm.Variables.FloatVariables.FirstOrDefault(var => var.Name is "Y Scale");
-                        FsmFloat ySquash = state.Fsm.Variables.FloatVariables.FirstOrDefault(var => var.Name is "Y Squash");
-
-                        if(yScale == null)
-                            yScale = FsmThingCreator.NewFloat("Y Scale", value: param.Obj.transform.GetScaleY(), fsm: state.Fsm);
-
-                        if(ySquash == null)
-                            ySquash = FsmThingCreator.NewFloat("Y Squash", fsm: state.Fsm);
-
-                        FsmStateAction[] newActionArray = new FsmStateAction[state.Actions.Length + 1];
-                        int i = 0;
-
-                        // Iterate over each action to modify or insert
-                        foreach(var action in state.Actions)
+                        if(action.GetType().Equals(typeof(GetScale)))
                         {
-                            if(action.GetType().Equals(typeof(GetScale)))
-                            {
-                                ((GetScale)action).yScale = yScale;
+                            ((GetScale)action).yScale = yScale;
 
-                                newActionArray[i++] = action;
-                                newActionArray[i++] = FsmThingCreator.FloatOperator(yScale, 0.8f, FloatOperator.Operation.Multiply, ySquash);
-                                continue;
-                            }
-                            if(action.GetType().Equals (typeof(SetScale)))
-                            {
-                                ((SetScale)action).y = ySquash;
-                            }
                             newActionArray[i++] = action;
+                            newActionArray[i++] = FsmThingCreator.FloatOperator(yScale, 0.8f, FloatOperator.Operation.Multiply, ySquash);
+                            continue;
                         }
+                        if(action.GetType().Equals (typeof(SetScale)))
+                        {
+                            ((SetScale)action).y = ySquash;
+                        }
+                        newActionArray[i++] = action;
+                    }
 
-                        state.Actions = newActionArray;
-                    },
-                    fsmName: "Attack"),
+                    state.Actions = newActionArray;
+                },
+                fsmName: "Attack"),
                 new StatePatch("", // Fix for squish and scale
                     ["Reset Scale", "Roll Rev", "Bounce Up"],
                     delegate (FsmState state, PatchParam param)
@@ -292,7 +292,7 @@ internal partial class Enemy_Size_Rando
         new StateActionPatch("Rhino",
             ["Charge Down", "Charge Up"],
             typeof(RayCast2dV2),
-            ScaleValueDelegate.CreateDelegate(new(ScaleValueSetting.TargetType.RayCast2dV2, new(DelegateValueTarget.AxisDirections.y)){
+            ScaleValueDelegate.CreateDelegate(new(ScaleValueSetting.TargetType.RayCast2dV2, new(DelegateValueTarget.AxisDirections.y, "distance")){
                         ScaleWithObject = false}),
             fsmName: "Control"),
 
@@ -523,13 +523,13 @@ internal partial class Enemy_Size_Rando
         new StateActionPatch(["Bone Hunter Fly", "Bone Hunter Fly Chief"],
             "Dthrust",
             typeof(RayCast2dV2),
-            ScaleValueDelegate.CreateDelegate(new(ScaleValueSetting.TargetType.RayCast2dV2, new(DelegateValueTarget.AxisDirections.y))),
+            ScaleValueDelegate.CreateDelegate(new(ScaleValueSetting.TargetType.RayCast2dV2, new(DelegateValueTarget.AxisDirections.y, "distance"))),
             fsmName: "Control"),
 
         new StateActionPatch("Bone Hunter Fly Chief",
             "Charge",
             typeof(RayCast2dV2),
-            ScaleValueDelegate.CreateDelegate(new(ScaleValueSetting.TargetType.RayCast2dV2, new(DelegateValueTarget.AxisDirections.x))),
+            ScaleValueDelegate.CreateDelegate(new(ScaleValueSetting.TargetType.RayCast2dV2, new(DelegateValueTarget.AxisDirections.x, "distance"))),
             fsmName: "Control"),
 
         new StatePatch("Bone Hunter Fly Chief",
@@ -561,7 +561,7 @@ internal partial class Enemy_Size_Rando
             [new("",
                 ["Do Step", "Evade", "Snap 1", "Snap 2", "Snap 3", "Rapid Dash"],
                 typeof(RayCast2dV2),
-                ScaleValueDelegate.CreateDelegate(new(ScaleValueSetting.TargetType.RayCast2dV2, new(DelegateValueTarget.AxisDirections.y)))),
+                ScaleValueDelegate.CreateDelegate(new(ScaleValueSetting.TargetType.RayCast2dV2, new(DelegateValueTarget.AxisDirections.y, "distance")))),
             new("",
                 "Cut Through U",
                 typeof(RayCast2dV2),
@@ -613,7 +613,7 @@ internal partial class Enemy_Size_Rando
         new StateActionPatch("Farmer Catcher",
             ["Slash Evade?", "Alert", "Evade?", "Slash Lunge?"],
             typeof(RayCast2dV2),
-            ScaleValueDelegate.CreateDelegate(new(ScaleValueSetting.TargetType.RayCast2dV2, new(DelegateValueTarget.AxisDirections.y))),
+            ScaleValueDelegate.CreateDelegate(new(ScaleValueSetting.TargetType.RayCast2dV2, new(DelegateValueTarget.AxisDirections.y, "distance"))),
             fsmName: "Control"),
 
         new StatePatch("Farmer Catcher",
@@ -1308,7 +1308,7 @@ internal partial class Enemy_Size_Rando
         new StateActionPatch("Dustroach",
             "ScrabbleJump Air",
             typeof(RayCast2dV2),
-            ScaleValueDelegate.CreateDelegate(new(ScaleValueSetting.TargetType.RayCast2dV2, new(DelegateValueTarget.AxisDirections.y)){
+            ScaleValueDelegate.CreateDelegate(new(ScaleValueSetting.TargetType.RayCast2dV2, new(DelegateValueTarget.AxisDirections.y, "distance")){
                         ScaleWithObject = false}),
             fsmName: "Control"),
 
@@ -1833,7 +1833,7 @@ internal partial class Enemy_Size_Rando
             new("",
                 ["Downstab", "Idle", "Charge", "Hop Check", "ComboSlash 6", "Vomit Type", "Bullet S Type"],
                 typeof(RayCast2dV2),
-                ScaleValueDelegate.CreateDelegate(new(ScaleValueSetting.TargetType.RayCast2dV2, new(DelegateValueTarget.AxisDirections.x)))),
+                ScaleValueDelegate.CreateDelegate(new(ScaleValueSetting.TargetType.RayCast2dV2, new(DelegateValueTarget.AxisDirections.x, "distance")))),
             ],
             fsmName: "Control"),
     #endregion GMS, Lace 2, and (some) Lost Lace
@@ -1866,20 +1866,20 @@ internal partial class Enemy_Size_Rando
         new StateActionPatch("Song Automaton Goomba",
             "Attack Check",
             typeof(RayCast2dV2),
-            ScaleValueDelegate.CreateDelegate(new(ScaleValueSetting.TargetType.RayCast2dV2, new(DelegateValueTarget.AxisDirections.y)){
+            ScaleValueDelegate.CreateDelegate(new(ScaleValueSetting.TargetType.RayCast2dV2, new(DelegateValueTarget.AxisDirections.y, "distance")){
                         ScaleWithObject = false}),
             fsmName: "Control"),
 
         new StateActionPatch(["Song Automaton 01", "Song Automaton 02", "Song Automaton Goomba"],
             ["Do Step S", "Do Step F", "Stepped"],
             typeof(RayCast2dV2),
-            ScaleValueDelegate.CreateDelegate(new(ScaleValueSetting.TargetType.RayCast2dV2, new(DelegateValueTarget.AxisDirections.y))),
+            ScaleValueDelegate.CreateDelegate(new(ScaleValueSetting.TargetType.RayCast2dV2, new(DelegateValueTarget.AxisDirections.y, "distance"))),
             fsmName: "Walk"),
 
         new StateActionPatch("Song Automaton Shield",
             ["Do Step S", "Do Step F", "Stepped"],
             typeof(RayCast2dV2),
-            ScaleValueDelegate.CreateDelegate(new(ScaleValueSetting.TargetType.RayCast2dV2, new(DelegateValueTarget.AxisDirections.y))),
+            ScaleValueDelegate.CreateDelegate(new(ScaleValueSetting.TargetType.RayCast2dV2, new(DelegateValueTarget.AxisDirections.y, "distance"))),
             fsmName: "Automaton Walk"),
 
         new StatePatchSet(["Dancer A", "Dancer B"],
@@ -2111,7 +2111,7 @@ internal partial class Enemy_Size_Rando
         new StateActionPatch("Song Scholar Acolyte",
             ["Wait For Ground", "Wall", "Flutter", "Leap Air", "Flutter Down", "Dive"],
             typeof(RayCast2dV2),
-            ScaleValueDelegate.CreateDelegate(new(ScaleValueSetting.TargetType.RayCast2dV2, new(DelegateValueTarget.AxisDirections.x))),
+            ScaleValueDelegate.CreateDelegate(new(ScaleValueSetting.TargetType.RayCast2dV2, new(DelegateValueTarget.AxisDirections.x, "distance"))),
             fsmName: "Control"),
 
         new StatePatch("Song Scholar Acolyte",
@@ -2303,7 +2303,7 @@ internal partial class Enemy_Size_Rando
             [new("",
                 "Choice",
                 typeof(RayCast2dV2),
-                ScaleValueDelegate.CreateDelegate(new(ScaleValueSetting.TargetType.RayCast2dV2, new(DelegateValueTarget.AxisDirections.y)))),
+                ScaleValueDelegate.CreateDelegate(new(ScaleValueSetting.TargetType.RayCast2dV2, new(DelegateValueTarget.AxisDirections.y, "distance")))),
             new("",
                 "Jump",
                 typeof(RandomFloat),
@@ -2503,7 +2503,10 @@ internal partial class Enemy_Size_Rando
 #region Sea of Sorrow
 
     #region Wildlife
-        new StatePatch("Bay Squid",
+        new StatePatch([ // Control - Init
+                        "Bay Squid",
+                        "Bay Gull Small",
+                        "Bay Gull Small Call Variant"],
             "Init",
             ShiftToBaseDelegate.CreateDelegate(),
             fsmName: "Control"),
@@ -2516,18 +2519,9 @@ internal partial class Enemy_Size_Rando
             ],
             fsmName: "Control"),
 
-        new StatePatchSet(["Bay Gull Small", "Bay Gull Small Call Variant"],
-            [new("",
-                ["Rest A Type", "Rest B", "Ground Start"],
-                ShiftToBaseDelegate.CreateDelegate())
-            ],
-            fsmName: "Control"),
-
-        new StatePatchSet("Bay Gull Large",
-            [new("",
-                ["Rest A Type", "Rest Ground"],
-                ShiftToBaseDelegate.CreateDelegate())
-            ],
+        new StatePatch("Bay Gull Large",
+            "Init",
+            ShiftToBaseDelegate.CreateDelegate(magicNumber: -0.017f),
             fsmName: "Control"),
 
         new StatePatch("Clam Ground",
@@ -2550,18 +2544,201 @@ internal partial class Enemy_Size_Rando
         new StateActionPatch("Clam Goomba",
             ["Idle", "Walk"],
             typeof(RayCast2dV2),
-            ScaleValueDelegate.CreateDelegate(new(ScaleValueSetting.TargetType.RayCast2dV2, new(DelegateValueTarget.AxisDirections.y))),
-            fsmName: "Control")
+            ScaleValueDelegate.CreateDelegate(new(ScaleValueSetting.TargetType.RayCast2dV2, new(DelegateValueTarget.AxisDirections.y, "distance"))),
+            fsmName: "Control"),
 
     #endregion Wildlife
 
-    #region Bluebloods
-    #endregion Bluebloods
+    #region Bay Fishers
+        new StatePatch("Bay Fisher Tall",
+            "Init",
+            delegate(FsmState state, PatchParam param)
+            {
+                if(param.SceneName is "Bay_Raft")
+                    {
+                        if(param.ObjName is "Bay Fisher Tall (2)")
+                            ShiftToBaseDelegate.CreateDelegate(magicNumber: -0.015f)(state, param);
+                        else if(param.ObjName is "Bay Fisher Tall (1)")
+                            ShiftToBaseDelegate.CreateDelegate(magicNumber: -0.02f)(state, param);
+                    }
+                else
+                    ShiftToBaseDelegate.CreateDelegate()(state, param);
+            },
+            fsmName: "Control"),
+
+        new StatePatch("Bay Fisher Fly",
+            "Init",
+            ShiftToBaseDelegate.CreateDelegate(skipRaycast: true),
+            fsmName: "Control"),
+
+        new StateActionPatchSet("Bay Fisher Fly",
+            [new("",
+                "Stomp",
+                typeof(RayCast2dV2),
+                ScaleValueDelegate.CreateDelegate(new(ScaleValueSetting.TargetType.RayCast2dV2, new(DelegateValueTarget.AxisDirections.y, "distance")))),
+            new("",
+                "Stomp",
+                typeof(RayCast2dV2),
+                ScaleValueDelegate.CreateDelegate(new(ScaleValueSetting.TargetType.RayCast2dV2, new(DelegateValueTarget.AxisDirections.x, "fromPosition")))),
+            ],
+            fsmName: "Control"),
+
+        new StatePatch("Bay Fisher Long",
+            "Init",
+            ShiftToBaseDelegate.CreateDelegate(),
+            fsmName: "Control"),
+
+        new StateActionPatch("Bay Fisher Long",
+            "Charge",
+            typeof(RayCast2dV2),
+            ScaleValueDelegate.CreateDelegate(new(ScaleValueSetting.TargetType.RayCast2dV2, new(DelegateValueTarget.AxisDirections.y, "distance"))),
+            fsmName: "Control"),
+    #endregion Bay Fishers
+
+    #region Pirates
+        new StatePatchSet(["Bay Pirate Hookshot", "Bay Pirate Cannon", "Bay Pirate Hook Fly Variant"], // We have these three share a bunch of setup and have hammocks
+            [new("",
+                [   "Rest Work", "Rest Wipe", "Rest Ground", "Rest Wall", "Rest Sleep", "Rest Sit",
+                    "Sleep",
+                    "Patrol", "Patrol Init",
+                    "Bully Init",
+                    "Pilot",
+                    "Scaffold Hang",
+                    "Galleon Idle",
+                    "Panic Cry", "Set Panic",
+                    "Corpse",
+                    "Hook Start Pause",
+                    "Messhall",
+                    "Unalert Idle"],
+                delegate(FsmState state, PatchParam param)
+                {
+                    if(param.SceneName is "Bay_Fort_05")
+                    {
+                        if(param.ObjName is "Bay Pirate Hookshot (1)")
+                            ShiftToBaseDelegate.CreateDelegate(magicNumber: -0.01f, skipRaycast: true)(state, param);
+                        else if(param.ObjName is "Bay Pirate Hook Fly Variant" or "Bay Pirate Hook Fly Variant (1)" or "Bay Pirate Hookshot (2)")
+                            ShiftToBaseDelegate.CreateDelegate(magicNumber: -0.012f, skipRaycast: true)(state, param);
+                        else if(param.ObjName is "Bay Pirate Cannon")
+                            ShiftToBaseDelegate.CreateDelegate(magicNumber: -0.02f, skipRaycast: true)(state, param);
+                        else
+                            ShiftToBaseDelegate.CreateDelegate(magicNumber: -0.014f, skipRaycast: true)(state, param);
+                    }
+                    else
+                    {
+                        if(state.Name is "Rest Sit")
+                        {
+                            ShiftToBaseDelegate.CreateDelegate(magicNumber: -0.014f, skipRaycast: true)(state, param);
+                        }
+                        else
+                        {
+                            if(param.CulledName is "Bay Pirate Cannon")
+                            {
+                                if(state.Name is "Rest Wall")
+                                    ShiftToBaseDelegate.CreateDelegate(rotateAdjust: 320f, magicNumber: -0.015f)(state, param);
+                                else
+                                    ShiftToBaseDelegate.CreateDelegate(magicNumber: -0.02f)(state, param);
+                            }
+                            else
+                                ShiftToBaseDelegate.CreateDelegate()(state, param);
+                        }
+                    }
+                }),
+            new("",
+                "Hammock Sleep",
+                delegate(FsmState state, PatchParam param)
+                {
+                    if(param.Obj.transform.parent == null || !param.Obj.transform.parent.name.Contains("barnacle_hammocks")) return;
+
+                    var children = param.Obj.transform.parent.GetChildren();
+
+                    float scale = param.Obj.transform.GetAbsScaleX();
+                    bool scaleFlip = param.Obj.transform.GetScaleX() > 0f;
+
+                    Transform? left = null;
+                    Transform? right = null;
+
+                    foreach(var child in children)
+                    {
+                        if(child == param.Obj.transform)
+                            continue;
+
+                        if(child.name.Contains("rope2"))
+                            left = child;
+                        else if(child.name.Contains("rope1"))
+                            right = child;
+                    }
+
+                    if(left == null || right == null) return;
+
+                    left.SetLocalPositionX(ShiftPosToBase.ShiftN(left.localPosition.x, scale, scaleFlip ? 0.0217f : 0.018f));
+                    right.SetLocalPositionX(ShiftPosToBase.ShiftN(right.localPosition.x, scale, scaleFlip ? -0.018f : -0.0217f));
+                }),
+            ],
+            fsmName: "Control"),
+
+        new StateActionPatchSet("Bay Pirate Hookshot",
+            [new("",
+                ["Scuttle", "In Air", "Attack Choice", "Slash", "Wall Cling", "Wall Jump Antic", "Aim Ring To WS"],
+                typeof(RayCast2dV2),
+                delegate(FsmStateAction action, PatchParam param)
+                {
+                    RayCast2dV2 rayCast = (RayCast2dV2)action;
+
+                    ScaleValueDelegate.CreateDelegate(new(ScaleValueSetting.TargetType.RayCast2dV2, new(DelegateValueTarget.AxisDirections.y | DelegateValueTarget.AxisDirections.x, "fromPosition")))(action, param);
+
+                    if(rayCast.distance.Value < 3f)
+                        ScaleValueDelegate.CreateDelegate(new(ScaleValueSetting.TargetType.RayCast2dV2, new(DelegateValueTarget.AxisDirections.y, "distance")))(action, param);
+                }),
+            new("",
+                ["Hook Start Init", "Hook Idle", "Connect To Ring", "Ring Jump Antic", "WS Jump Antic", "Ring Wake Pause"],
+                typeof(SetPositionToObject2D),
+                ScaleValueDelegate.CreateDelegate(new(ScaleValueSetting.TargetType.SetPositionToObject2D, new(DelegateValueTarget.AxisDirections.y))))
+            ],
+            fsmName: "Control"),
+
+        new StatePatchSet("Bay Pirate Bomber",
+            [new("",
+                "Sleep",
+                ShiftToBaseDelegate.CreateDelegate()),
+            new("",
+                "Sit",
+                ShiftToBaseDelegate.CreateDelegate(magicNumber: -0.014f, skipRaycast: true)),
+            ],
+            fsmName: "Control"),
+
+        new StatePatch("Bay Pirate Crab",
+            "Init",
+            ShiftToBaseDelegate.CreateDelegate(),
+            fsmName: "Control"),
+
+        new StateActionPatchSet("Bay Pirate Crab",
+            [new("",
+                "Roof Impact",
+                typeof(GetPosition2d),
+                delegate(FsmStateAction action, PatchParam param)
+                {
+                    ((GetPosition2d)action).everyFrame = true;
+                }),
+            new("",
+                ["Scuttle", "Charge Antic", "Charge", "Leap Up"],
+                typeof(RayCast2dV2),
+                delegate(FsmStateAction action, PatchParam param)
+                {
+                    RayCast2dV2 rayCast = (RayCast2dV2)action;
+
+                    ScaleValueDelegate.CreateDelegate(new(ScaleValueSetting.TargetType.RayCast2dV2, new(DelegateValueTarget.AxisDirections.y | DelegateValueTarget.AxisDirections.x, "fromPosition")))(action, param);
+
+                    if((rayCast.distance.Value < 3f && action.State.Name is not "Charge") || (rayCast.distance.Value < 4f && action.State.Name is "Charge"))
+                        ScaleValueDelegate.CreateDelegate(new(ScaleValueSetting.TargetType.RayCast2dV2, new(DelegateValueTarget.AxisDirections.y, "distance")))(action, param);
+                })
+            ],
+            fsmName: "Control"),
+    #endregion Pirates
 
     #region Lifeblood
     #endregion Lifeblood
 
-#endregion Sea of Sorrow
+    #endregion Sea of Sorrow
     };
 
     /// <summary>List containing various enemy non-Fsm patches</summary>
@@ -2872,6 +3049,13 @@ internal partial class Enemy_Size_Rando
 #endregion Verdania
 
 #region Sea of Sorrow
+        new ObjectPatch("Bay Pirate Hookshot",
+            delegate(GameObject patchTarget, PatchParam param)
+            {
+                var hookGroup = patchTarget.transform.Find("Hook Follow Point/Hook Sorting Group");
+
+                hookGroup.localScale *= 1f / param.Obj.transform.GetAbsScaleX();
+            }),
 
 #endregion Sea of Sorrow
 
