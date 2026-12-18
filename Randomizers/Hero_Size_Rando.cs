@@ -1277,6 +1277,7 @@ internal class Hero_Size_Rando : Rando_Base
                 benchCol.offset = benchCol.offset with { y = oldValue.Value };
             },
             fsmName: "Eva Heal"),
+
         new FsmPatch(["RestBench", "RestBench_Boat"],
             delegate(PlayMakerFSM fsm, PatchParam param)
             {
@@ -1308,7 +1309,8 @@ internal class Hero_Size_Rando : Rando_Base
                 adjustVector.Value = adjustVector.Value with { y = oldValue.Value };
             },
             fsmName: "Bench Control"),
-        new StatePatch("RestBench_Boat", // TODO: loading into island
+
+        new StatePatch("RestBench_Boat",
             "Do Position",
             delegate(FsmState state, PatchParam param)
             {
@@ -1366,6 +1368,18 @@ internal class Hero_Size_Rando : Rando_Base
                 state.Actions = newArray;
             },
             fsmName: "Custom Hero Positioning"),
+
+        new StateActionPatch("door_arriveByBoat",
+            "Fade Up & Arrive",
+            typeof(SetPositionToObject2DV2),
+            delegate(FsmStateAction action, PatchParam param)
+            {
+                SetPositionToObject2DV2 setPos = (SetPositionToObject2DV2)action;
+
+                setPos.yOffset.Value = ShiftPosToBase.ShiftN(setPos.yOffset.Value, Instance.heroScale.y, -0.01f);
+            },
+            fsmName: "Arrive By Boat"),
+
         new StatePatchSet("Crest Get Shrine",
             [new("",
                 "Jump Up",
