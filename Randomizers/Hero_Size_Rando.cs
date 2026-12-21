@@ -1406,11 +1406,11 @@ internal class Hero_Size_Rando : Rando_Base
                     FsmOwnerDefault bindingObj = FsmThingCreator.OwnerDefaultSpecifed(hornetBinding.gameObject);
 
                     FsmStateAction[] bassAckwards = [
-                        FsmThingCreator.FaceDirectionV2(hornetObj, 1), // Ensure Hornet is facing right
+                        FsmThingCreator.FaceDirectionV2(hornetObj, hornetBinding.GetScaleX(), true), // Ensure Hornet is facing right
                         FsmThingCreator.GetScale(hornetObj, hornetScale, space: Space.Self),
                         FsmThingCreator.GetPosition2D(bindingObj, x: stabX),
                         new ShiftVar(hornetObj, magicNumber: 0.0029f, targetVar: stabX),
-                        new ShiftVar(hornetObj, magicNumber: -0.0104f, targetVar: stabY),
+                        new ShiftVar(hornetObj, magicNumber: -0.0115f, targetVar: stabY),
                         FsmThingCreator.SetScale(bindingObj, hornetScale),
                         FsmThingCreator.AnimateXPositionTo(bindingObj, stabX, time: 0.5f, easeType: EaseFsmAction.EaseType.easeOutCirc)
                     ];
@@ -1427,8 +1427,47 @@ internal class Hero_Size_Rando : Rando_Base
 
                     state.Actions = bassAckwards.AddRangeToArray(state.Actions);
                 }),
+            new("",
+                "Fade Back",
+                delegate(FsmState state, PatchParam param)
+                {
+                    Transform hornetBinding = param.Obj.transform.Find("Crest Get Hornet");
+                    FsmOwnerDefault bindingObj = FsmThingCreator.OwnerDefaultSpecifed(hornetBinding.gameObject);
+                    FsmOwnerDefault hornetObj = FsmThingCreator.OwnerDefaultSpecifed(Instance.heroTransform.gameObject);
+                    FsmVector3 hornetScale = new("Cute_Hornet_Scale");
+
+                    FsmStateAction[] bassAckwards = [
+                        FsmThingCreator.GetScale(hornetObj, hornetScale, space: Space.Self),
+                        FsmThingCreator.SetScale(bindingObj, hornetScale),
+                    ];
+
+                    state.Actions = bassAckwards.AddRangeToArray(state.Actions);
+                })
             ],
             fsmName: "Control"),
+
+        new StatePatch(["Pirate_Cannon_Cart Variant", "Pirate_Cannon_Mounted"],
+            "Fire",
+            delegate(FsmState state, PatchParam param)
+            {
+                Transform dummyHornet = param.Obj.transform.Find("Hornet Dummy");
+
+                FsmOwnerDefault dummyObj = FsmThingCreator.OwnerDefaultSpecifed(dummyHornet.gameObject);
+                FsmOwnerDefault hornetObj = FsmThingCreator.OwnerDefaultSpecifed(Instance.heroTransform.gameObject);
+                FsmVector3 hornetScale = new("Cute_Hornet_Scale");
+                FsmFloat originalFacing = new("Cute_Hornet_Facing");
+
+                FsmStateAction[] bassAckwards = [
+                    new GetFacingDirection2D(hornetObj, originalFacing),
+                    FsmThingCreator.FaceDirectionV2(hornetObj, dummyHornet.GetScaleX(), true),
+                    FsmThingCreator.GetScale(hornetObj, hornetScale, space: Space.Self),
+                    FsmThingCreator.SetScale(dummyObj, hornetScale),
+                    FsmThingCreator.FaceDirectionV2(hornetObj, originalFacing, true),
+                ];
+
+                state.Actions = bassAckwards.AddRangeToArray(state.Actions);
+            },
+            fsmName: "cannon_control")
     };
 
     /// <summary>Adjusts the interact trigger on benches to try and match Hornet's height</summary>
