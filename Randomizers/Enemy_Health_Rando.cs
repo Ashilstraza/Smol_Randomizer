@@ -144,7 +144,7 @@ internal class Enemy_Health_Rando : Rando_Base
         if ((int)initHp.GetValue() > 5000)
             return;
 
-        bool boss = CuteRandoCore.IsBoss(thing);
+        bool boss = CuteRandoCore.IsBoss(thing.gameObject);
 
         if (boss && !EnemyHealthRandomizerSetting.HasFlag(RandomizerEnemyTypeFlags.Boss))
             return;

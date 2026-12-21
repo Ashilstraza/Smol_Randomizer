@@ -98,7 +98,7 @@ public static class FsmThingCreator
     /// <param name="everyFrame">       Optional: If the action should run every frame, defaults to <see langword="false" /></param>
     /// <returns>The new <see cref="HutongGames.PlayMaker.Actions.FaceDirectionV2" /></returns>
     public static FaceDirectionV2 FaceDirectionV2(FsmOwnerDefault gameObject,
-                                                    float direction,
+                                                    FsmFloat direction,
                                                     bool spriteFacesRight = false,
                                                     FsmString? newAnimationClip = null,
                                                     FsmFloat? storeDuration = null,
@@ -431,5 +431,22 @@ public static class FsmThingCreator
             float2 = float2,
             operation = operation,
             storeResult = storeResult
+        };
+
+    /// <summary>Creates a new <see cref="HutongGames.PlayMaker.Actions.Vector3Operator" /> with the given values</summary>
+    /// <param name="vector1">    The first <see cref="vector3" /> value</param>
+    /// <param name="vector2">    The second <see cref="vector3" /> value</param>
+    /// <param name="operation">  The <see cref="Vector3Operator.Vector3Operation" /> to perform on the two values</param>
+    /// <param name="storeResult">Pseudo-Optional: The <see cref="FsmVector3" /> to store most results into</param>
+    /// <param name="storeFloat"> Pseudo-Optional:The <see cref="FsmFloat" /> to store some of the results into</param>
+    /// <returns>The new <see cref="HutongGames.PlayMaker.Actions.Vector3Operator" /></returns>
+    public static Vector3Operator Vector3Operator(FsmVector3 vector1, FsmVector3 vector2, Vector3Operator.Vector3Operation operation, FsmVector3? storeResult = null, FsmFloat? storeFloat = null)
+        => new()
+        {
+            vector1 = vector1,
+            vector2 = vector2,
+            operation = operation,
+            storeVector3Result = storeResult,
+            storeFloatResult = storeFloat
         };
 }

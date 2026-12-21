@@ -114,7 +114,7 @@ internal partial class Enemy_Size_Rando : Rando_Base
             RandomizerEventType.ActiveEnemy,
             AccessTools.Method(
                 typeof(Enemy_Size_Rando),
-                nameof(SetSize)),
+                nameof(SetSize), [typeof(HealthManager)]),
                 this);
         eventOnFirstSceneFrame = new(
             RandomizerName,
@@ -923,18 +923,15 @@ internal partial class Enemy_Size_Rando : Rando_Base
         if (enemy?.transform == null || (!resizing && !Instance.currentEnemyHealthManagers.TryAdd(enemy, enemy.transform.localScale)))
             return;
 
-        bool boss = CuteRandoCore.IsBoss(enemy);
+        bool boss = CuteRandoCore.IsBoss(enemy.gameObject);
 
         if (boss && !EnemySizeRandomizerSetting.HasFlag(RandomizerEnemyTypeFlags.Boss))
             return;
         if (!boss && EnemySizeRandomizerSetting.Equals(RandomizerEnemyTypeFlags.Boss))
             return;
 
-        string operatingScene = enemy.gameObject.scene.name;
-
         Walker walker = enemy.gameObject.GetComponent<Walker>();
         Transform thingTransform = enemy.transform;
-        float tempMultiplier;
         string name = CuteRandoCore.CullName(enemy.name);
 
         if (excludedEnemies.Contains(name))
@@ -943,8 +940,29 @@ internal partial class Enemy_Size_Rando : Rando_Base
         if (resizing && enemySizeRandomizerSetting.Value == RandomizerEnemyTypeFlags.None)
         {
             ApplySize(thingTransform, currentEnemyHealthManagers[enemy].z, walker);
-            goto afterSwitch;
+            goto finalize;
         }
+
+        SetSize(thingTransform, name, boss, walker);
+
+    finalize:
+
+        AdjustChildren(enemy.gameObject, name);
+        FixDeathScales(enemy.gameObject);
+    }
+
+    /// <summary>
+    /// Resizes an enemy based on their transform, will not apply extra fixes; use SetSize(HealthManager) to do so
+    /// </summary>
+    /// <param name="enemy"></param>
+    private void SetSize(Transform enemy, string? name = null, bool? boss = null, Walker? walker = null)
+    {
+        boss ??= CuteRandoCore.IsBoss(enemy.gameObject);
+        walker ??= enemy.gameObject.GetComponent<Walker>();
+        name ??= CuteRandoCore.CullName(enemy.name);
+
+        float tempMultiplier;
+        string operatingScene = enemy.gameObject.scene.name;
 
         switch (RandomizerConsistency)
         {
@@ -952,34 +970,30 @@ internal partial class Enemy_Size_Rando : Rando_Base
                 name = NameCheck(name);
 
                 if (enemySizes.TryGetValue(name, out tempMultiplier))
-                    ApplySize(thingTransform, tempMultiplier, walker);
+                    ApplySize(enemy, tempMultiplier, walker);
                 else
-                    enemySizes.Add(name, RandomizeSize(boss, thingTransform, walker, CuteRandoCore.RNGSeed(name)));
+                    enemySizes.Add(name, RandomizeSize(boss.Value, enemy, walker, CuteRandoCore.RNGSeed(name)));
                 break;
 
             case RandomizerConsistencyA.Scene:
                 if (sceneEnemySizes.TryGetValue(operatingScene, out Dictionary<string, float> enemySizeSet))
                 {
                     if (enemySizeSet.TryGetValue(name, out tempMultiplier))
-                        ApplySize(thingTransform, tempMultiplier, walker);
+                        ApplySize(enemy, tempMultiplier, walker);
                     else
-                        enemySizeSet[name] = RandomizeSize(boss, thingTransform, walker, CuteRandoCore.RNGSeed(name + operatingScene));
+                        enemySizeSet[name] = RandomizeSize(boss.Value, enemy, walker, CuteRandoCore.RNGSeed(name + operatingScene));
                 }
                 else
-                    sceneEnemySizes[operatingScene] = new() { { name, RandomizeSize(boss, thingTransform, walker, CuteRandoCore.RNGSeed(name + operatingScene)) } };
+                    sceneEnemySizes[operatingScene] = new() { { name, RandomizeSize(boss.Value, enemy, walker, CuteRandoCore.RNGSeed(name + operatingScene)) } };
                 break;
 
             case RandomizerConsistencyA.None:
-                RandomizeSize(boss, thingTransform, walker);
+                RandomizeSize(boss.Value, enemy, walker);
                 break;
 
             default:
                 throw new NotImplementedException();
         }
-    afterSwitch:
-
-        AdjustChildren(enemy.gameObject, name);
-        FixDeathScales(enemy.gameObject);
     }
 
     /// <summary>Checks and returns the naem of an enemy that we want to keep the same size across the game</summary>

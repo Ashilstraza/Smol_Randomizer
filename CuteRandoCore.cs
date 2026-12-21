@@ -825,17 +825,27 @@ public class CuteRandoCore : BaseUnityPlugin, IModMenuInterface, IModMenuCustomM
         "First Weaver",
     ];
 
+    public static readonly string[] enemyFilter =
+    [
+        "Bay Pirate Hulk",
+    ];
+
     /// <summary>
-    /// Checks to see if a given <see cref="HealthManager" /> is attached to a boss
-    /// <para>Logic borrowed from SimpleEnemyRando</para>
+    /// Checks to see if a given <see cref="GameManager" /> is attached to a boss
+    /// <para>Logic based off of the version from SimpleEnemyRando</para>
     /// </summary>
-    /// <param name="thing"><see cref="HealthManager" /> we want to check</param>
+    /// <param name="thing"><see cref="GameManager" /> we want to check</param>
     /// <returns><see langword="true" /> if it is a boss, otherwise <see langword="false" /></returns>
-    public static bool IsBoss(HealthManager thing)
+    public static bool IsBoss(GameObject thing)
     {
         // Test if thing is somehow null or it has no death effect (moss mother arena eggs for example)
         if (thing == null || thing.GetComponent<EnemyDeathEffects>() is EnemyDeathEffectsNoEffect)
             return false;
+
+        // Test by enemy name, catching any enemies that were found to be erroniously detected as a possible boss
+        foreach (string enemyName in enemyFilter)
+            if (thing.name.Equals(enemyName))
+                return false;
 
         // Test by boss name, explicit matching just to ensure that random enemies don't get accidentally marked as
         // bosses just because their name contains a boss' name
@@ -849,7 +859,10 @@ public class CuteRandoCore : BaseUnityPlugin, IModMenuInterface, IModMenuCustomM
             foreach (FsmState state in fsm.FsmStates)
             {
                 if (state?.Actions.Any(action => action is DisplayBossTitle) == true)
+                {
+                    DebugLog($"Enemy found with Boss Title that was not in either list, {thing.name} in scene {thing.scene.name}", DebugLogOptions.Warning);
                     return true;
+                }
             }
         }
 
@@ -863,15 +876,27 @@ public class CuteRandoCore : BaseUnityPlugin, IModMenuInterface, IModMenuCustomM
     /// be seen proper
     /// </para>
     /// </summary>
-    /// <param name="name">The name to cull</param>
+    /// <remarks>
+    /// Removes ( and anything after that first. Then removes [Enemy Rando] if it exists. Then removes any given prefix,
+    /// and finally removes any given suffix. Additonally, it removes any whitespace after removals.
+    /// </remarks>
+    /// <param name="name">        The name to cull</param>
+    /// <param name="removePrefix">Optional: additional prefix to remove</param>
+    /// <param name="removeSuffix">Optional additional suffix to remove</param>
     /// <returns>The culled name</returns>
-    public static string CullName(string name)
+    public static string CullName(string name, string removePrefix = "", string removeSuffix = "")
     {
         int cullIndex = name.IndexOf('(');
         if (cullIndex > 0)
             name = name[..cullIndex].TrimEnd();
-        if (name.Contains("[Enemy Rando] "))
-            name = name.Replace("[Enemy Rando] ", "");
+
+        name = name.Replace("[Enemy Rando]", "").TrimStart();
+
+        if (removePrefix is not "")
+            name = name.Replace(removePrefix, "").TrimStart();
+
+        if (removeSuffix is not "")
+            name = name.Replace(removeSuffix, "").TrimEnd();
 
         return name;
     }
