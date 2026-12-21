@@ -2596,11 +2596,12 @@ internal partial class Enemy_Size_Rando
     #endregion Bay Fishers
 
     #region Pirates
-        new StatePatchSet(["Bay Pirate Hookshot", "Bay Pirate Cannon", "Bay Pirate Hook Fly Variant"], // We have these three share a bunch of setup and have hammocks
+        new StatePatchSet(["Bay Pirate Hookshot", "Bay Pirate Cannon", "Bay Pirate Hook Fly Variant", // We have these three share a bunch of setup and have hammocks
+                            "Bay Pirate Hookshot Kelp Variant", "Bay Pirate Cannon Kelp Variant", "Bay Pirate Hook Fly Kelp Variant"], // Green ones have same name but a suffix added
             [new("",
                 [   "Rest Work", "Rest Wipe", "Rest Ground", "Rest Wall", "Rest Sleep", "Rest Sit",
                     "Sleep",
-                    "Patrol", "Patrol Init",
+                    "Patrol Init",
                     "Bully Init",
                     "Pilot",
                     "Scaffold Hang",
@@ -2608,8 +2609,7 @@ internal partial class Enemy_Size_Rando
                     "Panic Cry", "Set Panic",
                     "Corpse",
                     "Hook Start Pause",
-                    "Messhall",
-                    "Unalert Idle"],
+                    "Messhall"],
                 delegate(FsmState state, PatchParam param)
                 {
                     if(param.SceneName is "Bay_Fort_05")
@@ -2676,8 +2676,9 @@ internal partial class Enemy_Size_Rando
             ],
             fsmName: "Control"),
 
-        new StateActionPatchSet("Bay Pirate Hookshot",
-            [new("",
+        new StateActionPatchSet(["Bay Pirate Hookshot", "Bay Pirate Hookshot Kelp Variant",
+                                    "Bay Pirate Hook Fly Variant", "Bay Pirate Hook Fly Kelp Variant" ],
+            [new(["Bay Pirate Hookshot", "Bay Pirate Hookshot Kelp Variant"],
                 ["Scuttle", "In Air", "Attack Choice", "Slash", "Wall Cling", "Wall Jump Antic", "Aim Ring To WS"],
                 typeof(RayCast2dV2),
                 delegate(FsmStateAction action, PatchParam param)
@@ -2706,12 +2707,12 @@ internal partial class Enemy_Size_Rando
             ],
             fsmName: "Control"),
 
-        new StatePatch("Bay Pirate Crab",
+        new StatePatch(["Bay Pirate Crab", "Bay Pirate Crab Kelp Variant"],
             "Init",
             ShiftToBaseDelegate.CreateDelegate(),
             fsmName: "Control"),
 
-        new StateActionPatchSet("Bay Pirate Crab",
+        new StateActionPatchSet(["Bay Pirate Crab", "Bay Pirate Crab Kelp Variant"],
             [new("",
                 "Roof Impact",
                 typeof(GetPosition2d),
@@ -3072,9 +3073,7 @@ internal partial class Enemy_Size_Rando
                 patchTarget.transform.SetPositionY(ShiftPosToBase.ShiftN(patchTarget.transform.GetPositionY(),patchTarget.transform.GetAbsScaleY(),-0.024f));
             }),
 
-        new SceneObjectPatch("Shadow_18",
-            "Battle Scene",
-            delegate(GameObject patchTarget, PatchParam param)
+        new SceneObjectPatch("Shadow_18", "Battle Scene", delegate(GameObject patchTarget, PatchParam param)
             {
                 var extent = patchTarget.transform.Find("Scene Extent X Max");
 
@@ -3084,17 +3083,15 @@ internal partial class Enemy_Size_Rando
             }),
 
         new SceneObjectPatch(["Shadow_10", "Shadow_12", "Shadow_03", "Shadow_21", "Shadow_04b"],
-            "Swamp Stalker Control",
-            delegate(GameObject patchTarget, PatchParam param)
+            "Swamp Stalker Control", delegate(GameObject patchTarget, PatchParam param)
             {
                 foreach(var child in patchTarget.transform.GetChildren())
                 {
                     Instance.RandomizeSize(false, child);
                 }
             }),
-        new SceneObjectPatch("Clover_04b",
-            "Battle Scene",
-            delegate(GameObject patchTarget, PatchParam param)
+
+        new SceneObjectPatch("Clover_04b", "Battle Scene", delegate(GameObject patchTarget, PatchParam param)
             {
                 var wave1 = patchTarget.transform.Find("Wave 1");
                 foreach(var child in wave1.transform.GetChildren())
@@ -3103,9 +3100,8 @@ internal partial class Enemy_Size_Rando
                         Instance.RandomizeSize(false, child);
                 }
             }),
-        new SceneObjectPatch("Bone_East_18b",
-            "Group",
-            delegate(GameObject patchTarget, PatchParam param)
+
+        new SceneObjectPatch("Bone_East_18b", "Group", delegate(GameObject patchTarget, PatchParam param)
             {
                 if(patchTarget.name != "Group (3)") return;
 
@@ -3150,5 +3146,58 @@ internal partial class Enemy_Size_Rando
                     }
                 }
             }),
-        ];
+
+        new SceneObjectPatch("Bay_Fort_12", "Bay Smeebug Scene", delegate(GameObject gameObject, PatchParam param)
+        {
+            Transform grolls = gameObject.transform.Find("Messenger Grolls/Caged Grolls");
+
+            if(grolls == null) return;
+
+            foreach(var groll in grolls.GetChildren())
+            {
+                Instance.RandomizeSize(false, groll.transform, maxScale: 1.5f);
+
+                groll.transform.SetPositionY(ShiftPosToBase.ShiftN(groll.transform.GetPositionY(),groll.transform.GetAbsScaleY(),-0.01f));
+            }
+        }),
+
+        new SceneObjectPatch("Bay_Pirate_Intro", "Cutscene Group", delegate(GameObject gameObject, PatchParam param)
+        {
+            Transform pirates = gameObject.transform.Find("Pirates");
+
+            foreach(var pirate in pirates.GetChildren())
+            {
+                if(!pirate.name.StartsWith("Bay")) continue;
+
+                string name = CuteRandoCore.CullName(pirate.name, removeSuffix: "Cutscene");
+                float magicNumber = 0f;
+
+                switch(name)
+                {
+                    case "Bay Pirate Hulk":
+                        magicNumber = -0.03888f;
+                        break;
+
+                    case "Bay Pirate Cannon":
+                        magicNumber = -0.01745f;
+                        break;
+
+                    case "Bay Pirate Crab":
+                        magicNumber = -0.0177f;
+                        break;
+
+                    case "Bay Pirate Hookshot":
+                        magicNumber = -0.013f;
+                        break;
+
+                    default:
+                        continue;
+                }
+
+                Instance.SetSize(pirate, name);
+
+                pirate.transform.SetPositionY(ShiftPosToBase.ShiftN(pirate.transform.GetPositionY(),pirate.transform.GetAbsScaleY(), magicNumber));
+            }
+        }),
+    ];
 }
