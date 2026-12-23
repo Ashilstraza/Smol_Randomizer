@@ -550,7 +550,7 @@ internal partial class Enemy_Size_Rando : Rando_Base
         {"Bone Hunter Trapper", ["Evade Range"] },
         {"Pinstress Boss", ["Block Range", "Evade Range" ] },
         {"Garmond Black Threaded Fighter", ["WildSlash Range", "Stomp Range", "Stab Range"] },
-        {"Blade Spider", ["Attack Range"] }
+        {"Blade Spider", ["Attack Range"] },
     };
 
     /// <summary>Record to hold the various options for adjusting specific children</summary>
@@ -671,6 +671,7 @@ internal partial class Enemy_Size_Rando : Rando_Base
         "Cut Down Check",
         "Leap In Point",
         "Updraft Region",
+        "pollen_flare_attack_jellyfish",
         //"Tendril",
         ];
 

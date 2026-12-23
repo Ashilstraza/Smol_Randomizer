@@ -2,7 +2,11 @@
 
 using HutongGames.PlayMaker;
 
+#if DEBUG
+
 using Smol_Randomizer.Settings;
+
+#endif
 
 #if TESTING
 

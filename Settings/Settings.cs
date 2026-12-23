@@ -46,15 +46,21 @@ public static class Settings
 
     /// <summary>Default choice for raycasting</summary>
     public static readonly bool defaultUseRaycastBasing = true;
+#endif
 
+#if DEBUG
+
+    /// <summary>Log output display level</summary>
     public static int DebugLevel
     {
         get => debugLevel.Value;
         internal set => debugLevel.Value = value;
     }
 
+    /// <inheritdoc cref="DebugLevel" />
     private static ConfigEntry<int> debugLevel;
 
+    /// <summary>Default choice for debugLevel</summary>
     public static readonly int defaultDebugLevel = 2;
 #endif
 

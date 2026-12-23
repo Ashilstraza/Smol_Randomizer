@@ -1,3 +1,8 @@
+# v0.2.3
+- Most SoS enemies have been patched, bosses have not been patched yet
+- Fixed an issue when Hero Size Rando is disabled
+- Hero Size Rando now applies to binding and arrival by boat properly
+
 # v0.2.2
 
 - Fixed issue with Nail Damage patch failing to interact with Debug Mod and failing with a null reference exception
