@@ -335,6 +335,8 @@ internal class Hero_Size_Rando : Rando_Base
     /// <returns>Always returns true to continue running the method</returns>
     private static bool SpawnRunEffects_OnEnter_Prefix()
     {
+        if (!Instance.HeroSizeRando)
+            return true;
         Instance.heroTransform.localScale = Instance.heroTransform.localScale.x >= 0f ? Vector3.one : Vector3.one with { x = -1f };
         return true;
     }
@@ -345,6 +347,8 @@ internal class Hero_Size_Rando : Rando_Base
     /// <param name="__instance">The instance of <see cref="SpawnRunEffects" /></param>
     private static void SpawnRunEffects_OnEnter_Postfix(SpawnRunEffects __instance)
     {
+        if (!Instance.HeroSizeRando)
+            return;
         Instance.heroTransform.localScale = (Instance.heroTransform.localScale.x < 0f) ? Instance.heroScaleFlipped : Instance.heroScale;
         GameObject runEffects = __instance.StoreObject.Value;
 
@@ -357,7 +361,12 @@ internal class Hero_Size_Rando : Rando_Base
     /// <summary>Hooks the start of <see cref="RunEffects" /> to scale the instance's transform back to normal size</summary>
     /// <param name="__instance"></param>
     private static void RunEffects_Update_Prefix(RunEffects __instance)
-        => __instance.transform.localScale = __instance.transform.localScale.x >= 0f ? Vector3.one : Vector3.one with { x = -1f };
+    {
+        if (!Instance.HeroSizeRando)
+            return;
+
+        __instance.transform.localScale = __instance.transform.localScale.x >= 0f ? Vector3.one : Vector3.one with { x = -1f };
+    }
 
     /// <summary>Changes setting the direction of hornet from a hard coded value to a scaled value</summary>
     /// <param name="instructions">List of IL instructions</param>
@@ -485,7 +494,7 @@ internal class Hero_Size_Rando : Rando_Base
     /// <param name="__result"> Bool result that indicates if a ground point was found or not</param>
     private static void HeroController_TryFindGroundPoint_Postfix(ref Vector2 groundPos, bool __result)
     {
-        if (!__result)
+        if (!__result || !Instance.HeroSizeRando)
             return; // Ground Point not found, don't bother changing groundPos
 
         groundPos = groundPos with { y = groundPos.y + ScaleOffset() };
@@ -495,6 +504,9 @@ internal class Hero_Size_Rando : Rando_Base
     /// <param name="__result"><see langword="float" /> containing the Y value of the ground point below Hornet</param>
     private static void HeroController_FindGroundPointY_Postfix(ref float __result)
     {
+        if (!Instance.HeroSizeRando)
+            return;
+
         __result += ScaleOffset();
     }
 
@@ -1381,7 +1393,7 @@ internal class Hero_Size_Rando : Rando_Base
             fsmName: "Custom Hero Positioning"),
 
         new StateActionPatch("door_arriveByBoat",
-            "Fade Up & Arrive",
+            ["Fade Up & Arrive", "Arrive"],
             typeof(SetPositionToObject2DV2),
             delegate(FsmStateAction action, PatchParam param)
             {
@@ -1581,7 +1593,7 @@ internal class Hero_Size_Rando : Rando_Base
     /// <returns>Always returns true to continue processing the original method</returns>
     private static bool HeroTalkAnimation_EnterConversation_Prefix(NPCControlBase sourceNpc)
     {
-        if (Instance.heroCollider == null)
+        if (!Instance.HeroSizeRando || Instance.heroCollider == null)
             return true;
         float heroHeight = Instance.heroCollider.bounds.size.y;
 
@@ -2094,6 +2106,9 @@ internal class Hero_Size_Rando : Rando_Base
     /// <param name="objects">The scene objects as a <see cref="HashSet{T}" /> instead of an <see cref="Array" /></param>
     private void OnSceneLoad(Scene scene, LoadSceneMode _, HashSet<GameObject> objects)
     {
+        if (!Instance.HeroSizeRando)
+            return;
+
         currentScene = scene;
 
         foreach (var region in waterRegions.Keys.ToArray())

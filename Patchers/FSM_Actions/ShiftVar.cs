@@ -30,6 +30,12 @@ public class ShiftVar : FsmStateAction
     /// <summary>Magic number to scale by instead, bypasses need for collider sizes</summary>
     public float magicNumber = 0f;
 
+    /// <summary>
+    /// Magic number to scale by instead, bypasses need for collider sizes, done as a FsmFloat for easier control, will
+    /// override <see cref="magicNumber" />
+    /// </summary>
+    public FsmFloat? fsmMagicNumber = null;
+
     /// <summary>Alternate size to use if there is no <see cref="Collider" /></summary>
     public Vector2 backupSize = Vector2.zero;
 
@@ -61,26 +67,30 @@ public class ShiftVar : FsmStateAction
     public ShiftVar() { }
 
     /// <summary>Creates a new <see cref="ShiftVar" /> action with the given values</summary>
-    /// <param name="gameObject">  <see cref="GameObject" /> we are referencing</param>
-    /// <param name="variableName">
+    /// <param name="gameObject">    <see cref="GameObject" /> we are referencing</param>
+    /// <param name="variableName">  
     /// Psudo-Optional: Name of the variable we want to shift, can be used instead of <paramref name="targetVar" />;
     /// however this or the other is required
     /// </param>
-    /// <param name="angleName">   Optional: Name of the variable that references the target angle</param>
-    /// <param name="fullHeight">  Optional: Shift by the full height, defaults to <see langword="false" /></param>
-    /// <param name="magicNumber"> Optional: Magic number to scale by instead, bypasses need for collider sizes</param>
-    /// <param name="callOnce">    
+    /// <param name="angleName">     Optional: Name of the variable that references the target angle</param>
+    /// <param name="fullHeight">    Optional: Shift by the full height, defaults to <see langword="false" /></param>
+    /// <param name="magicNumber">   Optional: Magic number to scale by instead, bypasses need for collider sizes</param>
+    /// <param name="callOnce">      
     /// Optional: If the Action should be able to be called more than once, defaults to <see langword="false" />
     /// </param>
-    /// <param name="backupOffset">Optional: Alternate offset to use if there is no <see cref="Collider" /></param>
-    /// <param name="backupSize">  Optional: Alternate size to use if there is no <see cref="Collider" /></param>
-    /// <param name="shiftValues"> 
+    /// <param name="backupOffset">  Optional: Alternate offset to use if there is no <see cref="Collider" /></param>
+    /// <param name="backupSize">    Optional: Alternate size to use if there is no <see cref="Collider" /></param>
+    /// <param name="shiftValues">   
     /// Optional: Which values should be shifted when it is a Vector2 or Vector3, arranged in an array as [x,y,z],
     /// defaults to [ <see langword="true" />, <see langword="true" />, <see langword="true" />]
     /// </param>
-    /// <param name="targetVar">   
+    /// <param name="targetVar">     
     /// Psudo-Optional: The variable being changed, can be used instead of <paramref name="variableName" />; however
     /// this or the other is required
+    /// </param>
+    /// <param name="fsmMagicNumber">
+    /// Magic number to scale by instead, bypasses need for collider sizes, done as a FsmFloat for easier control, will
+    /// override <paramref name="magicNumber" />
     /// </param>
     public ShiftVar(FsmOwnerDefault gameObject,
                 FsmString? variableName = null,
@@ -91,7 +101,8 @@ public class ShiftVar : FsmStateAction
                 Vector2? backupOffset = null,
                 Vector2? backupSize = null,
                 bool[]? shiftValues = null,
-                NamedVariable? targetVar = null)
+                NamedVariable? targetVar = null,
+                FsmFloat? fsmMagicNumber = null)
     {
         this.gameObject = gameObject;
         this.variableName = variableName;
@@ -103,6 +114,7 @@ public class ShiftVar : FsmStateAction
         this.backupSize = backupSize ?? Vector2.zero;
         this.shiftValues = shiftValues ?? [true, true, true];
         this.targetVar = targetVar;
+        this.fsmMagicNumber = fsmMagicNumber;
     }
 
     /// <summary>Reset this to the default values</summary>
@@ -118,6 +130,7 @@ public class ShiftVar : FsmStateAction
         backupSize = Vector2.zero;
         shiftValues = [true, true, true];
         targetVar = null;
+        fsmMagicNumber = null;
 
         targetAngle = null;
         angle = 0f;
@@ -164,6 +177,9 @@ public class ShiftVar : FsmStateAction
 
         if (col == null)
             col = thing.GetComponent<BoxCollider2D>();
+
+        if (fsmMagicNumber != null)
+            magicNumber = fsmMagicNumber.Value;
 
         bool skipColCheck = false;
 

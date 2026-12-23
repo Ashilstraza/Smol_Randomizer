@@ -49,14 +49,33 @@ public static class FsmThingCreator
             fsm.Variables.FloatVariables = fsm.Variables.FloatVariables.AddToArray(newFloat);
             fsm.Variables.AddVariableLookup(newFloat);
         }
-
-        if (playMakerFSM != null)
+        else if (playMakerFSM != null)
         {
             playMakerFSM.FsmVariables.FloatVariables = playMakerFSM.FsmVariables.FloatVariables.AddToArray(newFloat);
             playMakerFSM.FsmVariables.AddVariableLookup(newFloat);
         }
 
         return newFloat;
+    }
+
+    /// <summary>
+    /// Tries to find a given <see cref="FsmFloat" />, if one is not found, it creates a new one with that name
+    /// </summary>
+    /// <returns>The desired <see cref="FsmFloat" /></returns>
+    /// <inheritdoc cref="NewFloat(string, float, Fsm?, PlayMakerFSM?)" />
+    public static FsmFloat FindOrNewFloat(string name, float value = 0f, Fsm? fsm = null, PlayMakerFSM? playMakerFSM = null)
+    {
+        FsmFloat? variable = null;
+
+        if (fsm != null)
+            variable = fsm.Variables.FindFsmFloat(name);
+        else if (playMakerFSM != null)
+            variable = playMakerFSM.FsmVariables.FindFsmFloat(name);
+
+        if (variable == null)
+            return NewFloat(name, value, fsm, playMakerFSM);
+
+        return variable;
     }
 
     /// <summary>Creates and empty <see cref="FsmFloat" /> for when a value does not need to be saved or referenced</summary>
