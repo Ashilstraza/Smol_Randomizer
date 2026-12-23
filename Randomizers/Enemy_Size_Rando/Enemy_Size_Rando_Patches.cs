@@ -83,14 +83,8 @@ internal partial class Enemy_Size_Rando
                 ["Roll Bounce","Attack Bounce"],
                 delegate (FsmState state, PatchParam param)
                 {
-                    FsmFloat yScale = state.Fsm.Variables.FloatVariables.FirstOrDefault(var => var.Name is "Y Scale");
-                    FsmFloat ySquash = state.Fsm.Variables.FloatVariables.FirstOrDefault(var => var.Name is "Y Squash");
-
-                    if(yScale == null)
-                        yScale = FsmThingCreator.NewFloat("Y Scale", value: param.Obj.transform.GetScaleY(), fsm: state.Fsm);
-
-                    if(ySquash == null)
-                        ySquash = FsmThingCreator.NewFloat("Y Squash", fsm: state.Fsm);
+                    FsmFloat yScale = FsmThingCreator.FindOrNewFloat("Y Scale", value: param.Obj.transform.GetScaleY(), fsm: state.Fsm);
+                    FsmFloat ySquash = FsmThingCreator.FindOrNewFloat("Y Squash", fsm: state.Fsm);
 
                     FsmStateAction[] newActionArray = new FsmStateAction[state.Actions.Length + 1];
                     int i = 0;
@@ -1207,24 +1201,14 @@ internal partial class Enemy_Size_Rando
                 typeof(GetScale),
                 delegate(FsmStateAction action, PatchParam param)
                 {
-                    FsmFloat yScale = action.Fsm.Variables.FindFsmFloat("Y Scale");
-
-                    if(yScale == null)
-                        yScale = FsmThingCreator.NewFloat("Y Scale", fsm: action.Fsm);
-
-                    ((GetScale)action).yScale = yScale;
+                    ((GetScale)action).yScale = FsmThingCreator.FindOrNewFloat("Y Scale", fsm: action.Fsm);;
                 }),
             new("",
                 ["Stomp Spire", "Wall Spire"],
                 typeof(SetScale),
                 delegate(FsmStateAction action, PatchParam param)
                 {
-                    FsmFloat yScale = action.Fsm.Variables.FindFsmFloat("Y Scale");
-
-                    if(yScale == null)
-                        yScale = FsmThingCreator.NewFloat("Y Scale", fsm: action.Fsm);
-
-                    ((SetScale)action).y = yScale;
+                    ((SetScale)action).y = FsmThingCreator.FindOrNewFloat("Y Scale", fsm: action.Fsm);;
                 })
             ],
             fsmName: "Control"),
@@ -2506,7 +2490,8 @@ internal partial class Enemy_Size_Rando
         new StatePatch([ // Control - Init
                         "Bay Squid",
                         "Bay Gull Small",
-                        "Bay Gull Small Call Variant"],
+                        "Bay Gull Small Call Variant",
+                        "Bay Gull Small Blue Variant"],
             "Init",
             ShiftToBaseDelegate.CreateDelegate(),
             fsmName: "Control"),
@@ -2737,6 +2722,102 @@ internal partial class Enemy_Size_Rando
     #endregion Pirates
 
     #region Lifeblood
+        new StatePatch("Woodtock Adult",
+            "Init",
+            delegate(FsmState state, PatchParam param)
+            {
+                if(param.SceneName is "Bay_Island")
+                {
+                    if(param.ObjName is "Woodtock Adult")
+                    {
+                        ShiftToBaseDelegate.CreateDelegate(rotateAdjust: 90f, magicNumber: -0.014f)(state, param);
+                        return;
+                    }
+                }
+                else if(param.SceneName is "Bay_Island_Basement")
+                {
+                    if(param.ObjName is "Woodtock Adult (1)")
+                    {
+                        ShiftToBaseDelegate.CreateDelegate(rotateAdjust: 90f, magicNumber: -0.019f)(state, param);
+                        return;
+                    }
+                }
+
+                ShiftToBaseDelegate.CreateDelegate(rotateAdjust: 90f, magicNumber: -0.017f)(state, param);
+            },
+            fsmName: "Behaviour"){
+        },
+
+        new StatePatch("Woodtock Child",
+            "Init",
+            delegate(FsmState state, PatchParam param)
+            {
+                if(param.SceneName is "Bay_Island")
+                {
+                    if(param.ObjName is "Woodtock Child (7)")
+                    {
+                        ShiftToBaseDelegate.CreateDelegate(rotateAdjust: 90f, magicNumber: -0.005f, skipRaycast: true)(state, param);
+                        return;
+                    }
+                }
+                else if(param.SceneName is "Bay_Island_Basement")
+                {
+                    if(param.ObjName is "Woodtock Child (1)")
+                    {
+                        ShiftToBaseDelegate.CreateDelegate(rotateAdjust: 90f, magicNumber: -0.0045f, skipRaycast: true)(state, param);
+                        return;
+                    }
+                }
+                ShiftToBaseDelegate.CreateDelegate(rotateAdjust: 90f, magicNumber: -0.0055f, skipRaycast: true)(state, param);
+            },
+            fsmName: "Behaviour"),
+
+        /*new StatePatchSet("Head",
+            [new("",
+                "Init",
+                delegate(FsmState state, PatchParam param)
+                {
+                    var emergeY = state.Fsm.Variables.FindFsmFloat("Emerge Y"); // -3
+                    var wallL = state.Fsm.Variables.FindFsmFloat("Wall Pos L");
+                    var wallR = state.Fsm.Variables.FindFsmFloat("Wall Pos R");
+                    var magicNumber = FsmThingCreator.FindOrNewFloat("Cute_MagicNumber", 0.0639f, state.Fsm);
+
+                    FsmOwnerDefault enemy = FsmThingCreator.OwnerDefaultSpecifed(param.Obj.transform.parent.parent.gameObject);
+
+                    FsmStateAction[] bassAckwards = [
+                        new ShiftVar(enemy, fsmMagicNumber: magicNumber, targetVar: emergeY),
+                    ];
+
+                    state.Actions = bassAckwards.AddRangeToArray(state.Actions);
+                }),
+            new("",
+                ["BackCharge Down", "Charge Down"],
+                delegate(FsmState state, PatchParam param)
+                {
+                    AnimateYPositionTo? animateYPos = null;
+                    var chargeDepth = FsmThingCreator.FindOrNewFloat("Cute_Charge_Depth", fsm: state.Fsm); // -8.5f
+                    var magicNumber = FsmThingCreator.FindOrNewFloat("Cute_MagicNumber", 0.0639f, state.Fsm);
+                    FsmOwnerDefault enemy = FsmThingCreator.OwnerDefaultSpecifed(param.Obj.transform.parent.parent.gameObject);
+
+                    int j = 0;
+                    FsmStateAction[] newArray = [];
+
+                    for(int i = 0; i<state.Actions.Length; i++)
+                    {
+                        if(state.Actions[i] is AnimateYPositionTo)
+                        {
+                            newArray[j++] = new ShiftVar(enemy, targetVar: chargeDepth, fsmMagicNumber: magicNumber);
+                        }
+
+                        newArray[j++] = state.Actions[i];
+                    }
+
+                    if (animateYPos == null) return;
+
+                    animateYPos.ToValue = chargeDepth;
+                })
+            ],
+            fsmName: "Control"),*/
     #endregion Lifeblood
 
     #endregion Sea of Sorrow
@@ -2746,7 +2827,7 @@ internal partial class Enemy_Size_Rando
     private static readonly List<IObjectPatch> enemyObjectPatches =
     [
 
-#region Many Places
+        #region Many Places
         new ObjectPatch("Blade Spider",
             ConstrainPatchDelegate.CreateDelegate(new(){xMax = 54.25f}, ["Bay_05"])),
 #endregion Many Places
@@ -3199,5 +3280,16 @@ internal partial class Enemy_Size_Rando
                 pirate.transform.SetPositionY(ShiftPosToBase.ShiftN(pirate.transform.GetPositionY(),pirate.transform.GetAbsScaleY(), magicNumber));
             }
         }),
+
+        /*new SceneObjectPatch("Bay_Island_Basement_boss", "Boss Scene", delegate(GameObject gameObject, PatchParam param)
+        { // The head contains the HealthManager, so we need to readjust things by hand
+            Transform body = gameObject.transform.Find("Blue Whale Boss");
+            Transform head = gameObject.transform.Find("Blue Whale Boss/Sorting Group/Head");
+            float scale = head.GetAbsScaleY();
+            head.SetScale2D(Vector2.one);
+            body.SetScale2D(new(body.GetScaleX() * scale, scale));
+            AdjustChildren(body.gameObject, body.name);
+            FixDeathScales(body.gameObject);
+        }),*/
     ];
 }
