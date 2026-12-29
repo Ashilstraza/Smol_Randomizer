@@ -1101,7 +1101,17 @@ internal class Hero_Size_Rando : Rando_Base
 
             var collider = detector.gameObject.GetComponent<BoxCollider2D>();
             collider.size = collider.size with { y = 3f };
-        })
+        }),
+
+        new SceneObjectPatch("Library_10", "Collectable Item Pickup - Melody", delegate(GameObject gameObject, PatchParam param)
+        {
+            Transform detector = gameObject.transform.Find("Hero Detector");
+
+            if(detector == null) return;
+
+            var collider = detector.gameObject.GetComponent<BoxCollider2D>();
+            collider.size = collider.size with { y = 3f };
+        }),
     };
 
     /// <summary>
