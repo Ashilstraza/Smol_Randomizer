@@ -161,7 +161,7 @@ internal class World_Currency_Drop_Rando : Rando_Base
     /// <exception cref="NotImplementedException">Thrown if there is an unimplemented randomizer type.</exception>
     private void SetCurrency(ICurrencyLimitRegion region)
     {
-        if (!coreEnableRandomization || region == null || (!ArchitectChanceEnable && !ShardChanceEnable))
+        if (!coreEnableRandomization || region == null || region.CurrencyType == CurrencyType.Money || (!ArchitectChanceEnable && !ShardChanceEnable))
             return;
 
         float multiplier;
