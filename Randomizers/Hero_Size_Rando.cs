@@ -248,6 +248,9 @@ internal class Hero_Size_Rando : Rando_Base
         CuteRandoCore.harmony.Patch(gp2,
             postfix: new HarmonyMethod(randoType, nameof(HeroController_TryFindGroundPoint_Postfix)));
         CuteRandoCore.harmony.Patch(AccessTools.Method(
+            heroControllerType, "DoDoubleJump"),
+            postfix: new HarmonyMethod(randoType, nameof(HeroController_DoDoubleJump_Postfix)));
+        CuteRandoCore.harmony.Patch(AccessTools.Method(
             typeof(SetScale), "DoSetScale"),
             postfix: new HarmonyMethod(randoType, nameof(SetScale_DoSetScale_Postfix)));
         CuteRandoCore.harmony.Patch(AccessTools.Method(
@@ -327,6 +330,18 @@ internal class Hero_Size_Rando : Rando_Base
     }
 
     #region Basic Scale Patches
+
+    /// <summary>Hooks the end of DoDoubleJump to fix the scale of Hornet's double jump effect</summary>
+    private static void HeroController_DoDoubleJump_Postfix()
+    {
+        if (!Instance.HeroSizeRando)
+            return;
+
+        var jumpEffect = Instance.heroTransform.Find("hornet d jump effect(Clone)");
+
+        if (jumpEffect != null)
+            jumpEffect.SetScale2D(Vector2.one);
+    }
 
     /// <summary>
     /// Hooks the start of OnEnter in <see cref="SpawnRunEffects" /> and temporaraly returns Hornet to normal scale to
