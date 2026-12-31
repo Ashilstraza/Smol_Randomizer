@@ -46,7 +46,7 @@ public class CuteRandoCore : BaseUnityPlugin, IModMenuInterface, IModMenuCustomM
     public const string MODNAME = "Smol Randomizer";
 
     /// <summary>Mod Version</summary>
-    public const string VERSION = "0.2.3";
+    public const string VERSION = "0.2.4";
 
     /// <summary>If we should update the active limit regions after a scene load</summary>
     private bool updateActiveLimitRegions;

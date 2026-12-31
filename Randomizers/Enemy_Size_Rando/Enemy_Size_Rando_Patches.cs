@@ -1465,6 +1465,11 @@ internal partial class Enemy_Size_Rando
             },
             fsmName: "Control"),
 
+        new StatePatch("Swamp Drifter",
+            "Init",
+            ShiftToBaseDelegate.CreateDelegate(backupSize: new(0.5129f, 1.4362f)),
+            fsmName: "Control"),
+
         /*new StateActionPatch("Tendril",
             "State 2",
             typeof(FloatOperator),
@@ -2036,7 +2041,7 @@ internal partial class Enemy_Size_Rando
     #endregion Whiteward
 
     #region High Halls
-
+        // TODO: second sentinel still has attack issues
         new StatePatch("Song Administrator",
             "Init",
             delegate(FsmState state, PatchParam param)
@@ -2772,7 +2777,7 @@ internal partial class Enemy_Size_Rando
             },
             fsmName: "Behaviour"),
 
-        /*new StatePatchSet("Head",
+        new StatePatchSet("Head",
             [new("",
                 "Init",
                 delegate(FsmState state, PatchParam param)
@@ -2817,7 +2822,7 @@ internal partial class Enemy_Size_Rando
                     animateYPos.ToValue = chargeDepth;
                 })
             ],
-            fsmName: "Control"),*/
+            fsmName: "Control"),
     #endregion Lifeblood
 
     #endregion Sea of Sorrow
@@ -3281,7 +3286,7 @@ internal partial class Enemy_Size_Rando
             }
         }),
 
-        /*new SceneObjectPatch("Bay_Island_Basement_boss", "Boss Scene", delegate(GameObject gameObject, PatchParam param)
+        new SceneObjectPatch("Bay_Island_Basement_boss", "Boss Scene", delegate(GameObject gameObject, PatchParam param)
         { // The head contains the HealthManager, so we need to readjust things by hand
             Transform body = gameObject.transform.Find("Blue Whale Boss");
             Transform head = gameObject.transform.Find("Blue Whale Boss/Sorting Group/Head");
@@ -3290,6 +3295,6 @@ internal partial class Enemy_Size_Rando
             body.SetScale2D(new(body.GetScaleX() * scale, scale));
             AdjustChildren(body.gameObject, body.name);
             FixDeathScales(body.gameObject);
-        }),*/
+        }),
     ];
 }
